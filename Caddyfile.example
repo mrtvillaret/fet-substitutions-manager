@@ -1,6 +1,26 @@
 el-teu-domini.exemple.com {
     encode zstd gzip
 
+    # Access log persistent.
+    #
+    # Sense aquest bloc, l'únic registre de peticions són els logs del
+    # contenidor (`docker compose logs`), que es perden cada cop que es
+    # reconstrueix la imatge — és a dir, a cada desplegament. Escriure'l a un
+    # volum del host permet revisar a posteriori qui ha accedit al sistema.
+    # El `docker-compose.yml.example` ja hi munta `./logs/caddy`.
+    #
+    # Nota: aquests registres contenen adreces IP, que són dades personals.
+    # Aquí es conserven 90 dies (2160 h): ajusteu el termini al que decidiu al
+    # vostre centre, o comenteu aquest bloc si no els voleu desar.
+    log {
+        output file /var/log/caddy/access.log {
+            roll_size 10MiB
+            roll_keep 10
+            roll_keep_for 2160h
+        }
+        format json
+    }
+
     header {
         X-Frame-Options "SAMEORIGIN"
         X-Content-Type-Options "nosniff"

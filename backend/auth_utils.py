@@ -5,8 +5,10 @@ from datetime import datetime, timedelta, timezone
 from typing import Dict, Any
 
 from fastapi import Depends, HTTPException, Request, Response, status
-from jose import JWTError, jwt
-from passlib.context import CryptContext
+import jwt
+from jwt import PyJWTError
+from argon2 import PasswordHasher
+from argon2.exceptions import InvalidHashError, VerificationError
 from sqlalchemy.orm import Session
 
 from config.auth import (
@@ -23,8 +25,12 @@ from config.settings import config
 from database import get_auth_db_session, get_auth_db
 from repositories import UserRepository
 
-# Argon2 per evitar problemes amb bcrypt a Python 3.13
-pwd_context = CryptContext(schemes=["argon2"], deprecated="auto")
+# Argon2 per evitar problemes amb bcrypt a Python 3.13.
+# S'usa argon2-cffi directament: passlib només feia de capa intermèdia i porta
+# des del 2020 sense cap versió nova. Els paràmetres per defecte són els
+# mateixos que aplicava passlib (m=65536, t=3, p=4), i el format del hash és
+# l'estàndard PHC, de manera que les contrasenyes ja desades continuen valent.
+_hasher = PasswordHasher()
 _prioritats_loaded_for = None
 
 COOKIE_NAME = "gestor_token"
@@ -46,11 +52,18 @@ def clear_auth_cookie(response: Response) -> None:
 
 
 def hash_password(password: str) -> str:
-    return pwd_context.hash(password)
+    return _hasher.hash(password)
 
 
 def verify_password(plain_password: str, password_hash: str) -> bool:
-    return pwd_context.verify(plain_password, password_hash)
+    # Compte amb l'ordre dels arguments: argon2-cffi rep (hash, contrasenya),
+    # a l'inrevés que passlib. I `verify` no retorna mai False: o retorna True
+    # o llança, també si el hash desat està malmès (InvalidHashError, que hereta
+    # de ValueError i no d'Argon2Error).
+    try:
+        return _hasher.verify(password_hash, plain_password)
+    except (VerificationError, InvalidHashError):
+        return False
 
 
 def create_access_token(data: Dict[str, Any], expires_hours: int = ACCESS_TOKEN_EXPIRE_HOURS) -> str:
@@ -65,9 +78,16 @@ def decode_access_token(token: str) -> Dict[str, Any]:
 
 
 def ensure_default_users() -> None:
-    """Crea usuaris per defecte (admin/user) si no existeixen."""
+    """Crea els usuaris inicials si no existeixen.
+
+    Les contrasenyes han de venir per variable d'entorn: si en falta alguna,
+    l'aplicació s'atura en lloc d'usar un valor fix. Un valor per defecte al
+    codi és públic per definició, i una instal·lació que no llegís les
+    instruccions quedaria oberta amb credencials conegudes.
+    """
     defaults = [{"username": ADMIN_USERNAME, "password": ADMIN_PASSWORD,
-                 "institucio": ADMIN_INSTITUCIO, "role": "super_admin"}]
+                 "institucio": ADMIN_INSTITUCIO, "role": "super_admin",
+                 "obligatori": True}]
     defaults.extend(DEFAULT_USERS)
 
     with get_auth_db_session() as db:
@@ -79,12 +99,25 @@ def ensure_default_users() -> None:
 
             existing = UserRepository.get_by_username(db, username)
             if existing:
-                if not existing.password_hash.startswith("$argon2"):
+                # Rehash d'un format antic: només és possible si sabem la
+                # contrasenya, o sigui si ve de la variable d'entorn.
+                if password and not existing.password_hash.startswith("$argon2"):
                     existing.password_hash = hash_password(password)
                 existing.role = role
                 existing.active = True
                 existing.institucio = institucio
                 db.commit()
+                continue
+
+            if not password:
+                if entry.get("obligatori"):
+                    raise SystemExit(
+                        f"\nERROR: cal definir ADMIN_PASSWORD per crear l'usuari "
+                        f"'{username}'.\n"
+                        f"Afegeix-la al fitxer .env i torna a arrencar.\n"
+                    )
+                # Els altres usuaris de mostra són opcionals: sense contrasenya
+                # definida, simplement no es creen.
                 continue
 
             UserRepository.create(
@@ -135,7 +168,7 @@ def get_current_user(
         institucio = payload.get("institucio")
         if not username:
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Token invàlid")
-    except JWTError as exc:
+    except PyJWTError as exc:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Token invàlid") from exc
 
     user = UserRepository.get_by_username(db, username)

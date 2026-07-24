@@ -164,6 +164,29 @@ class XMLVersion(Base):
     )
 
 
+class Curs(Base):
+    """
+    Curs acadèmic: seqüència CONTÍGUA de períodes, com `xml_versions`.
+
+    Només es defineix `data_inici`; `data_fi` la manté el sistema (= inici del curs
+    següent − 1 dia), i l'últim curs queda obert (`data_fi = NULL`). Així tota data
+    pertany exactament a un curs i no cal cap flag d'"actiu": el curs d'una data es
+    resol amb `CursRepository.get_for_date()`, igual que la versió d'XML.
+    """
+    __tablename__ = 'cursos'
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    nom = Column(String, nullable=False)         # p.ex. "2025-2026"
+    data_inici = Column(Date, nullable=False)
+    data_fi = Column(Date)                        # derivada; NULL = últim curs (obert)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    __table_args__ = (
+        Index('idx_cursos_data_inici', 'data_inici'),
+    )
+
+
 class ConfiguracioExamen(Base):
     """
     Assignacions professor-titular per exàmens
@@ -203,6 +226,23 @@ class AbreviaturaGrup(Base):
     __table_args__ = (
         Index('idx_abreviatura', 'abreviatura'),
     )
+
+
+class GrupAmagat(Base):
+    """
+    Grups que el centre NO vol veure (p.ex. primària/infantil en un gestor de
+    secundària). Una fila per grup amagat. Per defecte (taula buida) es mostren
+    TOTS els grups detectats a l'XML.
+
+    És una llista d'EXCLUSIÓ a propòsit: així res desapareix mai en silenci quan
+    canvia l'XML (un grup nou surt sol; un grup amagat que ja no existeix,
+    simplement no es filtra). No té res a veure amb els nivells (només exàmens).
+    """
+    __tablename__ = 'grups_amagats'
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    grup = Column(String, unique=True, nullable=False)   # p.ex. "1A" o "I3A"
+    created_at = Column(DateTime, default=datetime.utcnow)
 
 
 class Professor(Base):

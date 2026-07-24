@@ -32,7 +32,9 @@
       "profile": "Perfil",
       "help": "Ayuda",
       "logout": "Cerrar sesión",
-      "pdfToday": "PDF del día"
+      "pdfToday": "PDF del día",
+      "course": "Curso de la fecha seleccionada",
+      "courseNone": "Fuera de curso"
     },
     "tabs": {
       "substitucions": "Sustituciones",
@@ -133,7 +135,10 @@
       "leaveLine2": "de baja",
       "prioritiesLine1": "Prioridades",
       "usersLine1": "Usuarios",
-      "institutionsLine1": "Instituciones"
+      "institutionsLine1": "Instituciones",
+      "coursesLine1": "Cursos",
+      "dataLine1": "Gestión",
+      "dataLine2": "de datos"
     },
     "system": {
       "institution": "Institución",
@@ -148,6 +153,9 @@
       "xmlPlaceholder": "Selecciona un archivo XML...",
       "xmlUpload": "Subir archivo XML",
       "xmlHint": "Archivo XML generado por FET con el horario",
+      "xmlDemoWarning": "Entorno de demostración: no subáis horarios con datos reales de vuestro centro. Los datos son visibles para cualquier otro visitante y se borran cada día a las 4:00.",
+      "demoBannerTitle": "Entorno de demostración",
+      "demoBannerText": "Los datos se reinician cada día a las 4:00. Otras personas pueden estar trabajando a la vez y ver lo que introduzcáis. No pongáis datos personales reales.",
       "xmlVersions": "Versiones de XML",
       "noXmlVersions": "No hay versiones de XML",
       "xmlCurrent": "Actual",
@@ -169,7 +177,13 @@
       "institutionCodeHint": "Identificador interno (no se puede cambiar).",
       "institutionName": "Institución",
       "institutionNamePlaceholder": "Nombre visible de la institución",
-      "institutionNameHint": "Nombre visible para los usuarios."
+      "institutionNameHint": "Nombre visible para los usuarios.",
+      "xmlEffectiveFrom": "Vigente a partir de",
+      "xmlEffectiveHint": "Déjalo vacío para aplicarlo desde hoy. Pon una fecha futura para preparar el horario de un curso próximo sin que sustituya al actual.",
+      "xmlUseCourseStart": "Usar el inicio del curso {nom}",
+      "xmlScheduled": "Horario programado: entrará en vigor el {data}. El horario actual no ha cambiado.",
+      "xmlCourseDesync": "El curso {curs} empieza el {inici}, pero el horario vigente en esa fecha entró en vigor el {xmlInici} (curso anterior). Sube el nuevo horario con fecha de vigencia {inici}.",
+      "xmlFixDesync": "Prepararlo"
     },
     "groups": {
       "detectedLabel": "Grupos detectados del XML",
@@ -190,7 +204,16 @@
       "abbrevAdded": "Abreviatura añadida correctamente",
       "abbrevUpdated": "Abreviatura actualizada correctamente",
       "abbrevDeleted": "Abreviatura eliminada correctamente",
-      "detectedCount": "Se han detectado {count} grupos del XML"
+      "detectedCount": "Se han detectado {count} grupos del XML",
+      "groupsLabel": "Grupos del centro",
+      "hideHint": "Se muestran todos los grupos del horario. Haz clic en los que NO quieras ver en «grupos sin clase» (por ejemplo, primaria o infantil) para ocultarlos. Los ocultos quedan tachados.",
+      "xmlContext": "Configurando sobre el horario vigente el {data}",
+      "xmlVersion": "versión del {versio}",
+      "showAllBtn": "Mostrarlos todos",
+      "hiddenCount": "{n} ocultos",
+      "saveHidden": "Guardar",
+      "hiddenSaved": "Grupos ocultos guardados",
+      "hiddenSaveError": "No se han podido guardar los grupos ocultos"
     },
     "absences": {
       "count": "{count} profesores de baja",
@@ -234,7 +257,7 @@
       "startDate": "Desde el día",
       "startDateHint": "(vacío = hoy)",
       "saveAll": "💾 Guardar todas las prioridades",
-      "addNoSubstTitle": "➕ Añadir asignatura a no sustituir",
+      "addNoSubstTitle": "Asignaturas a no sustituir",
       "selectSubjectXml": "Selecciona asignatura del XML",
       "selectSubjectPlaceholder": "Selecciona una asignatura...",
       "customSubjectHint": "Puedes escribir un nombre personalizado si no está en la lista",
@@ -242,15 +265,18 @@
       "subjectsComma": "Asignaturas (separadas por comas)",
       "categoryPlaceholder": "Ej: Refuerzo, liberado",
       "subjectsCommaHint": "Separa múltiples asignaturas con comas",
-      "addSubjectTitle": "➕ Añadir asignatura a categoría {index}",
+      "addSubjectTitle": "Asignaturas de la categoría {index}",
       "categoryAdded": "Categoría añadida con {count} asignaturas",
       "deleteCategoryConfirm": "¿Eliminar categoría {index} con {count} asignaturas?",
       "categoryDeleted": "Categoría eliminada",
       "subjectDuplicate": "\"{subject}\" ya existe en la categoría {index}",
       "subjectAdded": "\"{subject}\" añadida a la categoría {index}",
+      "categoryUpdated": "Categoría {index} actualizada",
+      "synthHint": "«alliberat» (profesores de grupos sin clase) se añade a la lista para poder seleccionarlo.",
       "deleteSubjectConfirm": "¿Eliminar \"{subject}\" de la categoría {index}?",
       "subjectDeleted": "Asignatura \"{subject}\" eliminada",
       "noSubstAdded": "Asignatura añadida a no sustituir",
+      "noSubstUpdated": "«No sustituir» actualizado",
       "noSubstDeleted": "Asignatura eliminada de no sustituir"
     },
     "errors": {
@@ -330,6 +356,67 @@
       "saveError": "No se pudo guardar la institución.",
       "codePlaceholder": "slug (ej: ejemplo_centro)",
       "namePlaceholder": "Nombre visible"
+    },
+    "courses": {
+      "title": "Cursos académicos",
+      "new": "Nuevo curso",
+      "help": "Un curso es un rango de fechas con nombre. Solo hace falta la fecha de inicio: el curso termina el día antes de que empiece el siguiente, y el último queda abierto. El curso de un día se deduce de la fecha en la que trabajas.",
+      "empty": "Todavía no hay ningún curso definido",
+      "name": "Nombre",
+      "namePlaceholder": "p. ej. 2025-2026",
+      "start": "Fecha de inicio",
+      "startHint": "El curso anterior se cerrará automáticamente el día antes",
+      "end": "Fecha de fin (derivada)",
+      "open": "Abierto",
+      "newTitle": "Nuevo curso",
+      "editTitle": "Editar curso",
+      "loadError": "No se han podido cargar los cursos",
+      "saveError": "No se ha podido guardar el curso",
+      "deleteConfirm": "¿Seguro que quieres eliminar el curso «{nom}»? No se borrará ningún dato de sustituciones ni vigilancias."
+    },
+    "dataManagement": {
+      "title": "Purga de datos por intervalo",
+      "description": "Elimina de forma irreversible todo rastro de datos de un intervalo de fechas: sustituciones, vigilancias y grupos liberados, PDF exportados y versiones de XML 100% contenidas en el intervalo. Primero analiza qué se borraría; luego confirma para ejecutarlo.",
+      "startDate": "Fecha de inicio",
+      "endDate": "Fecha final",
+      "analyze": "Analizar",
+      "manifestTitle": "Qué se borraría ({start} → {end})",
+      "substitutions": "Registros",
+      "vigilances": "Vigilancias",
+      "freedGroups": "Grupos liberados",
+      "absences": "Bajas",
+      "pdfsToDelete": "PDF a borrar",
+      "pdfsManual": "PDF para revisar a mano (informes)",
+      "xmlAffected": "Versiones de XML afectadas:",
+      "xmlOpen": "abierta (activa)",
+      "xmlKept": "se mantiene (bloqueada)",
+      "xmlWillDelete": "se borrará",
+      "purgeButton": "Purgar definitivamente",
+      "nothingToDelete": "No hay nada que borrar en este intervalo.",
+      "confirmHeader": "Confirmar purga irreversible",
+      "confirmMessage": "Se borrarán {bd} registros de BD, {pdf} PDF y {xml} versiones de XML del intervalo {start} → {end}. Esta acción NO se puede deshacer. ¿Continuar?",
+      "accept": "Sí, purgar",
+      "reject": "Cancelar",
+      "resultSuccess": "Purga completada ({start} → {end}): {bd} registros de BD, {pdf} PDF y {xml} versiones de XML borrados.",
+      "resultErrors": "Con errores: {errors}",
+      "errorSummary": "Error",
+      "successSummary": "Purga completada",
+      "successDetail": "{n} registros borrados",
+      "warnXmlActive": "La versión de XML iniciada el {start} es la ACTIVA (cubre el presente). Se mantiene bloqueada: borrarla dejaría la app sin horario.",
+      "warnXmlExtends": "La versión de XML {start} → {end} se extiende fuera del intervalo. Se mantiene bloqueada para no afectar fechas de fuera.",
+      "warnPdfsManual": "{n} PDF (informes de dirección/profesorado) no tienen fecha en el nombre y NO se borrarán automáticamente; revísalos manualmente.",
+      "anonTitle": "Renombrar profesor",
+      "anonDescription": "Renombra un profesor que ya no está en el horario (inactivo) para quitar su identidad de los registros históricos, conservando los recuentos. Cubre el derecho de supresión.",
+      "anonSelect": "Profesor a anonimizar",
+      "anonNewName": "Nombre nuevo",
+      "anonNoInactive": "No hay profesores inactivos para anonimizar.",
+      "anonHint": "Solo profesores inactivos. Para cambiar un profesor activo, modifícalo en FET y reimporta.",
+      "anonButton": "Renombrar",
+      "anonConfirmHeader": "Confirmar renombrado",
+      "anonConfirmMessage": "Se renombrará «{old}» a «{new}» en todos los registros. ¿Continuar?",
+      "anonSuccessSummary": "Profesor renombrado",
+      "anonSuccessDetail": "{n} registros actualizados",
+      "anonAccept": "Sí, renombrar"
     }
   },
   "groups": {
@@ -354,7 +441,7 @@
       "generatePendingHint": "Asigna solo las sustituciones pendientes, preservando las existentes",
       "regenerateAll": "Regenerar todo",
       "regenerateAllHint": "Regenera todas las sustituciones desde cero siguiendo el orden de prioridades",
-      "savePdf": "Guardar y PDF",
+      "savePdf": "Generar PDF",
       "savePdfHint": "Genera PDF completo del día (sustituciones + vigilancias)",
       "deleteRow": "Eliminar esta hora",
       "manageAbsences": "Gestionar ausencias del profesor",
@@ -746,7 +833,7 @@
         "body": "Añade o modifica las ausencias de un profesor para el día seleccionado. Puedes seleccionar múltiples horas e indicar si es por servicio."
       },
       "savePdf": {
-        "title": "Guardar y PDF",
+        "title": "Generar PDF",
         "body": "Genera un PDF completo con sustituciones y/o vigilancias del día. El sistema valida posibles conflictos antes de generar el documento."
       },
       "assignManual": {
@@ -895,7 +982,9 @@
       "start": "Fecha de inicio",
       "end": "Fecha final",
       "datePlaceholder": "AAAA-MM-DD",
-      "refresh": "Actualizar"
+      "refresh": "Actualizar",
+      "course": "Curso",
+      "customRange": "Rango personalizado"
     },
     "loading": "Cargando estadísticas...",
     "tabs": {
@@ -1216,8 +1305,7 @@
       "publishButton": "Publicar"
     },
     "view": {
-      "title": "Planificador Gemini",
-      "subtitle": "Gestión universal de horarios de exámenes",
+      "title": "Planificador de exámenes",
       "steps": {
         "dates": "Fechas",
         "groups": "Agrupaciones",

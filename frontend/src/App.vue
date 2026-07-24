@@ -81,6 +81,14 @@
           <div class="config-info" v-if="config">
             <span>👥 {{ $t('app.nav.teachers') }} {{ config.num_professors }}</span>
             <span>🕐 {{ $t('app.nav.hours') }} {{ config.num_hores }}</span>
+            <span
+              v-if="cursos.length"
+              class="curs-indicador"
+              :class="{ 'curs-indicador--cap': !cursDeLaData }"
+              v-tooltip.bottom="$t('app.nav.course')"
+            >
+              📅 {{ cursDeLaData ? cursDeLaData.nom : $t('app.nav.courseNone') }}
+            </span>
           </div>
         </div>
 
@@ -195,6 +203,16 @@
         </div>
       </div>
 
+      <!-- La demo és pública i compartida: qui hi entra ha de saber que el que
+           escrigui el veuran altres visitants i que s'esborra cada nit. -->
+      <div v-if="esDemo" class="demo-avis">
+        <i class="pi pi-info-circle" aria-hidden="true"></i>
+        <span>
+          <strong>{{ $t('config.system.demoBannerTitle') }}.</strong>
+          {{ $t('config.system.demoBannerText') }}
+        </span>
+      </div>
+
       <!-- Contingut -->
       <main class="main-content">
         <SubstitucionsView
@@ -248,9 +266,16 @@
         v-model:visible="mostrarConfiguracio"
         :currentRole="userProfile?.role"
         :currentInstitucio="userProfile?.institucio"
+        :dataGlobal="dataSeleccionada"
+        @cursos-canviats="carregarCursos"
       />
       <ConfiguracioExamensDialog v-model:visible="mostrarConfiguracioExamens" />
-      <EstadistiquesDialog v-model:visible="mostrarEstadistiques" />
+      <EstadistiquesDialog
+        v-model:visible="mostrarEstadistiques"
+        :curs="cursDeLaData"
+        :cursos="cursos"
+        :dataTreball="dataSeleccionada"
+      />
       <AjudaDialog v-model:visible="mostrarAjuda" />
       <ProfileDialog
         v-model:visible="mostrarPerfil"
@@ -367,6 +392,7 @@ let mediaQuery = null
 const userProfile = ref(null)
 const institucioKey = ref(0)
 const isAdmin = computed(() => ['admin', 'super_admin'].includes(userProfile.value?.role || ''))
+const esDemo = computed(() => userProfile.value?.institucio === 'demo')
 const isSchedulerRoute = ref(window.location.pathname === '/scheduler')
 
 const actualitzarModeMobil = () => {
@@ -392,6 +418,38 @@ const netejarToken = () => {
 const carregarConfig = async () => {
   const response = await axios.get('/api/config')
   config.value = response.data
+  await carregarCursos()
+}
+
+// ===== CURSOS (per institució) =====
+// Els cursos són una seqüència contígua de rangs amb nom. NO es trien: el curs es
+// deriva de la data on treballes, igual que la versió d'XML. Aquí només es mostra.
+const cursos = ref([])
+
+const _isoDate = (d) => {
+  if (!d) return null
+  const y = d.getFullYear()
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const dd = String(d.getDate()).padStart(2, '0')
+  return `${y}-${m}-${dd}`
+}
+
+const cursDeLaData = computed(() => {
+  const iso = _isoDate(dataSeleccionada.value)
+  if (!iso) return null
+  // Comparació lexicogràfica: les dates ISO ho permeten
+  return cursos.value.find(
+    c => c.data_inici <= iso && (!c.data_fi || iso <= c.data_fi)
+  ) || null
+})
+
+const carregarCursos = async () => {
+  try {
+    const { data } = await axios.get('/api/cursos')
+    cursos.value = data
+  } catch (error) {
+    cursos.value = []
+  }
 }
 
 const carregarPerfil = async () => {
@@ -406,7 +464,7 @@ const carregarPerfil = async () => {
 
 const handleInstitucioCanviada = async () => {
   await carregarPerfil()
-  await carregarConfig()
+  await carregarConfig()   // recarrega també els cursos (són per institució)
   tabActiu.value = 'substitucions'
   institucioKey.value += 1
 }
@@ -833,8 +891,22 @@ input.p-inputtext.p-inputtext-sm {
 .config-info {
   display: flex;
   gap: 1rem;
+  align-items: center;
   font-size: 0.85rem;
   opacity: 0.9;
+}
+
+/* Indicador de curs a la barra: només lectura, derivat de la data seleccionada */
+.curs-indicador {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+}
+
+/* Data anterior al primer curs definit */
+.curs-indicador--cap {
+  opacity: 0.6;
+  font-style: italic;
 }
 
 .date-selector {
@@ -966,6 +1038,31 @@ input.p-inputtext.p-inputtext-sm {
   max-width: 1400px;
   margin: 0 auto;
   width: 100%;
+}
+
+/* Informatiu, no d'error: la demo funciona correctament, però convé saber
+   que és compartida i efímera abans de posar-hi res. */
+.demo-avis {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  max-width: 1400px;
+  margin: 1rem auto 0;
+  padding: 0.6rem 0.9rem;
+  width: calc(100% - 4rem);
+  border: 1px solid #bae6fd;
+  border-left: 4px solid #0284c7;
+  border-radius: 4px;
+  background: #f0f9ff;
+  color: #075985;
+  font-size: 0.85rem;
+  line-height: 1.35;
+}
+
+.demo-avis .pi {
+  color: #0284c7;
+  font-size: 1.1rem;
+  flex-shrink: 0;
 }
 
 /* Footer */

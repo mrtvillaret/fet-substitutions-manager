@@ -1,20 +1,58 @@
-# Gestor de Substitucions
+# Gestor de Guàrdies, Substitucions i Vigilàncies d'Exàmens
 
-Aplicació web per gestionar substitucions i vigilàncies d'un centre educatiu.
+> Aplicació web **de codi obert** per organitzar les **guàrdies i substitucions**
+> del professorat i les **vigilàncies d'exàmens** d'un centre educatiu: assignació
+> automàtica i equitativa, informes en PDF i importació de l'horari des de
+> [FET](https://lalescu.ro/liviu/fet/).
 
-**Stack:** FastAPI + Vue 3 + PrimeVue · SQLite · Docker + Caddy
+**Català** · [Castellano](README.es.md) · [English](README.en.md)
+
+[![Llicència: AGPL v3+](https://img.shields.io/badge/Llic%C3%A8ncia-AGPLv3%2B-blue.svg)](LICENSE)
+![Stack](https://img.shields.io/badge/FastAPI-Vue%203-009688)
+![Self-hosted](https://img.shields.io/badge/self--hosted-Docker%20%2B%20Caddy-2496ED)
+
+**Demo pública:** [gestor.alienamrt.org](https://gestor.alienamrt.org) — entra amb `user_demo` o `admin_demo` (per veure les funcions d'administració), contrasenya `demo1234`. _La demo es reinicia cada dia a les 4:00._
+
+> ⚠️ La demo és **pública i compartida**: altres persones hi poden estar treballant alhora i veure el que hi introduïu. No hi pugeu horaris ni dades personals reals del vostre centre.
+
+<!--
+  Paraules clau (per a la descoberta a cercadors):
+  gestió de guàrdies · substitucions del professorat · vigilàncies d'exàmens ·
+  cobertura d'absències · guardias y sustituciones · reparto de guardias ·
+  teacher cover / substitute scheduling · exam invigilation · cover supervision.
+-->
+
+Si busques un **programa de guàrdies escolars**, un **gestor de substitucions de
+professorat** o una eina per **repartir vigilàncies d'exàmens** de manera justa,
+aquest projecte cobreix tot el flux en una sola aplicació, autoallotjable i gratuïta.
+
+---
+
+## Captures de pantalla
+
+| Substitucions diàries | Vigilàncies i grups | Planificador d'exàmens |
+|---|---|---|
+| ![Vista de substitucions](docs/img/substitucions.png) | ![Vista de vigilàncies](docs/img/vigilancies.png) | ![Planificador d'exàmens](docs/img/planificador.png) |
+
+> _Captures fetes amb la institució d'exemple (`Prof 1`, `Prof 2`…); cap dada real._
+
+---
 
 ## Funcionalitats
 
-- Gestió de substitucions diàries amb assignació de substituts
-- Vigilàncies i grups sense classe
-- Exportació PDF (substitucions, vigilàncies, intervals)
-- Planificador d'exàmens amb optimització automàtica
-- Multi-institució: una BD per centre, auth global
-- Rols: `super_admin`, `admin`, `user`
-- i18n: català, castellà, anglès
+- **Guàrdies i substitucions diàries** amb assignació automàtica de substituts
+- **Vigilàncies d'exàmens** i gestió de grups sense classe
+- **Repartiment equitatiu** de tasques segons càrrega i restriccions configurables
+- **Exportació a PDF** (substitucions, vigilàncies, intervals, informes de direcció)
+- **Planificador d'exàmens** amb optimització automàtica (3 motors de generació)
+- **Importació d'horari des de FET** (XML de _Free Timetabling Software_)
+- **Multi-institució**: una base de dades per centre, autenticació global
+- **Rols**: `super_admin`, `admin`, `user`
+- **Multilingüe**: català, castellà i anglès
 
 ## Arquitectura
+
+**Stack:** FastAPI + Vue 3 + PrimeVue · SQLite · Docker + Caddy
 
 ### Topologia (runtime)
 
@@ -92,7 +130,8 @@ uvicorn main:app --reload --host 0.0.0.0 --port 8000
 El backend crea automàticament les BDs (`auth.db` i `data/{APP_INSTITUCIO}/gestor.db`)
 al primer arrencat, i un super_admin segons `ADMIN_USERNAME`/`ADMIN_PASSWORD` del `.env`.
 
-API disponible a `http://localhost:8000` · Documentació a `http://localhost:8000/docs`.
+API disponible a `http://localhost:8000` · Documentació a `http://localhost:8000/docs`
+(només amb `ENVIRONMENT=development`; en qualsevol altre entorn no es publica).
 
 ### 3. Frontend
 
@@ -105,14 +144,27 @@ npm run dev
 ```
 
 Obre `http://localhost:5173` i entra amb les credencials `super_admin` definides
-al `.env` del backend (per defecte `admin123`). El frontend en dev apunta al backend
+al `.env` del backend. El frontend en dev apunta al backend
 mitjançant el proxy de Vite.
 
 ### 4. Carregar les dades d'exemple
 
 Un cop dins, ves a **Configuració > Importar XML** i puja `data/exemple/teachers.xml`.
-Aquest XML és la plantilla "Spain / 2-secondary-school" del programari FET amb noms
-genèrics (`Prof 1`, `Prof 2`...).
+És un horari d'exemple generat amb FET.
+
+### 5. Proves (opcional)
+
+```bash
+cd backend
+pip install -r requirements-dev.txt
+pytest tests/
+```
+
+`tests/test_api.py` són comprovacions de fum contra un backend engegat: si no
+n'hi ha cap a `http://localhost:8000`, se salten. Els tests de regressió del
+planificador comparen la sortida del motor amb un resultat fix i necessiten el
+conjunt de dades que el va generar, que no es distribueix; apunta-hi
+`TEST_DATA_DIR` si en tens un de propi.
 
 ---
 
@@ -125,7 +177,8 @@ i serveix l'app a `http://localhost:8080`.
 ```bash
 cp .env.example .env
 cp docker-compose.local.yml.example docker-compose.local.yml
-# Edita .env: posa COOKIE_SECURE=false (cal per HTTP plain) i una ADMIN_PASSWORD
+# Edita .env: genera SECRET_KEY (openssl rand -hex 32), posa COOKIE_SECURE=false
+# (cal per HTTP plain) i una ADMIN_PASSWORD
 
 docker compose -f docker-compose.local.yml up --build -d
 ```
@@ -158,10 +211,10 @@ cp docker-compose.yml.example docker-compose.yml
 Edita el `.env`:
 
 ```env
-SECRET_KEY=        # genera amb: python3 -c "import secrets; print(secrets.token_urlsafe(32))"
+SECRET_KEY=        # obligatòria — genera-la amb: openssl rand -hex 32
 APP_INSTITUCIO=nom_del_centre      # slug sense espais/accents
 ADMIN_INSTITUCIO=nom_del_centre    # idèntic a APP_INSTITUCIO
-ADMIN_PASSWORD=una-contrasenya-segura
+ADMIN_PASSWORD=una-contrasenya-segura   # obligatòria al primer arrencada
 ```
 
 Edita el `Caddyfile` i substitueix `el-teu-domini.exemple.com` pel teu domini real
@@ -176,12 +229,28 @@ docker compose up --build -d
 Caddy obté el certificat TLS automàticament. L'aplicació estarà a
 `https://{el-teu-domini}`.
 
+L'aplicació **no arrenca** si falta `SECRET_KEY` o, quan encara no existeix
+l'administrador, `ADMIN_PASSWORD`. No tenen valor per defecte a propòsit: així
+cap instal·lació queda oberta amb credencials que consten en aquest repositori.
+
 ### 3. Primer accés
 
 - Entra com a `super_admin` amb la contrasenya definida a `ADMIN_PASSWORD`
 - **Canvia la contrasenya** immediatament des de Configuració > Usuaris
 - Puja l'XML del teu centre (generat per [FET](https://lalescu.ro/liviu/fet/))
   des de Configuració > Importar XML
+
+### Protecció de dades
+
+L'aplicació tracta dades personals del professorat (nom, horari, absències i qui
+les cobreix). Qui la desplega decideix com les tracta i amb quines garanties;
+consulteu-ho amb qui porti la protecció de dades al vostre centre.
+
+Per si us ajuda a documentar-ho, això és el que desa el programari:
+
+- No registra el motiu de les absències ni cap dada de salut.
+- Si activeu l'`access log` del proxy (vegeu `Caddyfile.example`), es desen
+  adreces IP. L'exemple porta un termini de conservació configurable.
 
 ### Actualitzacions
 
@@ -203,7 +272,7 @@ fet-substitutions-manager/
 │   ├── core/                  # Lògica de negoci (horari, alliberats, substitucions)
 │   ├── scheduler_engine/      # Motor de planificació d'exàmens
 │   ├── config/                # Configuració, constants, settings
-│   ├── repositories/          # Accés a dades (SQLAlchemy)
+│   ├── repositories.py        # Accés a dades (SQLAlchemy)
 │   ├── requirements.txt
 │   ├── Dockerfile
 │   └── .env.example
@@ -217,10 +286,12 @@ fet-substitutions-manager/
 │   └── package.json
 ├── data/
 │   └── exemple/
-│       └── teachers.xml       # XML d'exemple (FET Spain secondary school)
+│       └── teachers.xml       # Horari d'exemple generat amb FET
 ├── scripts/
+│   ├── setup-server.sh        # Preparació inicial del servidor
 │   └── sync-server.sh.example # Script de sincronització al servidor
-├── docker-compose.yml.example # Plantilla Docker Compose (copia a docker-compose.yml)
+├── docker-compose.yml.example      # Plantilla Docker Compose (copia a docker-compose.yml)
+├── docker-compose.local.yml.example # Plantilla per a proves locals sense domini
 ├── Caddyfile.example          # Plantilla Caddy (copia a Caddyfile)
 └── .env.example               # Plantilla variables d'entorn (copia a .env)
 ```
@@ -229,10 +300,8 @@ fet-substitutions-manager/
 
 ## Dades d'exemple
 
-El directori `data/exemple/` inclou un `teachers.xml` basat en l'exemple oficial
-**"Spain / 2-secondary-school"** de [FET - Free Timetabling Software](https://lalescu.ro/liviu/fet/)
-(Liviu Lalescu, [GPL v2+](https://www.gnu.org/licenses/old-licenses/gpl-2.0.html)).
-Els noms de professors han estat substituïts per identificadors genèrics (`Prof 1`, `Prof 2`...).
+El directori `data/exemple/` inclou un `teachers.xml`: un horari d'exemple
+generat amb [FET](https://lalescu.ro/liviu/fet/).
 
 ---
 
@@ -249,6 +318,6 @@ rsync -a /opt/gestor/data/ /backup/gestor-data/
 
 ## Llicència
 
-Publicat sota la [GNU General Public License v3.0](LICENSE).
+Publicat sota la [GNU Affero General Public License, versió 3 o posterior](LICENSE).
 
 Copyright (C) 2026 Martí Villaret Ausellé.

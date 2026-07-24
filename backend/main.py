@@ -20,6 +20,7 @@ from slowapi.middleware import SlowAPIMiddleware
 # SQLAlchemy imports
 from database import create_auth_tables
 from auth_utils import ensure_default_users, get_current_user, require_admin
+from config.auth import IS_DEVELOPMENT
 from rate_limit import limiter
 
 # Imports de schemas i helpers
@@ -54,10 +55,15 @@ def _inicialitzar_prioritats():
 
 _inicialitzar_prioritats()
 
+# Fora de desenvolupament no es publica ni la documentació interactiva ni
+# l'esquema OpenAPI: donen el mapa complet de l'API a qui no ha entrat.
 app = FastAPI(
     title="Gestor Substitucions API",
     description="API REST per gestionar substitucions i vigilàncies",
-    version="1.0.0"
+    version="1.0.0",
+    docs_url="/docs" if IS_DEVELOPMENT else None,
+    redoc_url="/redoc" if IS_DEVELOPMENT else None,
+    openapi_url="/openapi.json" if IS_DEVELOPMENT else None,
 )
 
 
@@ -124,11 +130,12 @@ app.add_middleware(
 )
 
 # ===== Registre de routers modularitzats =====
-from routes import auth, config_examens, grups, pdf, vigilancies, substitucions, settings, estadistiques, prioritats, horari, files, users, disponibles, scheduler, informes
+from routes import auth, config_examens, grups, grups_amagats, pdf, vigilancies, substitucions, settings, estadistiques, prioritats, horari, files, users, disponibles, scheduler, informes, cursos, dades
 
 app.include_router(auth.router)
 app.include_router(config_examens.router, dependencies=[Depends(require_admin)])
 app.include_router(grups.router, dependencies=[Depends(get_current_user)])
+app.include_router(grups_amagats.router, dependencies=[Depends(require_admin)])
 app.include_router(pdf.router, dependencies=[Depends(get_current_user)])
 app.include_router(vigilancies.router, dependencies=[Depends(get_current_user)])
 app.include_router(substitucions.router, dependencies=[Depends(get_current_user)])
@@ -141,6 +148,8 @@ app.include_router(users.router, dependencies=[Depends(get_current_user)])
 app.include_router(disponibles.router, dependencies=[Depends(get_current_user)])
 app.include_router(scheduler.router, dependencies=[Depends(require_admin)])
 app.include_router(informes.router, dependencies=[Depends(require_admin)])
+app.include_router(cursos.router, dependencies=[Depends(get_current_user)])
+app.include_router(dades.router, dependencies=[Depends(require_admin)])
 
 
 # ===== Endpoints generals (no modularitzats) =====

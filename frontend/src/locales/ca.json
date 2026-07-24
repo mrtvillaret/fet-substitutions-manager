@@ -32,7 +32,9 @@
       "profile": "Perfil",
       "help": "Ajuda",
       "logout": "Tancar sessió",
-      "pdfToday": "PDF del dia"
+      "pdfToday": "PDF del dia",
+      "course": "Curs de la data seleccionada",
+      "courseNone": "Fora de curs"
     },
     "tabs": {
       "substitucions": "Substitucions",
@@ -133,7 +135,10 @@
       "leaveLine2": "de baixa",
       "prioritiesLine1": "Prioritats",
       "usersLine1": "Usuaris",
-      "institutionsLine1": "Institucions"
+      "institutionsLine1": "Institucions",
+      "coursesLine1": "Cursos",
+      "dataLine1": "Gestió",
+      "dataLine2": "de dades"
     },
     "system": {
       "institution": "Institució",
@@ -148,6 +153,9 @@
       "xmlPlaceholder": "Selecciona un fitxer XML...",
       "xmlUpload": "Puja fitxer XML",
       "xmlHint": "Fitxer XML generat per FET amb l'horari",
+      "xmlDemoWarning": "Entorn de demostració: no hi pugeu horaris amb dades reals del vostre centre. Les dades són visibles per a qualsevol altre visitant i s'esborren cada dia a les 4:00.",
+      "demoBannerTitle": "Entorn de demostració",
+      "demoBannerText": "Les dades es reinicien cada dia a les 4:00. Altres persones hi poden estar treballant alhora i veure el que hi introduïu. No hi poseu dades personals reals.",
       "xmlVersions": "Versions d'XML",
       "noXmlVersions": "No hi ha versions d'XML",
       "xmlCurrent": "Actual",
@@ -169,7 +177,13 @@
       "institutionCodeHint": "Identificador intern (no es pot canviar).",
       "institutionName": "Institució",
       "institutionNamePlaceholder": "Nom visible de la institució",
-      "institutionNameHint": "Nom visible per als usuaris."
+      "institutionNameHint": "Nom visible per als usuaris.",
+      "xmlEffectiveFrom": "Vigent a partir de",
+      "xmlEffectiveHint": "Deixa-ho buit per aplicar-lo des d'avui. Posa-hi una data futura per preparar l'horari d'un curs vinent sense que substitueixi l'actual.",
+      "xmlUseCourseStart": "Usar l'inici del curs {nom}",
+      "xmlScheduled": "Horari programat: entrarà en vigor el {data}. L'horari actual no ha canviat.",
+      "xmlCourseDesync": "El curs {curs} comença el {inici}, però l'horari vigent en aquella data va entrar en vigor el {xmlInici} (curs anterior). Puja el nou horari amb data de vigència {inici}.",
+      "xmlFixDesync": "Preparar-lo"
     },
     "groups": {
       "detectedLabel": "Grups detectats de l'XML",
@@ -190,7 +204,16 @@
       "abbrevAdded": "Abreviatura afegida correctament",
       "abbrevUpdated": "Abreviatura actualitzada correctament",
       "abbrevDeleted": "Abreviatura eliminada correctament",
-      "detectedCount": "S'han detectat {count} grups de l'XML"
+      "detectedCount": "S'han detectat {count} grups de l'XML",
+      "groupsLabel": "Grups del centre",
+      "hideHint": "Es mostren tots els grups de l'horari. Clica els que NO vulguis veure a «grups sense classe» (per exemple, primària o infantil) per amagar-los. Els amagats queden ratllats.",
+      "xmlContext": "Configurant sobre l'horari vigent el {data}",
+      "xmlVersion": "versió del {versio}",
+      "showAllBtn": "Mostra'ls tots",
+      "hiddenCount": "{n} amagats",
+      "saveHidden": "Desa",
+      "hiddenSaved": "Grups amagats desats",
+      "hiddenSaveError": "No s'han pogut desar els grups amagats"
     },
     "absences": {
       "count": "{count} professors de baixa",
@@ -230,7 +253,7 @@
       "noSubstHint": "Llista d'activitats/assignatures que NO es substitueixen automàticament",
       "noSubstCount": "{count} assignatures",
       "saveAll": "💾 Desa Totes les Prioritats",
-      "addNoSubstTitle": "➕ Afegeix Assignatura a No Substituir",
+      "addNoSubstTitle": "Assignatures a no substituir",
       "selectSubjectXml": "Selecciona assignatura de l'XML",
       "selectSubjectPlaceholder": "Selecciona una assignatura...",
       "customSubjectHint": "Pots escriure un nom personalitzat si no està a la llista",
@@ -238,15 +261,18 @@
       "subjectsComma": "Assignatures (separades per comes)",
       "categoryPlaceholder": "Ex: Reforç, alliberat",
       "subjectsCommaHint": "Separa múltiples assignatures amb comes",
-      "addSubjectTitle": "➕ Afegeix Assignatura a Categoria {index}",
+      "addSubjectTitle": "Assignatures de la categoria {index}",
       "categoryAdded": "Categoria afegida amb {count} assignatures",
       "deleteCategoryConfirm": "Elimina categoria {index} amb {count} assignatures?",
       "categoryDeleted": "Categoria eliminada",
       "subjectDuplicate": "\"{subject}\" ja existeix a la categoria {index}",
       "subjectAdded": "\"{subject}\" afegida a categoria {index}",
+      "categoryUpdated": "Categoria {index} actualitzada",
+      "synthHint": "«alliberat» (professors de grups sense classe) s'afegeix a la llista per poder-lo seleccionar.",
       "deleteSubjectConfirm": "Elimina \"{subject}\" de la categoria {index}?",
       "subjectDeleted": "Assignatura \"{subject}\" eliminada",
       "noSubstAdded": "Assignatura afegida a no substituir",
+      "noSubstUpdated": "«No substituir» actualitzat",
       "noSubstDeleted": "Assignatura eliminada de no substituir",
       "availableListTitle": "📝 Llista de Professors Disponibles",
       "availableListHint": "Genera un PDF amb els professors disponibles de tots els dies, un full per dia",
@@ -333,6 +359,67 @@
       "saveError": "No s'ha pogut desar la institució.",
       "codePlaceholder": "slug (ex: exemple_centre)",
       "namePlaceholder": "Nom visible"
+    },
+    "courses": {
+      "title": "Cursos acadèmics",
+      "new": "Nou curs",
+      "help": "Un curs és un rang de dates amb nom. Només cal la data d'inici: el curs acaba el dia abans que comenci el següent, i l'últim queda obert. El curs d'un dia es dedueix de la data on treballes.",
+      "empty": "Encara no hi ha cap curs definit",
+      "name": "Nom",
+      "namePlaceholder": "p. ex. 2025-2026",
+      "start": "Data d'inici",
+      "startHint": "El curs anterior es tancarà automàticament el dia abans",
+      "end": "Data de fi (derivada)",
+      "open": "Obert",
+      "newTitle": "Nou curs",
+      "editTitle": "Editar curs",
+      "loadError": "No s'han pogut carregar els cursos",
+      "saveError": "No s'ha pogut desar el curs",
+      "deleteConfirm": "Segur que vols eliminar el curs «{nom}»? No s'esborrarà cap dada de substitucions ni vigilàncies."
+    },
+    "dataManagement": {
+      "title": "Purga de dades per interval",
+      "description": "Elimina de manera irreversible tot rastre de dades d'un interval de dates: substitucions, vigilàncies i grups alliberats, PDF exportats i versions d'XML 100% contingudes dins l'interval. Primer analitza què s'esborraria; després confirma per executar-ho.",
+      "startDate": "Data d'inici",
+      "endDate": "Data final",
+      "analyze": "Analitzar",
+      "manifestTitle": "Què s'esborraria ({start} → {end})",
+      "substitutions": "Registres",
+      "vigilances": "Vigilàncies",
+      "freedGroups": "Grups alliberats",
+      "absences": "Baixes",
+      "pdfsToDelete": "PDF a esborrar",
+      "pdfsManual": "PDF per revisar a mà (informes)",
+      "xmlAffected": "Versions d'XML afectades:",
+      "xmlOpen": "oberta (activa)",
+      "xmlKept": "es manté (bloquejada)",
+      "xmlWillDelete": "s'esborrarà",
+      "purgeButton": "Purgar definitivament",
+      "nothingToDelete": "No hi ha res per esborrar en aquest interval.",
+      "confirmHeader": "Confirmar purga irreversible",
+      "confirmMessage": "S'esborraran {bd} registres de BD, {pdf} PDF i {xml} versions d'XML de l'interval {start} → {end}. Aquesta acció NO es pot desfer. Vols continuar?",
+      "accept": "Sí, purgar",
+      "reject": "Cancel·lar",
+      "resultSuccess": "Purga completada ({start} → {end}): {bd} registres de BD, {pdf} PDF i {xml} versions d'XML esborrats.",
+      "resultErrors": "Amb errors: {errors}",
+      "errorSummary": "Error",
+      "successSummary": "Purga completada",
+      "successDetail": "{n} registres esborrats",
+      "warnXmlActive": "La versió d'XML iniciada el {start} és l'ACTIVA (cobreix el present). Es manté bloquejada: esborrar-la deixaria l'app sense horari.",
+      "warnXmlExtends": "La versió d'XML {start} → {end} s'estén fora de l'interval. Es manté bloquejada per no afectar dates de fora.",
+      "warnPdfsManual": "{n} PDF (informes de direcció/professorat) no tenen data al nom i NO s'esborraran automàticament; revisa'ls manualment.",
+      "anonTitle": "Reanomenar professor",
+      "anonDescription": "Reanomena un professor que ja no és a l'horari (inactiu) per treure'n la identitat dels registres històrics, conservant els recomptes. Cobreix el dret de supressió.",
+      "anonSelect": "Professor a anonimitzar",
+      "anonNewName": "Nom nou",
+      "anonNoInactive": "No hi ha professors inactius per anonimitzar.",
+      "anonHint": "Només professors inactius. Per canviar un professor actiu, modifica'l a FET i reimporta.",
+      "anonButton": "Reanomena",
+      "anonConfirmHeader": "Confirmar reanomenament",
+      "anonConfirmMessage": "Es reanomenarà «{old}» a «{new}» a tots els registres. Vols continuar?",
+      "anonSuccessSummary": "Professor reanomenat",
+      "anonSuccessDetail": "{n} registres actualitzats",
+      "anonAccept": "Sí, reanomena"
     }
   },
   "groups": {
@@ -357,7 +444,7 @@
       "generatePendingHint": "Assigna només les substitucions pendents, preservant les existents",
       "regenerateAll": "Regenera tot",
       "regenerateAllHint": "Regenera totes les substitucions des de zero seguint l'ordre de prioritats",
-      "savePdf": "Desa i PDF",
+      "savePdf": "Genera PDF",
       "savePdfHint": "Genera PDF complet del dia (substitucions + vigilàncies)",
       "deleteRow": "Elimina aquesta hora",
       "manageAbsences": "Gestiona absències del professor",
@@ -749,7 +836,7 @@
         "body": "Afegeix o modifica les absències d'un professor per al dia seleccionat. Pots seleccionar múltiples hores i indicar si és per servei."
       },
       "savePdf": {
-        "title": "Desar i PDF",
+        "title": "Genera PDF",
         "body": "Genera un PDF complet amb substitucions i/o vigilàncies del dia. El sistema valida possibles conflictes abans de generar el document."
       },
       "assignManual": {
@@ -898,7 +985,9 @@
       "start": "Data d'inici",
       "end": "Data final",
       "datePlaceholder": "AAAA-MM-DD",
-      "refresh": "Actualitza"
+      "refresh": "Actualitza",
+      "course": "Curs",
+      "customRange": "Rang personalitzat"
     },
     "loading": "Carregant estadístiques...",
     "tabs": {
@@ -1219,8 +1308,7 @@
       "publishButton": "Publica"
     },
     "view": {
-      "title": "Planificador Gemini",
-      "subtitle": "Gestió universal d'horaris d'exàmens",
+      "title": "Planificador d'exàmens",
       "steps": {
         "dates": "Dates",
         "groups": "Agrupacions",
