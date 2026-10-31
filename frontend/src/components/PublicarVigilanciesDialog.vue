@@ -24,20 +24,15 @@
           </DataTable>
         </div>
 
-        <!-- Durada examen -->
+        <!-- Què es farà (les durades i les hores sense classe surten de la configuració del planificador) -->
         <Divider />
         <div class="mb-3">
           <div class="font-semibold mb-2">{{ $t('scheduler.publish.durationTitle') }}</div>
-          <p class="text-sm text-color-secondary mt-0 mb-2">
-            {{ $t('scheduler.publish.durationDesc') }}
-          </p>
-          <div class="flex align-items-center gap-2">
-            <InputNumber v-model="duradaExamen" :min="1" :max="maxDurada" showButtons :step="1" style="width: 6rem" />
-            <span class="text-sm">{{ duradaExamen === 1 ? $t('scheduler.publish.hourSingular') : $t('scheduler.publish.hourPlural') }}</span>
-          </div>
-          <div v-if="horesLectives.length > 0" class="text-sm text-color-secondary mt-2">
-            {{ $t('scheduler.publish.schoolHours') }} {{ horesLectives.join(', ') }}
-          </div>
+          <ul class="text-sm text-color-secondary mt-0 mb-0 pl-3">
+            <li>{{ $t('scheduler.publish.durationExam') }}</li>
+            <li>{{ $t('scheduler.publish.durationTitular') }}</li>
+            <li>{{ $t('scheduler.publish.freedGroupsInfo') }}</li>
+          </ul>
         </div>
 
         <!-- Opcions -->
@@ -113,6 +108,15 @@
           <li v-for="(err, i) in resultat.errors" :key="i" class="text-red-600 text-sm">{{ err }}</li>
         </ul>
       </div>
+
+      <div v-if="resultat.avisos?.length" class="mb-3">
+        <div class="font-semibold text-orange-500 mb-1">{{ $t('scheduler.publish.warnings') }}</div>
+        <ul class="pl-3 m-0">
+          <li v-for="(avis, i) in resultat.avisos" :key="i" class="text-orange-600 text-sm">
+            {{ avis.codi === 'titular_amb_absencia_coberta' ? $t('scheduler.publish.warningTitularAbsenciaCoberta', avis.params) : avis.codi }}
+          </li>
+        </ul>
+      </div>
     </div>
 
     <template #footer>
@@ -179,13 +183,13 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
 import axios from 'axios'
+import { ruta } from '../basePath'
 import Dialog from 'primevue/dialog'
 import Button from 'primevue/button'
 import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
 import Checkbox from 'primevue/checkbox'
 import Divider from 'primevue/divider'
-import InputNumber from 'primevue/inputnumber'
 import ProgressSpinner from 'primevue/progressspinner'
 import Message from 'primevue/message'
 
@@ -208,9 +212,6 @@ const resultat = ref(null)
 const carregant = ref(false)
 
 const grupsPerNivell = ref({})
-const horesLectives = ref([])
-const duradaExamen = ref(1)
-const maxDurada = computed(() => Math.max(1, horesLectives.value.length || 4))
 
 watch(() => props.visible, async (val) => {
   if (!val) return
@@ -220,8 +221,6 @@ watch(() => props.visible, async (val) => {
   try {
     const { data } = await axios.get('/api/scheduler/grups-nivells')
     grupsPerNivell.value = data.grups_per_nivell || {}
-    horesLectives.value = data.hores_lectives || []
-    duradaExamen.value = data.durada_examen || data.durada_titular || 1
   } catch (e) {
     console.error('Error carregant grups:', e)
   } finally {
@@ -279,7 +278,6 @@ const _payload = () => ({
   horari: props.horari,
   setmanes: props.setmanes,
   grups_sense_classe: [],
-  durada_examen: duradaExamen.value,
   opcions: opcions.value
 })
 
@@ -331,7 +329,7 @@ const tancar = () => {
 
 const anarAVigilancies = () => {
   tancar()
-  window.history.pushState({}, '', '/')
+  window.history.pushState({}, '', ruta())
   window.dispatchEvent(new PopStateEvent('popstate'))
 }
 </script>
@@ -341,4 +339,35 @@ const anarAVigilancies = () => {
 .publicar-resultat {
   min-height: 120px;
 }
+
+/* L'aplicació no carrega PrimeFlex: les seves classes (flex, gap-2, mb-3...)
+   no fan res i el contingut quedava enganxat. Provisional, fins a la fase 3:
+   només les classes que es fan servir en aquest diàleg. */
+.flex { display: flex; }
+.flex-column { flex-direction: column; }
+.align-items-center { align-items: center; }
+.justify-content-center { justify-content: center; }
+.justify-content-between { justify-content: space-between; }
+.gap-1 { gap: 0.25rem; }
+.gap-2 { gap: 0.5rem; }
+.m-0 { margin: 0; }
+.mt-0 { margin-top: 0; }
+.mt-2 { margin-top: 0.5rem; }
+.mb-0 { margin-bottom: 0; }
+.mb-1 { margin-bottom: 0.25rem; }
+.mb-2 { margin-bottom: 0.5rem; }
+.mb-3 { margin-bottom: 1rem; }
+.p-2 { padding: 0.5rem; }
+.p-4 { padding: 1.5rem; }
+.pl-3 { padding-left: 1.25rem; }
+.border-round { border-radius: 6px; }
+.font-semibold { font-weight: 600; }
+.text-sm { font-size: 0.875rem; }
+.text-lg { font-size: 1.125rem; }
+.text-color-secondary { color: var(--text-color-secondary, #6b7280); }
+.text-red-500 { color: #ef4444; }
+.text-red-600 { color: #dc2626; }
+.text-orange-500 { color: #f97316; }
+.text-orange-600 { color: #ea580c; }
+.w-full { width: 100%; }
 </style>

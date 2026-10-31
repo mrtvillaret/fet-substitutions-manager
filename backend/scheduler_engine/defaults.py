@@ -3,9 +3,7 @@ Constants centralitzades per al scheduler d'exàmens.
 Punt únic de veritat per a tots els defaults del sistema.
 """
 
-from scheduler_engine.core.normalitzacio import DIES_MAPEJAT, normalitzar_dia
-
-DIES_SETMANA = ['Dilluns', 'Dimarts', 'Dimecres', 'Dijous', 'Divendres']
+DIES_SETMANA = ["Dilluns", "Dimarts", "Dimecres", "Dijous", "Divendres"]
 
 
 # Costos globals de professors (percentatge 0-100)
@@ -18,10 +16,14 @@ DEFAULT_COST_PROFESSORS = {
 }
 
 # Paràmetres Simulated Annealing (motor V3)
-# factor_refredament=0.9 → refredament molt ràpid; T inicial alta (8000) compensa amb bona exploració inicial
-# 0.9^passos: 8000→0.01 en ~107 passos → amb 500 iter/T = 53500 iteracions efectives
+# La temperatura inicial ha d'anar d'acord amb els costos: una substitució en
+# val 80. Amb 8000 la primera part de la cerca acceptava qualsevol canvi i, en
+# un problema ajustat (molts exàmens per poques franges i incompatibilitats),
+# acabava en horaris pitjors: amb la configuració de la demo, cost mitjà 226
+# (8000) davant de 98 (100), en el mateix temps. Els reinicis: veure
+# REINICIS i SEGONS_MAXIMS_REINICIS a generators/v3_sa.py.
 DEFAULT_SA_PARAMS = {
-    "temperatura_inicial": 8000.0,
+    "temperatura_inicial": 100.0,
     "temperatura_final": 0.01,
     "factor_refredament": 0.9,
     "iteracions_per_temperatura": 500,
@@ -41,9 +43,9 @@ DEFAULT_NIVELLS_ACTIUS = ["1-BATX", "2-BATX"]
 DEFAULT_DURADA_TITULAR = 1  # Nombre d'hores lectives que dura l'examen
 
 # Pesos de restriccions per al càlcul de costos
-DEFAULT_PES_ZONA_EXAMEN = 5               # Soft cost per conflicte a la zona d'examen sense titular
-DEFAULT_PES_RESTRICCIO_DURA = 10000       # Cost base per restricció dura
-DEFAULT_PES_RESTRICCIO_VIOLADA = 20000    # Cost per restricció dura violada
+DEFAULT_PES_ZONA_EXAMEN = 5  # Soft cost per conflicte a la zona d'examen sense titular
+DEFAULT_PES_RESTRICCIO_DURA = 10000  # Cost base per restricció dura
+DEFAULT_PES_RESTRICCIO_VIOLADA = 20000  # Cost per restricció dura violada
 DEFAULT_PES_RESTRICCIO_PROHIBITIU = 10000000  # Cost prohibitiu (mandatori absolut)
 
 # Etiquetes llegibles per a cada clau de restricció (backend → frontend)

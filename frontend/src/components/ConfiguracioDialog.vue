@@ -18,7 +18,7 @@
               <span>{{ $t('config.tabs.systemLine2') }}</span>
             </span>
           </template>
-          <SystemTab :current-role="currentRole" @update:dirty="systemDirty = $event" />
+          <SystemTab :current-role="currentRole" @update:dirty="systemDirty = $event" @xml-importat="emit('xml-importat')" />
         </TabPanel>
 
       <!-- TAB 2: GRUPS I ABREVIATURES -->
@@ -29,7 +29,7 @@
               <span>{{ $t('config.tabs.groupsLine2') }}</span>
             </span>
           </template>
-          <GrupsTab :dataGlobal="dataGlobal" />
+          <GrupsTab />
         </TabPanel>
 
       <!-- TAB 3: PROFESSORS DE BAIXA -->
@@ -51,7 +51,7 @@
               <span>&nbsp;</span>
             </span>
           </template>
-          <PrioritatsTab :dataGlobal="dataGlobal" />
+          <PrioritatsTab />
         </TabPanel>
 
         <!-- TAB 5: CURSOS -->
@@ -143,14 +143,10 @@ const props = defineProps({
   currentInstitucio: {
     type: String,
     default: null
-  },
-  dataGlobal: {
-    type: Date,
-    default: () => new Date()
   }
 })
 
-const emit = defineEmits(['update:visible', 'cursos-canviats'])
+const emit = defineEmits(['update:visible', 'cursos-canviats', 'xml-importat'])
 
 const canManageUsers = computed(() => ['admin', 'super_admin'].includes(props.currentRole || ''))
 const isSuperAdmin = computed(() => props.currentRole === 'super_admin')

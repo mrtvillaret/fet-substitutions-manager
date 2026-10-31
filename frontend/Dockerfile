@@ -1,4 +1,4 @@
-FROM node:20-alpine AS build
+FROM node:22-alpine AS build
 
 WORKDIR /app
 # npm ci en lloc de npm install: instal·la exactament el que diu el lock i
@@ -7,6 +7,9 @@ WORKDIR /app
 COPY package.json package-lock.json /app/
 RUN npm ci
 COPY . /app
+# Subruta on es publicarà (p.ex. /demo/); per defecte, l'arrel del domini.
+ARG VITE_BASE_PATH=/
+ENV VITE_BASE_PATH=$VITE_BASE_PATH
 RUN npm run build
 
 FROM nginx:alpine

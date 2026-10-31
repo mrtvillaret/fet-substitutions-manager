@@ -43,12 +43,11 @@
       <div class="field">
         <label for="current-password">{{ $t('profile.currentPassword') }}</label>
         <Password
-          id="current-password"
+          inputId="current-password"
           v-model="currentPassword"
           :feedback="false"
           toggleMask
-          autocomplete="new-password"
-          :inputProps="{ 'data-form-type': 'other', 'data-lpignore': 'true' }"
+          :inputProps="{ autocomplete: 'current-password', 'data-form-type': 'other', 'data-lpignore': 'true' }"
           class="w-full password-with-eye"
         />
       </div>
@@ -56,12 +55,11 @@
       <div class="field">
         <label for="new-password">{{ $t('profile.newPassword') }}</label>
         <Password
-          id="new-password"
+          inputId="new-password"
           v-model="newPassword"
           :feedback="false"
           toggleMask
-          autocomplete="new-password"
-          :inputProps="{ 'data-form-type': 'other', 'data-lpignore': 'true' }"
+          :inputProps="{ autocomplete: 'new-password', 'data-form-type': 'other', 'data-lpignore': 'true' }"
           class="w-full password-with-eye"
         />
       </div>
@@ -69,14 +67,26 @@
       <div class="field">
         <label for="confirm-password">{{ $t('profile.confirmPassword') }}</label>
         <Password
-          id="confirm-password"
+          inputId="confirm-password"
           v-model="confirmPassword"
           :feedback="false"
           toggleMask
-          autocomplete="new-password"
-          :inputProps="{ 'data-form-type': 'other', 'data-lpignore': 'true' }"
+          :inputProps="{ autocomplete: 'new-password', 'data-form-type': 'other', 'data-lpignore': 'true' }"
           class="w-full password-with-eye"
         />
+      </div>
+
+      <div class="field">
+        <label>{{ $t('profile.otherSessions') }}</label>
+        <small class="profile-help">{{ $t('profile.otherSessionsHelp') }}</small>
+        <div class="profile-actions">
+          <Button
+            :label="$t('profile.closeOtherSessions')"
+            class="p-button-secondary"
+            :loading="tancantSessions"
+            @click="tancarAltresSessions"
+          />
+        </div>
       </div>
 
       <p v-if="errorMessage" class="profile-error">{{ errorMessage }}</p>
@@ -141,6 +151,7 @@ const saving = ref(false)
 const institucions = ref([])
 const institucioSeleccionada = ref('')
 const canviantInstitucio = ref(false)
+const tancantSessions = ref(false)
 
 const isSuperAdmin = computed(() => props.role === 'super_admin')
 
@@ -163,6 +174,7 @@ const resetForm = () => {
   successMessage.value = ''
   saving.value = false
   canviantInstitucio.value = false
+  tancantSessions.value = false
 }
 
 const handleVisibleChange = (value) => {
@@ -219,6 +231,22 @@ const carregarInstitucions = async () => {
   }
 }
 
+// Tanca la sessió a tots els altres dispositius (p.ex. un ordinador compartit
+// on no es va tancar). Aquesta continua oberta.
+const tancarAltresSessions = async () => {
+  tancantSessions.value = true
+  errorMessage.value = ''
+  successMessage.value = ''
+  try {
+    await axios.post('/api/users/profile/tancar-altres-sessions')
+    successMessage.value = t('profile.otherSessionsClosed')
+  } catch (error) {
+    errorMessage.value = error.response?.data?.detail || t('profile.otherSessionsError')
+  } finally {
+    tancantSessions.value = false
+  }
+}
+
 const canviarInstitucio = async () => {
   if (!institucioSeleccionada.value || institucioSeleccionada.value === props.institucio) {
     return
@@ -227,7 +255,7 @@ const canviarInstitucio = async () => {
   errorMessage.value = ''
   successMessage.value = ''
   try {
-    const response = await axios.post('/api/users/profile/institucio', {
+    await axios.post('/api/users/profile/institucio', {
       institucio: institucioSeleccionada.value
     })
     successMessage.value = t('profile.institutionSwitched')
@@ -272,6 +300,11 @@ const canviarInstitucio = async () => {
 .profile-label {
   color: #6b7280;
   font-weight: 600;
+}
+
+.profile-help {
+  color: #6b7280;
+  font-size: 0.85rem;
 }
 
 .profile-value {

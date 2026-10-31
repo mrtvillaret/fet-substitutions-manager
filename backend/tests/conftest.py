@@ -1,0 +1,50 @@
+"""
+Configuració comuna per als tests: posa el directori del backend al
+sys.path i prepara variables d'entorn mínimes (SECRET_KEY, DATA_DIR cap a
+un directori temporal) perquè els mòduls de l'app es puguin importar sense
+dependre de la configuració real de desenvolupament ni tocar cap dada real.
+"""
+
+import atexit
+import os
+import shutil
+import sys
+import tempfile
+import uuid
+from pathlib import Path
+
+BACKEND_DIR = Path(__file__).resolve().parent.parent
+if str(BACKEND_DIR) not in sys.path:
+    sys.path.insert(0, str(BACKEND_DIR))
+
+os.environ.setdefault("SECRET_KEY", "test-secret-key-nomes-per-als-tests")
+os.environ.setdefault("ENVIRONMENT", "development")
+os.environ["DATA_DIR"] = tempfile.mkdtemp(prefix="gestor_tests_data_")
+# S'esborra en acabar: cada execució hi deixa centenars de centres de prova i,
+# a /tmp (sovint en memòria), s'acabava omplint
+atexit.register(shutil.rmtree, os.environ["DATA_DIR"], ignore_errors=True)
+# Fixat explícitament: main.py fa load_dotenv(), que no sobreescriu variables
+# ja definides. Així el .env de desenvolupament no pot redirigir els tests a
+# l'auth.db de veritat.
+os.environ["AUTH_DB_PATH"] = os.path.join(os.environ["DATA_DIR"], "auth.db")
+
+import pytest
+
+
+@pytest.fixture
+def db_session():
+    """Sessió de BD sobre una institució temporal i única per test, perquè
+    els tests no comparteixin ni contaminin dades entre ells (ni toquin cap
+    institució real)."""
+    from database import get_data_db
+
+    institucio = f"test_{uuid.uuid4().hex}"
+    gen = get_data_db(institucio)
+    session = next(gen)
+    try:
+        yield session
+    finally:
+        try:
+            next(gen)
+        except StopIteration:
+            pass

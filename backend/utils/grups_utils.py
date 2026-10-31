@@ -5,9 +5,12 @@ Aquest mòdul llegeix les abreviatures de grups configurades manualment
 des de SQLite per institució i proporciona funcions per aplicar-les.
 """
 
+import logging
 from typing import Dict, Optional
-import os
+
 import i18n_setup
+
+log = logging.getLogger(__name__)
 
 _ = i18n_setup._
 
@@ -17,8 +20,10 @@ _abreviatures_cache: Dict[str, Dict[str, str]] = {}
 
 
 def _get_institucio_actual() -> str:
-    from config.settings import config
-    return config.global_data.get("institucio") or os.getenv("APP_INSTITUCIO") or "exemple"
+    """El centre de la petició en curs (fora d'una petició, el per defecte)."""
+    from helpers import _get_institucio_actual as institucio_actual
+
+    return institucio_actual()
 
 
 def normalitzar_llista_grups(grups_string: str) -> str:
@@ -39,11 +44,11 @@ def normalitzar_llista_grups(grups_string: str) -> str:
         >>> normalitzar_llista_grups("1-ESO-C,1-ESO-A,1-ESO-B")
         "1-ESO-A,1-ESO-B,1-ESO-C"
     """
-    if not grups_string or ',' not in grups_string:
+    if not grups_string or "," not in grups_string:
         return grups_string.strip()
 
-    grups = [g.strip() for g in grups_string.split(',')]
-    return ','.join(sorted(grups))
+    grups = [g.strip() for g in grups_string.split(",")]
+    return ",".join(sorted(grups))
 
 
 def carregar_abreviatures_grups() -> Dict[str, str]:
@@ -62,10 +67,10 @@ def carregar_abreviatures_grups() -> Dict[str, str]:
         with get_data_db_session(instit) as db:
             abreviatures_list = AbreviaturaGrupRepository.get_all(db)
             abreviatures = {a["grups_originals"]: a["abreviatura"] for a in abreviatures_list}
-            print(_("✅ Carregades {} abreviatures de grups des de BD").format(len(abreviatures)))
+            log.debug(_("✅ Carregades {} abreviatures de grups des de BD").format(len(abreviatures)))
             return abreviatures
     except Exception as e:
-        print(_("⚠️ Error en carregar abreviatures de BD: {}").format(e))
+        log.warning(_("⚠️ Error en carregar abreviatures de BD: {}").format(e))
         return {}
 
 
@@ -85,15 +90,17 @@ def get_abreviatures_cached() -> Dict[str, str]:
     return _abreviatures_cache[instit]
 
 
-def invalidar_cache_abreviatures():
+def invalidar_cache_abreviatures(institucio: Optional[str] = None):
     """
-    Invalida el cache d'abreviatures.
-
-    Cridar aquesta funció quan es canviï d'institució o quan s'actualitzi
-    la BD per forçar una nova lectura.
+    Invalida el cache d'abreviatures: el d'un centre (quan en canvia les
+    abreviatures) o, sense centre, el de tots (quan canvia el centre per
+    defecte).
     """
     global _abreviatures_cache
-    _abreviatures_cache = {}
+    if institucio:
+        _abreviatures_cache.pop(institucio, None)
+    else:
+        _abreviatures_cache = {}
 
 
 def obtenir_abreviatura(grups_string: str, abreviatures: Optional[Dict[str, str]] = None) -> str:
@@ -185,7 +192,7 @@ def aplicar_abreviatura_grup(grup: str) -> str:
 
     abreviatures = get_abreviatures_cached()
     for originals, abbr in abreviatures.items():
-        parts = [g.strip() for g in originals.split(',') if g.strip()]
+        parts = [g.strip() for g in originals.split(",") if g.strip()]
         if grup in parts:
             return abbr
 

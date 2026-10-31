@@ -1,41 +1,10 @@
 """
 Models Pydantic per validació de dades de l'API
 """
-from pydantic import BaseModel
+
 from typing import List, Optional
 
-
-class SubstitucioResponse(BaseModel):
-    hora: str
-    professor_absent: str
-    assignatura: str
-    grup: str
-    aula: Optional[str] = None
-    substitut: Optional[str]
-    comentaris: Optional[str] = None
-    estat: str
-    tipus_absencia: Optional[str] = None
-    updated_at: Optional[str] = None
-
-
-class SubstitucioUpdate(BaseModel):
-    substitut: Optional[str] = None
-    comentaris: Optional[str] = None
-    updated_at: Optional[str] = None
-    force: Optional[bool] = False
-
-
-class NovaSubstitucioRequest(BaseModel):
-    professor: str
-    hores: List[str]
-    tipus_absencia: str
-
-
-class ActualitzarAbsenciesRequest(BaseModel):
-    hores_absencia: Optional[List[str]] = None
-    hores_servei: Optional[List[str]] = None
-    updated_at_map: Optional[dict] = None
-    force: Optional[bool] = False
+from pydantic import BaseModel
 
 
 class ConfigResponse(BaseModel):
@@ -44,50 +13,6 @@ class ConfigResponse(BaseModel):
     num_professors: int
     num_hores: int
     xml_missing: Optional[bool] = False
-
-
-class VigilanciaCreate(BaseModel):
-    hora: str
-    tipus: str
-    grups: str
-    aula: str
-    vigilant: Optional[str] = ""
-    comentaris: Optional[str] = ""
-    nivell: str
-
-
-class VigilanciaUpdate(BaseModel):
-    hora: Optional[str] = None
-    tipus: Optional[str] = None
-    grups: Optional[str] = None
-    aula: Optional[str] = None
-    vigilant: Optional[str] = None
-    comentaris: Optional[str] = None
-    nivell: Optional[str] = None
-    updated_at: Optional[str] = None
-    force: Optional[bool] = False
-
-
-class AssignmentResponse(BaseModel):
-    assigned_count: int
-    remaining_count: int
-    message: str
-
-
-class VigilanciaDisponiblesQuery(BaseModel):
-    hora: str
-    tipus: Optional[str] = None
-    grups: Optional[str] = None
-    aula: Optional[str] = None
-
-
-class VigilanciaDisponiblesBatchRequest(BaseModel):
-    queries: List[VigilanciaDisponiblesQuery]
-
-
-class LoginRequest(BaseModel):
-    username: str
-    password: str
 
 
 class TokenResponse(BaseModel):
@@ -127,14 +52,14 @@ class SchedulerGenerateRequest(BaseModel):
 
 
 class PinItem(BaseModel):
-    nom: str       # Nom de la sessió (ex: "Matemàtiques (2-BATX)")
-    dia: str       # Dia de la setmana (ex: "Dilluns")
-    hora: str      # Hora lectiva (ex: "09:00")
+    nom: str  # Nom de la sessió (ex: "Matemàtiques (2-BATX)")
+    dia: str  # Dia de la setmana (ex: "Dilluns")
+    hora: str  # Hora lectiva (ex: "09:00")
 
 
 class SchedulerPinRequest(BaseModel):
-    pins: List[PinItem] = []     # Sessions a fixar
-    unpins: List[str] = []       # Noms de sessions a desfixar
+    pins: List[PinItem] = []  # Sessions a fixar
+    unpins: List[str] = []  # Noms de sessions a desfixar
 
 
 class SchedulerDatesRequest(BaseModel):
@@ -154,7 +79,6 @@ class SchedulerPublicarRequest(BaseModel):
     horari: dict  # Resultat del scheduler (result.horari)
     setmanes: List[dict]  # [{"Dilluns": "2026-02-02", "Dimarts": "2026-02-03"}, ...]
     grups_sense_classe: List[str] = []  # Grups que no tenen classe (per crear GrupAlliberat)
-    durada_examen: int = 1  # Nombre d'hores lectives que dura cada examen (per GrupAlliberat)
     opcions: SchedulerPublicarOpcions = SchedulerPublicarOpcions()
     dry_run: bool = False  # Si True, calcula estadístiques sense escriure a la BD
 

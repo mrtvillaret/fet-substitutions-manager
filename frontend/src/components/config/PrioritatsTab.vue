@@ -154,7 +154,7 @@
       </p>
 
       <div class="toolbar" style="margin-bottom: 0.5rem;">
-        <Tag severity="info" :value="$t('config.priorities.noSubstCount', { count: noSubstituir.length })" />
+        <Tag severity="info" :value="$t('config.priorities.noSubstCount', { count: noSubstituir.length }, noSubstituir.length)" />
         <Button
           :label="$t('common.add')"
           icon="pi pi-plus"
@@ -170,6 +170,7 @@
           :key="idx"
           :value="item || $t('common.empty')"
           severity="secondary"
+          v-tooltip.top="item === '' ? $t('config.priorities.noSubstEmptyHint') : null"
         >
           <template #default>
             {{ item || $t('common.empty') }}
@@ -177,6 +178,46 @@
           </template>
         </Tag>
       </div>
+    </Panel>
+
+    <Divider />
+
+    <!-- SECCIÓ 3b: Activitats alliberables (surten a «Grups i professors alliberats») -->
+    <Panel
+      :header="$t('config.priorities.freeableTitle')"
+      :toggleable="true"
+      v-model:collapsed="panelsPrioritatsCollapsed.alliberables"
+      @toggle="guardarEstatPanels"
+    >
+      <p class="info-text" style="margin-bottom: 1rem;">
+        <i class="pi pi-info-circle"></i>
+        {{ $t('config.priorities.freeableHint') }}
+      </p>
+      <div class="freeable-toolbar">
+        <InputText v-model="filtreAlliberables" :placeholder="$t('config.priorities.freeableFilter')" class="freeable-filter" />
+        <Button
+          :label="$t('common.save')"
+          icon="pi pi-check"
+          size="small"
+          class="p-button-success"
+          :loading="desantAlliberables"
+          @click="desarActivitatsAlliberables"
+        />
+      </div>
+      <div class="freeable-list">
+        <div v-for="act in activitatsFiltrades" :key="act" class="freeable-row">
+          <div class="flex align-items-center gap-2 freeable-name">
+            <Checkbox v-model="activitatsAlliberables" :inputId="`allib-${act}`" :value="act" />
+            <label :for="`allib-${act}`">{{ act }}</label>
+          </div>
+          <div v-if="activitatsAlliberables.includes(act)" class="flex align-items-center gap-2">
+            <Checkbox v-model="activitatsPerDefecte" :inputId="`perdef-${act}`" :value="act" />
+            <label :for="`perdef-${act}`">{{ $t('config.priorities.freeableDefault') }}</label>
+          </div>
+        </div>
+        <p v-if="!activitatsFiltrades.length" class="info-text">{{ $t('config.priorities.freeableNone') }}</p>
+      </div>
+      <p class="info-text" style="margin-top: 0.75rem;">{{ $t('config.priorities.freeableDefaultHint') }}</p>
     </Panel>
 
     <Divider />
@@ -248,8 +289,19 @@
             :filter="true"
             display="chip"
             class="w-full"
-          />
+          >
+            <template #option="{ option }">
+              <span v-tooltip.right="option.value === '' ? $t('config.priorities.noSubstEmptyHint') : null">
+                {{ option.label }}
+              </span>
+            </template>
+          </MultiSelect>
           <small class="field-hint">{{ $t('config.priorities.synthHint') }}</small>
+          <!-- Informatiu: no impedeix desar -->
+          <p v-if="avisAmbGrup.length" class="avis-amb-grup" role="status">
+            <i class="pi pi-exclamation-triangle"></i>
+            {{ $t('config.priorities.noSubstWithGroupWarning', { activitats: avisAmbGrup.join(', ') }, avisAmbGrup.length) }}
+          </p>
         </div>
       </div>
 
@@ -343,8 +395,12 @@
 import { ref, computed, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import axios from 'axios'
+import { ambDataTreball, dataTreball } from '../../dataTreball'
+import { dataIso } from '../../dates'
+import { jaAvisat } from '../../errorsApi'
+import { novesAmbGrup } from '../../noSubstituirAmbGrup'
 import { useToast } from 'primevue/usetoast'
-import { useConfirm } from 'primevue/useconfirm'
+import { useConfirmaEsborrar } from '../../composables/useConfirmaEsborrar'
 import Dialog from 'primevue/dialog'
 import MultiSelect from 'primevue/multiselect'
 import InputText from 'primevue/inputtext'
@@ -361,24 +417,13 @@ import Checkbox from 'primevue/checkbox'
 
 const toast = useToast()
 const { t, locale } = useI18n()
-const confirm = useConfirm()
+const confirmaEsborrar = useConfirmaEsborrar()
 
-const props = defineProps({
-  // Data del calendari general: la configuració detecta les assignatures sobre
-  // l'XML vigent per aquesta data (evita barrejar XML de cursos diferents).
-  dataGlobal: { type: Date, default: () => new Date() }
-})
 
 // Data en format ISO (per l'endpoint) i text (per mostrar), + versió d'XML vigent
-const dataISO = computed(() => {
-  const d = props.dataGlobal || new Date()
-  const y = d.getFullYear()
-  const m = String(d.getMonth() + 1).padStart(2, '0')
-  const dd = String(d.getDate()).padStart(2, '0')
-  return `${y}-${m}-${dd}`
-})
+const dataISO = computed(() => dataIso(dataTreball.value))
 const dataText = computed(() =>
-  (props.dataGlobal || new Date()).toLocaleDateString(locale.value || 'ca-ES',
+  dataTreball.value.toLocaleDateString(locale.value || 'ca-ES',
     { day: '2-digit', month: '2-digit', year: 'numeric' })
 )
 const xmlDataInici = ref(null)
@@ -412,6 +457,8 @@ const desantPrioritats = ref(false)
 const mostrarDialogAfegirAssignatura = ref(false)
 const categoriaAfegirAssignaturaIdx = ref(null)
 const assignaturesDisponibles = ref([])
+// Les activitats que tenen grup a l'horari vigent (per a l'avís de «No substituir»)
+const assignaturesAmbGrup = ref([])
 
 // Opcions dels desplegables: assignatures de l'XML + les sintètiques
 // (alliberat…) + les que ja estan configurades (encara que vinguin d'un altre
@@ -440,6 +487,54 @@ const opcionsNoSubst = computed(() => {
   }))
 })
 const assignaturesSeleccionades = ref([])
+// Les que s'afegeixen a «No substituir» i tenen grup: avís informatiu
+const avisAmbGrup = computed(() =>
+  novesAmbGrup(novesNoSubstituir.value, noSubstituir.value, assignaturesAmbGrup.value)
+    .map(a => a === '' ? t('common.empty') : a)
+)
+
+// Activitats sense grup que es poden alliberar
+const activitatsAlliberables = ref([])
+const activitatsPerDefecte = ref([])
+const activitatsDisponibles = ref([])
+const desantAlliberables = ref(false)
+const filtreAlliberables = ref('')
+// Les marcades primer; la resta, per ordre alfabètic
+const activitatsFiltrades = computed(() => {
+  const filtre = filtreAlliberables.value.trim().toLowerCase()
+  return activitatsDisponibles.value
+    .filter(a => !filtre || a.toLowerCase().includes(filtre))
+    .sort((a, b) => (activitatsAlliberables.value.includes(b) - activitatsAlliberables.value.includes(a)) || a.localeCompare(b))
+})
+
+const carregarActivitatsAlliberables = async () => {
+  try {
+    const response = await axios.get('/api/prioritats/activitats-alliberables', ambDataTreball())
+    activitatsAlliberables.value = response.data.activitats || []
+    activitatsPerDefecte.value = response.data.per_defecte || []
+    // Les configurades que ja no són a l'horari també s'han de poder treure
+    activitatsDisponibles.value = [...new Set([...(response.data.disponibles || []), ...activitatsAlliberables.value])].sort()
+  } catch (error) {
+    console.error('Error carregant activitats alliberables:', error)
+  }
+}
+
+const desarActivitatsAlliberables = async () => {
+  desantAlliberables.value = true
+  try {
+    const response = await axios.put('/api/prioritats/activitats-alliberables', {
+      activitats: activitatsAlliberables.value,
+      per_defecte: activitatsPerDefecte.value.filter(a => activitatsAlliberables.value.includes(a))
+    })
+    activitatsAlliberables.value = response.data.activitats
+    activitatsPerDefecte.value = response.data.per_defecte
+    toast.add({ severity: 'success', summary: t('common.saved'), life: 2500 })
+  } catch (error) {
+    toast.add({ severity: 'error', summary: t('common.error'), detail: error.response?.data?.detail || '', life: 5000 })
+  } finally {
+    desantAlliberables.value = false
+  }
+}
 
 // Llista de disponibles (PDF)
 const generantPDFDisponibles = ref(false)
@@ -450,6 +545,7 @@ const panelsPrioritatsCollapsed = ref({
   ordre: false,
   pesos: false,
   noSubst: false,
+  alliberables: false,
   disponibles: true
 })
 
@@ -538,7 +634,7 @@ const afegirCategoriaDialog = () => {
   toast.add({
     severity: 'success',
     summary: t('common.added'),
-    detail: t('config.priorities.categoryAdded', { count: categories.length }),
+    detail: t('config.priorities.categoryAdded', { count: categories.length }, categories.length),
     life: 3000
   })
 
@@ -552,16 +648,15 @@ const eliminarCategoria = () => {
   const idx = categoriaSeleccionadaIndex.value
   const categoria = ordreCategories.value[idx]
 
-  confirm.require({
+  confirmaEsborrar({
     message: t('config.priorities.deleteCategoryConfirm', {
       index: idx + 1,
       count: categoria.categories.length
-    }),
+    }, categoria.categories.length),
     header: t('common.confirmation'),
     icon: 'pi pi-exclamation-triangle',
     acceptLabel: t('common.delete'),
     rejectLabel: t('common.cancel'),
-    acceptClass: 'p-button-danger',
     accept: () => {
       ordreCategories.value.splice(idx, 1)
       categoriaSeleccionada.value = null
@@ -616,13 +711,12 @@ const desarAssignaturaCategoria = () => {
 }
 
 const eliminarAssignaturaCategoria = (assignatura, categoriaIdx) => {
-  confirm.require({
+  confirmaEsborrar({
     message: t('config.priorities.deleteSubjectConfirm', { subject: assignatura, index: categoriaIdx + 1 }),
     header: t('common.confirmation'),
     icon: 'pi pi-exclamation-triangle',
     acceptLabel: t('common.delete'),
     rejectLabel: t('common.cancel'),
-    acceptClass: 'p-button-danger',
     accept: () => {
       const idx = ordreCategories.value[categoriaIdx].categories.indexOf(assignatura)
       if (idx !== -1) {
@@ -641,12 +735,11 @@ const eliminarAssignaturaCategoria = (assignatura, categoriaIdx) => {
 
 const carregarAssignaturesXML = async () => {
   try {
-    const response = await axios.get('/api/horari/assignatures/detectar', {
-      params: { data: dataISO.value }
-    })
+    const response = await axios.get('/api/horari/assignatures/detectar', ambDataTreball())
     assignaturesDisponibles.value = response.data.assignatures || []
     xmlDataInici.value = response.data.xml_data_inici || null
     teBuits.value = !!response.data.te_buits
+    assignaturesAmbGrup.value = response.data.amb_grup || []
   } catch (error) {
     console.error('Error carregant assignatures XML:', error)
   }
@@ -772,7 +865,7 @@ const generarPDFDisponiblesTotsDies = async () => {
 
   try {
     const response = await axios.post('/api/pdf/disponibles-tots-dies',
-      { data_inici: dataInicialPDF.value || null },
+      { data_inici: dataInicialPDF.value || dataISO.value },   // buit: la data del calendari
       { responseType: 'blob' }
     )
 
@@ -783,7 +876,7 @@ const generarPDFDisponiblesTotsDies = async () => {
     link.href = url
 
     const filename = response.headers['content-disposition']?.split('filename=')[1]?.replace(/"/g, '') ||
-                     `disponibles_tots_dies_${new Date().toISOString().split('T')[0]}.pdf`
+                     `disponibles_tots_dies_${dataIso(new Date())}.pdf`
 
     link.download = filename
     link.click()
@@ -797,12 +890,15 @@ const generarPDFDisponiblesTotsDies = async () => {
     })
   } catch (error) {
     console.error('Error generant PDF:', error)
-    toast.add({
-      severity: 'error',
-      summary: t('common.error'),
-      detail: error.response?.data?.detail || t('config.errors.generatePDF'),
-      life: 3000
-    })
+    // Els errors de l'API ja els avisa l'interceptor, amb el missatge del backend
+    if (!jaAvisat(error)) {
+      toast.add({
+        severity: 'error',
+        summary: t('common.error'),
+        detail: error.response?.data?.detail || t('config.errors.generatePDF'),
+        life: 3000
+      })
+    }
   } finally {
     generantPDFDisponibles.value = false
   }
@@ -902,6 +998,7 @@ const handlePanelHeaderClick = (event) => {
 onMounted(() => {
   carregarEstatPanels()
   carregarNoSubstituir()
+  carregarActivitatsAlliberables()
   carregarPrioritats()
 })
 </script>
@@ -910,6 +1007,40 @@ onMounted(() => {
 .tab-content {
   padding: 0.5rem 0;
   min-height: 400px;
+}
+
+.freeable-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.freeable-filter {
+  flex: 1;
+}
+
+.freeable-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  max-height: 18rem;
+  overflow-y: auto;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  background: #f9fafb;
+}
+
+.freeable-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1.5rem;
+}
+
+.freeable-name {
+  min-width: 12rem;
 }
 
 .info-text {
@@ -944,6 +1075,24 @@ onMounted(() => {
 
 .xml-indicator i {
   color: #64748b;
+}
+
+.avis-amb-grup {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+  margin: 0.75rem 0 0;
+  padding: 0.6rem 0.75rem;
+  border-left: 3px solid #d97706;
+  background: #fef3c7;
+  color: #92400e;
+  border-radius: 4px;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.avis-amb-grup .pi {
+  margin-top: 0.15rem;
 }
 
 .field-hint {

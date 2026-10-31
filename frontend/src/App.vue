@@ -2,6 +2,12 @@
   <div id="app">
     <Toast />
 
+    <!-- Hi ha una versió nova al servidor (versioApp.js): cal recarregar -->
+    <div v-if="versioNova" class="avis-versio" role="status">
+      <span>{{ $t('app.newVersion') }}</span>
+      <Button :label="$t('app.reload')" icon="pi pi-refresh" size="small" @click="recarregaPagina" />
+    </div>
+
     <div v-if="!autenticat" class="login-screen">
       <div class="login-card">
         <h1 class="login-title">{{ $t('app.login.title') }}</h1>
@@ -19,13 +25,14 @@
           </div>
           <div class="login-field">
             <label for="login-pass">{{ $t('app.login.password') }}</label>
+            <!-- PrimeVue posa id i autocomplete al contenidor: al camp hi van per inputId i inputProps -->
             <Password
-              id="login-pass"
+              inputId="login-pass"
               v-model="loginPass"
               :feedback="false"
               class="w-full password-with-eye"
               toggleMask
-              autocomplete="current-password"
+              :inputProps="{ autocomplete: 'current-password' }"
             />
           </div>
 
@@ -182,21 +189,21 @@
           <button
             class="tab"
             :class="{ active: tabActiu === 'substitucions' }"
-            @click="tabActiu = 'substitucions'"
+            @click="canviaTab('substitucions')"
           >
             {{ $t('app.tabs.substitucions') }}
           </button>
           <button
             class="tab"
             :class="{ active: tabActiu === 'grups' }"
-            @click="tabActiu = 'grups'"
+            @click="canviaTab('grups')"
           >
             {{ $t('app.tabs.grups') }}
           </button>
           <button
             class="tab"
             :class="{ active: tabActiu === 'vigilancies' }"
-            @click="tabActiu = 'vigilancies'"
+            @click="canviaTab('vigilancies')"
           >
             {{ $t('app.tabs.vigilancies') }}
           </button>
@@ -219,18 +226,17 @@
           ref="substitucionsRef"
           v-if="tabActiu === 'substitucions'"
           :key="institucioKey"
-          :dataGlobal="dataSeleccionada"
-          @anar-vigilancies="tabActiu = 'vigilancies'"
+          @anar-vigilancies="canviaTab('vigilancies')"
         />
-        <GrupsView v-if="tabActiu === 'grups'" :key="institucioKey" :dataGlobal="dataSeleccionada" />
-        <VigilanciesView v-if="tabActiu === 'vigilancies'" :key="institucioKey" :dataGlobal="dataSeleccionada" @anar-substitucions="tabActiu = 'substitucions'" />
+        <GrupsView ref="grupsRef" v-if="tabActiu === 'grups'" :key="institucioKey" />
+        <VigilanciesView v-if="tabActiu === 'vigilancies'" :key="institucioKey" @anar-substitucions="canviaTab('substitucions')" />
       </main>
 
       <nav v-if="isMobile" class="mobile-nav">
         <button
           class="mobile-nav-item"
           :class="{ active: tabActiu === 'substitucions' }"
-          @click="tabActiu = 'substitucions'"
+          @click="canviaTab('substitucions')"
         >
           <i class="pi pi-list"></i>
           <span>{{ $t('app.tabs.substitucions') }}</span>
@@ -238,7 +244,7 @@
         <button
           class="mobile-nav-item"
           :class="{ active: tabActiu === 'vigilancies' }"
-          @click="tabActiu = 'vigilancies'"
+          @click="canviaTab('vigilancies')"
         >
           <i class="pi pi-eye"></i>
           <span>{{ $t('app.tabs.vigilancies') }}</span>
@@ -246,7 +252,7 @@
         <button
           class="mobile-nav-item"
           :class="{ active: tabActiu === 'grups' }"
-          @click="tabActiu = 'grups'"
+          @click="canviaTab('grups')"
         >
           <i class="pi pi-users"></i>
           <span>{{ $t('app.tabs.grups') }}</span>
@@ -266,15 +272,14 @@
         v-model:visible="mostrarConfiguracio"
         :currentRole="userProfile?.role"
         :currentInstitucio="userProfile?.institucio"
-        :dataGlobal="dataSeleccionada"
         @cursos-canviats="carregarCursos"
+        @xml-importat="handleInstitucioCanviada"
       />
       <ConfiguracioExamensDialog v-model:visible="mostrarConfiguracioExamens" />
       <EstadistiquesDialog
         v-model:visible="mostrarEstadistiques"
         :curs="cursDeLaData"
         :cursos="cursos"
-        :dataTreball="dataSeleccionada"
       />
       <AjudaDialog v-model:visible="mostrarAjuda" />
       <ProfileDialog
@@ -346,9 +351,14 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onBeforeUnmount, nextTick, computed } from 'vue'
+import { ref, onMounted, onBeforeUnmount, nextTick, computed, watch } from 'vue'
+import { ambDataTreball, dataTreball } from './dataTreball'
+import { dataIso } from './dates'
+import { missatgeDError } from './errorsApi'
 import { useI18n } from 'vue-i18n'
 import axios from 'axios'
+import { BASE, ruta, esRutaLocal } from './basePath'
+import { vigilaVersio } from './versioApp'
 import Toast from 'primevue/toast'
 import { useToast } from 'primevue/usetoast'
 import Calendar from 'primevue/calendar'
@@ -373,15 +383,27 @@ const toast = useToast()
 const config = ref(null)
 const autenticat = ref(false)
 const tabActiu = ref('substitucions')
+const grupsRef = ref(null)
+
+// Canvi de pestanya: si a «Grups» hi ha canvis sense desar, primer es confirma
+const canviaTab = async (nova) => {
+  if (tabActiu.value === nova) return true
+  if (tabActiu.value === 'grups' && grupsRef.value && !(await grupsRef.value.potSortir())) return false
+  tabActiu.value = nova
+  return true
+}
 const substitucionsRef = ref(null)
-const dataSeleccionada = ref(new Date())
+// La data del calendari és la data de treball de tota l'aplicació (dataTreball.js)
+const dataSeleccionada = dataTreball
 const mostrarConfiguracio = ref(false)
 const mostrarConfiguracioExamens = ref(false)
 const mostrarEstadistiques = ref(false)
 const mostrarAjuda = ref(false)
 const mostrarPerfil = ref(false)
 const mostrarMenuMobil = ref(false)
-const loginUser = ref('')
+// Si s'arriba des del login d'una altra instal·lació (delegació a una demo en
+// un subdomini), el nom d'usuari ja ve escrit; la contrasenya no viatja mai
+const loginUser = ref(new URLSearchParams(window.location.search).get('usuari') || '')
 const loginPass = ref('')
 const loginError = ref('')
 const loginLoading = ref(false)
@@ -393,7 +415,7 @@ const userProfile = ref(null)
 const institucioKey = ref(0)
 const isAdmin = computed(() => ['admin', 'super_admin'].includes(userProfile.value?.role || ''))
 const esDemo = computed(() => userProfile.value?.institucio === 'demo')
-const isSchedulerRoute = ref(window.location.pathname === '/scheduler')
+const isSchedulerRoute = ref(window.location.pathname === ruta('scheduler'))
 
 const actualitzarModeMobil = () => {
   if (!mediaQuery) return
@@ -401,7 +423,7 @@ const actualitzarModeMobil = () => {
 }
 
 const actualitzarRuta = () => {
-  isSchedulerRoute.value = window.location.pathname === '/scheduler'
+  isSchedulerRoute.value = window.location.pathname === ruta('scheduler')
 }
 
 const aplicarToken = () => {
@@ -415,27 +437,28 @@ const netejarToken = () => {
   axios.post('/api/logout').catch(() => {})
 }
 
-const carregarConfig = async () => {
-  const response = await axios.get('/api/config')
+// Professors i hores de l'horari vigent a la data del calendari (capçalera)
+const carregarEstatHorari = async () => {
+  const response = await axios.get('/api/config', ambDataTreball())
   config.value = response.data
+}
+
+const carregarConfig = async () => {
+  await carregarEstatHorari()
   await carregarCursos()
 }
+
+watch(dataSeleccionada, () => {
+  if (autenticat.value) carregarEstatHorari().catch(() => {})
+})
 
 // ===== CURSOS (per institució) =====
 // Els cursos són una seqüència contígua de rangs amb nom. NO es trien: el curs es
 // deriva de la data on treballes, igual que la versió d'XML. Aquí només es mostra.
 const cursos = ref([])
 
-const _isoDate = (d) => {
-  if (!d) return null
-  const y = d.getFullYear()
-  const m = String(d.getMonth() + 1).padStart(2, '0')
-  const dd = String(d.getDate()).padStart(2, '0')
-  return `${y}-${m}-${dd}`
-}
-
 const cursDeLaData = computed(() => {
-  const iso = _isoDate(dataSeleccionada.value)
+  const iso = dataIso(dataSeleccionada.value)
   if (!iso) return null
   // Comparació lexicogràfica: les dates ISO ho permeten
   return cursos.value.find(
@@ -447,7 +470,7 @@ const carregarCursos = async () => {
   try {
     const { data } = await axios.get('/api/cursos')
     cursos.value = data
-  } catch (error) {
+  } catch {
     cursos.value = []
   }
 }
@@ -462,6 +485,7 @@ const carregarPerfil = async () => {
   }
 }
 
+// També després d'importar un XML nou (issue #1): mateixa recàrrega de dades.
 const handleInstitucioCanviada = async () => {
   await carregarPerfil()
   await carregarConfig()   // recarrega també els cursos (són per institució)
@@ -470,36 +494,46 @@ const handleInstitucioCanviada = async () => {
 }
 
 const tornarAlGestor = () => {
-  window.history.pushState({}, '', '/')
+  window.history.pushState({}, '', ruta())
   actualitzarRuta()
 }
 
 const anarScheduler = () => {
-  window.history.pushState({}, '', '/scheduler')
+  window.history.pushState({}, '', ruta('scheduler'))
   actualitzarRuta()
 }
 
+const versioNova = ref(false)
+const recarregaPagina = () => window.location.reload()
+let deixaDeVigilarVersio = null
+
 onMounted(async () => {
+  deixaDeVigilarVersio = vigilaVersio(() => { versioNova.value = true })
   axios.defaults.withCredentials = true
+  // Les crides '/api/...' van a la instal·lació on s'ha obert la pàgina ('' o '/demo')
+  axios.defaults.baseURL = BASE.replace(/\/$/, '')
   mediaQuery = window.matchMedia('(max-width: 720px)')
   actualitzarModeMobil()
   mediaQuery.addEventListener('change', actualitzarModeMobil)
   window.addEventListener('popstate', actualitzarRuta)
+  window.addEventListener('obre-configuracio-examens', obreConfiguracioExamensDesDeVista)
 
   axios.interceptors.response.use(
     (response) => response,
-    (error) => {
+    async (error) => {
       const status = error?.response?.status
       if (status === 401) {
+        // Si hi havia una sessió oberta, diu per què s'ha de tornar a entrar
+        // (sense activitat el navegador ja ha esborrat la cookie: «No autenticat»).
+        if (autenticat.value) {
+          loginError.value = error.response?.data?.detail === 'Sessió tancada'
+            ? t('app.login.sessionClosed') : t('app.login.sessionExpired')
+        }
         netejarToken()
         return Promise.reject(error)
       }
       if (!error.config?._silent) {
-        const detail = error.response?.data?.detail
-        const msg = typeof detail === 'string' ? detail
-          : !error.response ? t('app.errors.connection')
-          : status >= 500 ? t('app.errors.server')
-          : t('app.errors.unexpected')
+        const msg = await missatgeDError(error, t)
         toast.add({ severity: 'error', summary: t('app.errors.title'), detail: msg, life: 5000 })
       }
       return Promise.reject(error)
@@ -510,16 +544,18 @@ onMounted(async () => {
     await carregarPerfil()
     await carregarConfig()
     aplicarToken()
-  } catch (error) {
+  } catch {
     // Cookie absent o expirada — es queda a la pantalla de login
   }
 })
 
 onBeforeUnmount(() => {
+  deixaDeVigilarVersio?.()
   if (mediaQuery) {
     mediaQuery.removeEventListener('change', actualitzarModeMobil)
   }
   window.removeEventListener('popstate', actualitzarRuta)
+  window.removeEventListener('obre-configuracio-examens', obreConfiguracioExamensDesDeVista)
   if (loginRetryTimer) {
     clearInterval(loginRetryTimer)
   }
@@ -529,13 +565,29 @@ const ferLogin = async () => {
   loginError.value = ''
   loginLoading.value = true
   try {
-    const response = await axios.post('/api/login', {
-      username: loginUser.value,
-      password: loginPass.value
-    })
+    const credencials = { username: loginUser.value, password: loginPass.value }
+    const response = await axios.post('/api/login', credencials)
+    const delegacio = response.data?.redirect
+    if (delegacio && esRutaLocal(delegacio)) {
+      // L'usuari és d'una altra instal·lació del mateix domini (p.ex. la demo a
+      // /demo/): s'hi entra amb les mateixes credencials i s'hi va.
+      await axios.post(`${delegacio.replace(/\/$/, '')}/api/login`, credencials, { baseURL: '' })
+      window.location.href = delegacio
+      return
+    }
+    if (delegacio && delegacio.startsWith('https://')) {
+      // Instal·lació en un altre (sub)domini: s'hi porta l'usuari amb el nom ja
+      // escrit, però la contrasenya no s'envia a un altre lloc.
+      const desti = new URL(delegacio)
+      desti.searchParams.set('usuari', credencials.username)
+      window.location.href = desti.toString()
+      return
+    }
     aplicarToken()
+    // Només es redirigeix dins del mateix domini: un ?redirect=https://... extern
+    // portaria l'usuari fora just després d'entrar.
     const redirectUrl = new URLSearchParams(window.location.search).get('redirect')
-    if (redirectUrl) { window.location.href = redirectUrl; return; }
+    if (redirectUrl && esRutaLocal(redirectUrl)) { window.location.href = redirectUrl; return; }
     await carregarPerfil()
     await carregarConfig()
   } catch (error) {
@@ -582,6 +634,11 @@ const obrirConfiguracioExamens = () => {
   mostrarConfiguracioExamens.value = true
 }
 
+// Des d'una pantalla (p. ex. l'avís de vigilàncies sense titular): només per als admins
+const obreConfiguracioExamensDesDeVista = () => {
+  if (isAdmin.value) obrirConfiguracioExamens()
+}
+
 const obrirEstadistiques = () => {
   mostrarEstadistiques.value = true
 }
@@ -595,7 +652,7 @@ const obrirAjuda = () => {
 }
 
 const obrirPdfDia = async () => {
-  tabActiu.value = 'substitucions'
+  if (!(await canviaTab('substitucions'))) return
   await nextTick()
   substitucionsRef.value?.mostrarDialegPDF?.()
 }
@@ -614,6 +671,24 @@ const diaSeguent = () => {
 </script>
 
 <style>
+.avis-versio {
+  position: fixed;
+  left: 50%;
+  bottom: 1rem;
+  transform: translateX(-50%);
+  z-index: 1400;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  max-width: calc(100vw - 2rem);
+  padding: 0.6rem 0.75rem 0.6rem 1rem;
+  background: #1e3a5f;
+  color: #ffffff;
+  border-radius: 8px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+  font-size: 0.95rem;
+}
+
 :root {
   --primary-color: #667eea;
   --primary-color-dark: #5a6ed1; /* Slightly darker for gradient end or hover */
@@ -625,10 +700,15 @@ const diaSeguent = () => {
   --border-color: #e5e7eb;
 }
 
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
+/* Reinici: a la capa `reset`, per sota del tema (veure capes.css). Fora de
+   cap capa guanyava als estils del tema i els components de PrimeVue perdien
+   els espais interiors (diàlegs, avisos, toasts...). */
+@layer reset {
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
 }
 
 body {

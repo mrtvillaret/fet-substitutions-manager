@@ -2,10 +2,12 @@
 Lògica unificada per analitzar la disponibilitat dels professors.
 """
 
-from typing import List, Dict, Set, Union, Any, Optional
-from scheduler_engine.core.normalitzacio import normalitzar_dia, normalitzar_text
+from typing import Any, Dict, List, Optional, Set, Union
+
 from scheduler_engine.core.constraints import detectar_nivell_grup
+from scheduler_engine.core.normalitzacio import normalitzar_dia, normalitzar_text
 from utils.hores import normalitzar_hora as _normalitzar_hora
+
 
 def analitzar_disponibilitat_sessio(
     sessio: Union[Dict, Any],
@@ -46,17 +48,17 @@ def analitzar_disponibilitat_sessio(
 
     # Preparar el resultat
     analisi = {
-        'lliures': [],
-        'alliberats': [],
-        'abans_jornada': [],
-        'despres_jornada': [],
-        'no_treballa_dia': [],
-        'substitucions': [],
-        'altres': [],
-        'zona_examen': [],  # Conflictes a la zona examen sense titular (cost=0)
+        "lliures": [],
+        "alliberats": [],
+        "abans_jornada": [],
+        "despres_jornada": [],
+        "no_treballa_dia": [],
+        "substitucions": [],
+        "altres": [],
+        "zona_examen": [],  # Conflictes a la zona examen sense titular (cost=0)
     }
     for nivell in nivells_actius:
-        analisi[f'classe_{nivell}'] = []
+        analisi[f"classe_{nivell}"] = []
 
     def _dedup(seq):
         seen = set()
@@ -83,7 +85,7 @@ def analitzar_disponibilitat_sessio(
         if not nivell_data:
             return False
 
-        config = nivell_data.get('config', {})
+        config = nivell_data.get("config", {})
         if not config:
             return False
 
@@ -99,7 +101,7 @@ def analitzar_disponibilitat_sessio(
             return False
 
         # Comprovar si està alliberat (clau 'a')
-        return hora_config.get('a', False) is True
+        return hora_config.get("a", False) is True
 
     def _detectar_nivell_del_grup(grup: str) -> Optional[str]:
         """
@@ -144,57 +146,44 @@ def analitzar_disponibilitat_sessio(
     # Identificar professors titulars d'altres sessions al mateix slot (per alliberaments)
     profs_altres = set()
     if sessions_al_slot:
-        sessio_nom = sessio.get('nom') if isinstance(sessio, dict) else getattr(sessio, 'nom', None)
+        sessio_nom = sessio.get("nom") if isinstance(sessio, dict) else getattr(sessio, "nom", None)
         for s_info in sessions_al_slot:
-            s_real = s_info.get('sessio', s_info) if isinstance(s_info, dict) else s_info
-            curr_nom = s_real.get('nom') if isinstance(s_real, dict) else getattr(s_real, 'nom', None)
-            
+            s_real = s_info.get("sessio", s_info) if isinstance(s_info, dict) else s_info
+            curr_nom = s_real.get("nom") if isinstance(s_real, dict) else getattr(s_real, "nom", None)
+
             if curr_nom != sessio_nom:
                 # Extraure professors de la sessió (suport Dict i Objecte)
-                examens = s_real.get('examens', []) if isinstance(s_real, dict) else getattr(s_real, 'examens', [])
+                examens = s_real.get("examens", []) if isinstance(s_real, dict) else getattr(s_real, "examens", [])
                 for ex in examens:
-                    p = ex.get('titular') if isinstance(ex, dict) else getattr(ex, 'titular', None)
-                    if p: profs_altres.add(p)
-
-    # DEBUG: mostrar paràmetres d'entrada
-    sessio_nom = sessio.get('nom') if isinstance(sessio, dict) else getattr(sessio, 'nom', '?')
-    _debug = False  # Canviar a True per activar logs
-    if _debug:
-        print(f"[DEBUG avail] sessio={sessio_nom}, dia={dia_norm}, hora={hora}, hores_examen={hores_examen}")
-        print(f"[DEBUG avail] data_iso={data_iso}, alliberaments_per_nivell={'present' if alliberaments_per_nivell else 'NONE'}")
+                    p = ex.get("titular") if isinstance(ex, dict) else getattr(ex, "titular", None)
+                    if p:
+                        profs_altres.add(p)
 
     # Analitzar cada professor de la sessió actual
-    examens_actuals = sessio.get('examens', []) if isinstance(sessio, dict) else getattr(sessio, 'examens', [])
+    examens_actuals = sessio.get("examens", []) if isinstance(sessio, dict) else getattr(sessio, "examens", [])
 
     for ex in examens_actuals:
-        prof = ex.get('titular') if isinstance(ex, dict) else getattr(ex, 'titular', None)
+        prof = ex.get("titular") if isinstance(ex, dict) else getattr(ex, "titular", None)
         if not prof:
             continue
 
-        if _debug:
-            print(f"[DEBUG avail]   prof={prof}, en_horaris={prof in horaris_professors}")
-
         if prof not in horaris_professors:
-            analisi['lliures'].append({'professor': prof, 'examen': ex})
+            analisi["lliures"].append({"professor": prof, "examen": ex})
             continue
-
-        if _debug:
-            dies_prof = list(horaris_professors[prof].keys())
-            print(f"[DEBUG avail]   dies_prof={dies_prof}, dia_norm={dia_norm}, te_dia={dia_norm in horaris_professors[prof]}")
 
         if horaris_professors_norm:
             prof_dies_norm = horaris_professors_norm.get(prof, {})
             if dia_norm not in prof_dies_norm:
                 for h in hores_examen:
                     if h in hores_supervisio_set:
-                        analisi['no_treballa_dia'].append({'professor': prof, 'examen': ex, 'dia': dia_norm, 'hora': h})
+                        analisi["no_treballa_dia"].append({"professor": prof, "examen": ex, "dia": dia_norm, "hora": h})
                 continue
             horari_dia_norm = prof_dies_norm[dia_norm]
         else:
             if dia_norm not in horaris_professors[prof]:
                 for h in hores_examen:
                     if h in hores_supervisio_set:
-                        analisi['no_treballa_dia'].append({'professor': prof, 'examen': ex, 'dia': dia_norm, 'hora': h})
+                        analisi["no_treballa_dia"].append({"professor": prof, "examen": ex, "dia": dia_norm, "hora": h})
                 continue
             horari_dia = horaris_professors[prof][dia_norm]
             horari_dia_norm = {}
@@ -202,6 +191,13 @@ def analitzar_disponibilitat_sessio(
                 h_norm = _normalitzar_hora(h_k)
                 if h_norm and h_norm not in horari_dia_norm:
                     horari_dia_norm[h_norm] = act
+        # Un dia sense cap activitat és un dia que no treballa, encara que surti a
+        # l'XML amb les franges buides (FET hi posa tots els dies de cada professor)
+        if not horari_dia_norm:
+            for h in hores_examen:
+                if h in hores_supervisio_set:
+                    analisi["no_treballa_dia"].append({"professor": prof, "examen": ex, "dia": dia_norm, "hora": h})
+            continue
         # Determinar jornada del professor
         primera = None
         ultima = None
@@ -225,15 +221,16 @@ def analitzar_disponibilitat_sessio(
         had_overlap = False
         any_outside = False
         any_inside_no_overlap = False
+        # Hores que ha d'esperar (abans de la primera classe o després de
+        # l'última): cadascuna compta, pati inclòs, i una sola vegada
+        abans_vistes, despres_vistes = set(), set()
 
         for h in hores_examen:
             es_supervisio = h in hores_supervisio_set
             act = horari_dia_norm.get(h)
-            if _debug:
-                print(f"[DEBUG avail]     hora={h}, act={act}, es_supervisio={es_supervisio}")
             if act:
-                grup = act.get('grup', '') or ''
-                assig = act.get('assignatura', '') or ''
+                grup = act.get("grup", "") or ""
+                assig = act.get("assignatura", "") or ""
 
                 if not es_supervisio:
                     # Zona examen: el titular ja no ha d'estar present → no cost real
@@ -242,7 +239,7 @@ def analitzar_disponibilitat_sessio(
                     is_alliberat_z = nivell_del_grup_z and _nivell_alliberat_a_slot(nivell_del_grup_z, data_iso, h)
                     is_no_subst_z = not grup.strip() or normalitzar_text(assig) in no_substituir_norm
                     if not is_alliberat_z and not is_no_subst_z:
-                        analisi['zona_examen'].append({'professor': prof, 'examen': ex, 'activitat': act, 'hora': h})
+                        analisi["zona_examen"].append({"professor": prof, "examen": ex, "activitat": act, "hora": h})
                     continue  # cap cost real per zona examen
 
                 # Zona supervisió: el titular HA d'estar → cost real
@@ -252,33 +249,25 @@ def analitzar_disponibilitat_sessio(
                 nivell_del_grup = _detectar_nivell_del_grup(grup)
                 if nivell_del_grup:
                     if _nivell_alliberat_a_slot(nivell_del_grup, data_iso, h):
-                        if _debug:
-                            print(f"[DEBUG avail]     -> ALLIBERAT (grup={grup}, nivell={nivell_del_grup} alliberat a {data_iso} {h})")
                         te_alliberat = True
                         continue
-                    if _debug:
-                        print(f"[DEBUG avail]     -> NO ALLIBERAT (grup={grup}, nivell={nivell_del_grup} NO alliberat a {data_iso} {h})")
 
                 # Cas 2: Altres activitats (guàrdies, CD, etc.) o assignatures No Substituir
                 if not grup.strip() or normalitzar_text(assig) in no_substituir_norm:
-                    if _debug:
-                        print(f"[DEBUG avail]     -> ALTRES (grup buit o no_substituir)")
-                    analisi['altres'].append({'professor': prof, 'examen': ex, 'activitat': act, 'hora': h})
+                    analisi["altres"].append({"professor": prof, "examen": ex, "activitat": act, "hora": h})
                     continue
 
                 # Cas 3: Substitució real
-                if _debug:
-                    print(f"[DEBUG avail]     -> SUBSTITUCIO (grup={grup}, assig={assig})")
                 te_substitucio = True
-                detall = {'professor': prof, 'examen': ex, 'activitat': act, 'hora': h}
+                detall = {"professor": prof, "examen": ex, "activitat": act, "hora": h}
 
                 nivell_detectat = detectar_nivell_grup(grup, nivells_actius)
-                clau_classe = f'classe_{nivell_detectat}'
+                clau_classe = f"classe_{nivell_detectat}"
                 if clau_classe in analisi:
                     analisi[clau_classe].append(detall)
                 else:
-                    analisi['altres'].append(detall)
-                analisi['substitucions'].append(detall)
+                    analisi["altres"].append(detall)
+                analisi["substitucions"].append(detall)
             else:
                 if not es_supervisio:
                     continue  # No avant/despres per zona examen
@@ -289,18 +278,30 @@ def analitzar_disponibilitat_sessio(
                 if idx_h is None:
                     continue
                 if idx_h < idx_primera:
-                    analisi['abans_jornada'].append({'professor': prof, 'examen': ex, 'primera_hora': primera, 'hora': h})
+                    # De l'hora de l'examen fins a la primera classe
+                    for h_espera in totes_hores_norm[idx_h:idx_primera]:
+                        if h_espera not in abans_vistes:
+                            abans_vistes.add(h_espera)
+                            analisi["abans_jornada"].append(
+                                {"professor": prof, "examen": ex, "primera_hora": primera, "hora": h_espera}
+                            )
                     any_outside = True
                 elif idx_h > idx_ultima:
-                    analisi['despres_jornada'].append({'professor': prof, 'examen': ex, 'ultima_hora': ultima, 'hora': h})
+                    # De després de l'última classe fins a l'hora de l'examen
+                    for h_espera in totes_hores_norm[idx_ultima + 1 : idx_h + 1]:
+                        if h_espera not in despres_vistes:
+                            despres_vistes.add(h_espera)
+                            analisi["despres_jornada"].append(
+                                {"professor": prof, "examen": ex, "ultima_hora": ultima, "hora": h_espera}
+                            )
                     any_outside = True
                 else:
                     any_inside_no_overlap = True
 
         if not had_overlap and not any_outside and any_inside_no_overlap:
-            analisi['lliures'].append({'professor': prof, 'examen': ex})
+            analisi["lliures"].append({"professor": prof, "examen": ex})
 
         if had_overlap and not te_substitucio and (te_alliberat or is_in_altres):
-            analisi['alliberats'].append({'professor': prof, 'examen': ex})
-                
+            analisi["alliberats"].append({"professor": prof, "examen": ex})
+
     return analisi

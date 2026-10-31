@@ -1,35 +1,51 @@
 """
 Gestor d'horaris XML per al backend web - Llegeix configuració de SQLite
 """
+
+import logging
 import xml.etree.ElementTree as ET
-import re
-from typing import Dict, List, Optional, Set, Union
+from typing import Dict, Optional, Set
+
+from noms import nom_net
+
+log = logging.getLogger(__name__)
 
 try:
     from i18n_setup import translate as _
 except ImportError:
+
     def _(text):
         return text
+
 
 class GestorHorariWeb:
     """Gestor d'horaris amb límit de professor i consolidació de grups múltiples - Versió Web"""
 
-    def __init__(self, xml_path: str, ultim_professor_subs: Optional[str] = None):
+    # Els professors amb una absència coberta que s'han tret d'aquest horari
+    # (absencia_coberta.services.sense_absents_coberts); el de l'XML, cap
+    absents_coberts = frozenset()
+
+    def __init__(self, xml_path: str, ultim_professor_subs: Optional[str] = None, institucio: Optional[str] = None):
         """
         Args:
             xml_path: Path al fitxer XML de FET
             ultim_professor_subs: Últim professor a considerar (límit). Si None, carrega tots.
+            institucio: el centre de qui són els grups amagats i les abreviatures
+                (de la seva BD). Sense, no se n'aplica cap (només l'XML).
         """
         self.xml_path = xml_path
+        self.institucio = institucio
         self.ultim_professor_subs = ultim_professor_subs
         self.horari = {}  # {dia: {hora: {professor: dades}}}
         self.professors = []
+        # Tots els professors de l'XML: sense el límit de l'«últim professor» i
+        # amb els que tenen una absència coberta (el dia no els treu d'aquí)
+        self.tots_professors = []
         self.grups = set()  # Grups visibles (tots menys els amagats; amb abreviatures)
-        self.grups_raw = set()  # Grups visibles RAW (abans d'aplicar abreviatures)
         self.tots_grups = set()  # TOTS els grups detectats a l'XML (per al selector)
         self.tots_grups_raw = set()  # TOTS els grups detectats, versió RAW
         self.hores = []  # Hores extretes del XML en ordre cronològic
-        self.dies = []   # Dies extrets del XML
+        self.dies = []  # Dies extrets del XML
         self._abreviatures_cache = None  # Cache d'abreviatures de la BD
         self._grups_amagats = None  # Grups amagats (llista d'exclusió; buit = cap)
         self.carregar()
@@ -39,15 +55,18 @@ class GestorHorariWeb:
         if self._grups_amagats is not None:
             return self._grups_amagats
 
-        from database import get_db_session
-        from repositories import GrupsAmagatsRepository
+        from database import get_data_db_session
+        from grups.repositories import GrupsAmagatsRepository
 
+        if not self.institucio:
+            self._grups_amagats = set()
+            return self._grups_amagats
         try:
-            with get_db_session() as db:
+            with get_data_db_session(self.institucio) as db:
                 self._grups_amagats = set(GrupsAmagatsRepository.get_all(db))
                 return self._grups_amagats
         except Exception as e:
-            print(f"⚠️  Error carregant grups amagats de BD: {e}")
+            log.warning(f"⚠️  Error carregant grups amagats de BD: {e}")
             self._grups_amagats = set()
             return self._grups_amagats
 
@@ -56,30 +75,30 @@ class GestorHorariWeb:
         if self._abreviatures_cache is not None:
             return self._abreviatures_cache
 
-        from database import get_db_session
+        from database import get_data_db_session
         from repositories import AbreviaturaGrupRepository
 
+        if not self.institucio:
+            self._abreviatures_cache = {}
+            return self._abreviatures_cache
         try:
-            with get_db_session() as db:
+            with get_data_db_session(self.institucio) as db:
                 abreviatures_list = AbreviaturaGrupRepository.get_all(db)
                 # Convertir a diccionari {grups_originals: abreviatura}
-                self._abreviatures_cache = {
-                    item['grups_originals']: item['abreviatura']
-                    for item in abreviatures_list
-                }
-                print(f"✅ Carregades {len(self._abreviatures_cache)} abreviatures de grups des de BD")
+                self._abreviatures_cache = {item["grups_originals"]: item["abreviatura"] for item in abreviatures_list}
+                log.debug(f"✅ Carregades {len(self._abreviatures_cache)} abreviatures de grups des de BD")
                 return self._abreviatures_cache
         except Exception as e:
-            print(f"⚠️  Error carregant abreviatures de BD: {e}")
+            log.warning(f"⚠️  Error carregant abreviatures de BD: {e}")
             return {}
 
     def _normalitzar_llista_grups(self, grups_string: str) -> str:
         """Normalitza una llista de grups separats per comes ordenant-los alfabèticament"""
-        if not grups_string or ',' not in grups_string:
+        if not grups_string or "," not in grups_string:
             return grups_string.strip()
 
-        grups = [g.strip() for g in grups_string.split(',')]
-        return ','.join(sorted(grups))
+        grups = [g.strip() for g in grups_string.split(",")]
+        return ",".join(sorted(grups))
 
     def _aplicar_abreviatura(self, grups_string: str) -> str:
         """Aplica abreviatures llegint de la BD en lloc del JSON"""
@@ -101,8 +120,8 @@ class GestorHorariWeb:
             # Reinicialitza els atributs abans de carregar
             self.horari = {}
             self.professors = []
+            self.tots_professors = []
             self.grups = set()
-            self.grups_raw = set()
             self.tots_grups = set()
             self.tots_grups_raw = set()
             self.hores = []
@@ -117,31 +136,40 @@ class GestorHorariWeb:
             # Primera passada: recull tots els professors
             tots_professors = []
             for teacher in root.findall("Teacher"):
-                nom = teacher.get("name", "").strip()
+                nom = nom_net(teacher.get("name", ""))
                 if not nom:
                     continue
                 tots_professors.append(nom)
+            self.tots_professors = tots_professors
 
             # Aplica límit de professor
-            ultim_prof = self.ultim_professor_subs
+            # Mateix nom net que els professors: el límit talla pel mateix lloc
+            # tant si el valor desat té espais com si no (l'ordre és el de l'XML)
+            ultim_prof = nom_net(self.ultim_professor_subs)
             if ultim_prof and ultim_prof in tots_professors:
                 # Troba l'índex del professor límit
                 try:
                     index_limit = tots_professors.index(ultim_prof) + 1
                     self.professors = tots_professors[:index_limit]
-                    print(_("Aplicat límit de professor: fins '{professor}' ({count} professors)").format(professor=ultim_prof, count=index_limit))
+                    log.debug(
+                        _("Aplicat límit de professor: fins '{professor}' ({count} professors)").format(
+                            professor=ultim_prof, count=index_limit
+                        )
+                    )
                 except ValueError:
-                    print(_("Professor límit '{professor}' no trobat, en carregar tots").format(professor=ultim_prof))
+                    log.debug(
+                        _("Professor límit '{professor}' no trobat, en carregar tots").format(professor=ultim_prof)
+                    )
                     self.professors = tots_professors
             else:
-                print(_("Sense límit de professor o '{professor}' no trobat").format(professor=ultim_prof))
+                log.debug(_("Sense límit de professor o '{professor}' no trobat").format(professor=ultim_prof))
                 self.professors = tots_professors
 
             # Segona passada: processa dades només dels professors seleccionats
             professors_set = set(self.professors)
 
             for teacher in root.findall("Teacher"):
-                nom = teacher.get("name", "").strip()
+                nom = nom_net(teacher.get("name", ""))
                 if not nom or nom not in professors_set:
                     continue
 
@@ -158,7 +186,7 @@ class GestorHorariWeb:
                         # Processa activitat
                         # Si no hi ha Subject, cadena buida (professor no al centre o hora lliure)
                         subject_elem = hour.find("Subject")
-                        subject = subject_elem.get("name", "") if subject_elem is not None else ""
+                        subject = nom_net(subject_elem.get("name", "")) if subject_elem is not None else ""
 
                         # Consolida múltiples Students d'una mateixa hora.
                         # `tots_grups` recull tot el que apareix a l'XML (per al
@@ -175,21 +203,19 @@ class GestorHorariWeb:
 
                             clau = students_raw or students_consolidat
                             if clau not in grups_amagats:
-                                if students_raw:
-                                    self.grups_raw.add(students_raw)
                                 self.grups.add(students_consolidat)
 
                         # Carrega l'aula (Room)
                         room_elem = hour.find("Room")
-                        room = room_elem.get("name", "") if room_elem is not None else ""
+                        room = nom_net(room_elem.get("name", "")) if room_elem is not None else ""
 
-                        tags = [tag.get("name", "") for tag in hour.findall("Activity_Tag")]
+                        tags = [nom_net(tag.get("name", "")) for tag in hour.findall("Activity_Tag")]
 
                         self.horari[dia][hora][nom] = {
                             "assignatura": subject,
                             "grup": students_consolidat,
                             "aula": room,
-                            "tags": tags
+                            "tags": tags,
                         }
 
             # Extreure dies i hores del horari processat (mantenint ordre del XML)
@@ -205,38 +231,15 @@ class GestorHorariWeb:
                         hores_ordenades.append(hora)
             self.hores = hores_ordenades
 
-            # Manté self.grups com a set per compatibilitat
-            # L'ordenació només es fa quan es necessita mostrar els grups
-            grups_ordenats = self._ordenar_grups_personalitzat(self.grups)
-
-            print(_("Horari carregat: {prof_count} professors, {grup_count} grups").format(prof_count=len(self.professors), grup_count=len(self.grups)))
-            print(_("Dies: {dies}").format(dies=self.dies))
-            print(_("Hores: {hores}").format(hores=self.hores))
-            print(_("Primers 10 grups: {grups}").format(grups=grups_ordenats[:10]))
+            log.debug(
+                _("Horari carregat: {prof_count} professors, {grup_count} grups").format(
+                    prof_count=len(self.professors), grup_count=len(self.grups)
+                )
+            )
 
         except Exception as e:
-            print(_("Error en carregar horari: {error}").format(error=e))
+            log.warning(_("Error en carregar horari: {error}").format(error=e))
             raise
-    def _ordenar_grups_personalitzat(self, grups):
-        """Ordena grups segons ORDRE_GRUPS definit a constants"""
-        from config.constants import ORDRE_GRUPS
-
-        grups_list = list(grups)
-        grups_ordenats = []
-        grups_restants = grups_list.copy()
-
-        # Primer: afegeix grups segons l'ordre predefinit
-        for grup_ordre in ORDRE_GRUPS:
-            if grup_ordre in grups_restants:
-                grups_ordenats.append(grup_ordre)
-                grups_restants.remove(grup_ordre)
-
-        # Després: afegeix grups restants ordenats alfabèticament
-        grups_restants_ordenats = sorted(grups_restants)
-        grups_ordenats.extend(grups_restants_ordenats)
-
-        return grups_ordenats
-
 
     def _consolidar_students_raw(self, hour_elem) -> str:
         """
@@ -306,13 +309,13 @@ class GestorHorariWeb:
         idioma = self._detectar_idioma_xml()
 
         caps_setmana = {
-            'ca': [_('Dissabte'), _('Diumenge')],
-            'es': [_('Sábado'), _('Domingo')],
-            'en': [_('Saturday'), _('Sunday')],
-            'fr': [_('Samedi'), _('Dimanche')],
+            "ca": [_("Dissabte"), _("Diumenge")],
+            "es": [_("Sábado"), _("Domingo")],
+            "en": [_("Saturday"), _("Sunday")],
+            "fr": [_("Samedi"), _("Dimanche")],
         }
 
-        noms = caps_setmana.get(idioma, caps_setmana['ca'])  # Fallback a català
+        noms = caps_setmana.get(idioma, caps_setmana["ca"])  # Fallback a català
 
         if weekday_index == 5:
             return noms[0]  # Dissabte/Sábado/Saturday
@@ -327,21 +330,21 @@ class GestorHorariWeb:
         Returns: 'ca', 'es', 'en', 'fr' o 'ca' (per defecte)
         """
         if not self.dies:
-            return 'ca'
+            return "ca"
 
         primer_dia = self.dies[0].lower()
 
         # Detecta per primer dia (dilluns/lunes/monday/lundi)
-        if 'dilluns' in primer_dia or 'dimarts' in (self.dies[1].lower() if len(self.dies) > 1 else ''):
-            return 'ca'
-        elif 'lunes' in primer_dia or 'martes' in (self.dies[1].lower() if len(self.dies) > 1 else ''):
-            return 'es'
-        elif 'monday' in primer_dia or 'tuesday' in (self.dies[1].lower() if len(self.dies) > 1 else ''):
-            return 'en'
-        elif 'lundi' in primer_dia or 'mardi' in (self.dies[1].lower() if len(self.dies) > 1 else ''):
-            return 'fr'
+        if "dilluns" in primer_dia or "dimarts" in (self.dies[1].lower() if len(self.dies) > 1 else ""):
+            return "ca"
+        elif "lunes" in primer_dia or "martes" in (self.dies[1].lower() if len(self.dies) > 1 else ""):
+            return "es"
+        elif "monday" in primer_dia or "tuesday" in (self.dies[1].lower() if len(self.dies) > 1 else ""):
+            return "en"
+        elif "lundi" in primer_dia or "mardi" in (self.dies[1].lower() if len(self.dies) > 1 else ""):
+            return "fr"
 
-        return 'ca'  # Fallback a català
+        return "ca"  # Fallback a català
 
     def get_activitat(self, dia: str, hora: str, professor: str) -> Optional[Dict]:
         """Obté l'activitat d'un professor"""
@@ -356,101 +359,11 @@ class GestorHorariWeb:
         ultima = None
         for hora in self.hores:
             activitat = dia_data.get(hora, {}).get(professor)
-            if activitat and activitat.get('assignatura', ''):
+            if activitat and activitat.get("assignatura", ""):
                 if primera is None:
                     primera = hora
                 ultima = hora
         return (primera, ultima)
-
-    def get_professors_limits(self) -> List[str]:
-        """Retorna la llista de professors amb límit aplicat"""
-        return self.professors.copy()
-
-    def te_classe(self, dia: str, hora: str, professor: str) -> bool:
-        """Comprova si un professor té classe (no forat ni activitat especial)"""
-        activitat = self.get_activitat(dia, hora, professor)
-        if not activitat:
-            return False
-
-        # No té classe si és activitat especial
-        from config.constants import NO_SUBST
-        assignatura = activitat.get("assignatura", "")
-        if assignatura in NO_SUBST:
-            return False
-
-        return True
-
-    def get_grups_individuals(self) -> Set[str]:
-        """
-        Retorna tots els grups individuals que formen part dels grups consolidats.
-        """
-        grups_individuals = set()
-
-        for grup_consolidat in self.grups:
-            if "," in grup_consolidat:
-                # Grup múltiple: "1-BATX-AB,2-ESO-C" → ["1-BATX-AB", "2-ESO-C"]
-                for part in grup_consolidat.split(","):
-                    part_clean = part.strip()
-                    if part_clean:
-                        grups_individuals.update(self._expandir_grup_consolidat(part_clean))
-            elif grup_consolidat:
-                grups_individuals.update(self._expandir_grup_consolidat(grup_consolidat))
-
-        return grups_individuals
-
-    def _expandir_grup_consolidat(self, grup: str) -> List[str]:
-        """
-        Expandeix un grup consolidat en grups individuals
-        Exemples:
-        - "1-BATX-AB" → ["1-BATX-A", "1-BATX-B"]
-        - "4-ESO-ABC" → ["4-ESO-A", "4-ESO-B", "4-ESO-C"]
-        - "Grup-Especial" → ["Grup-Especial"]
-        """
-        base, lletres_str = self._extreure_base_lletres_multiple(grup)
-
-        if not lletres_str:
-            # No té lletres múltiples
-            return [grup]
-
-        # Té lletres múltiples: expandeix
-        grups_individuals = []
-        for lletra in lletres_str:
-            grups_individuals.append(f"{base}{lletra}")
-
-        return grups_individuals
-
-    def _extreure_base_lletres_multiple(self, grup: str) -> tuple:
-        """
-        Extreu base i lletres múltiples d'un grup consolidat
-        Exemples:
-        - "1-BATX-AB" → ("1-BATX-", "AB")
-        - "4-ESO-ABC" → ("4-ESO-", "ABC")
-        - "Grup-Especial" → ("Grup-Especial", "")
-        """
-        # Patró per detectar lletres múltiples al final
-        pattern = r"^(.+-)([A-Z]{2,})$"
-        match = re.match(pattern, grup)
-
-        if match:
-            base = match.group(1)
-            lletres = match.group(2)
-            return (base, lletres)
-        else:
-            return (grup, "")
-
-    def get_all_groups(self) -> Set[str]:
-        """
-        Retorna tots els grups RAW tal com surten al XML (camp students)
-        Inclou les combinacions originals amb comes ABANS d'aplicar abreviatures
-        Exemple: {"1-BATX-A,1-BATX-B", "1-ESO-A,1-ESO-B,1-ESO-C", "2-BATX-A", ...}
-        """
-        return self.grups_raw
-
-    def get_grups_ordenats(self) -> List[str]:
-        """
-        Retorna els grups (amb abreviatures) ordenats segons ORDRE_GRUPS
-        """
-        return self._ordenar_grups_personalitzat(self.grups)
 
     def get_all_subjects(self) -> Set[str]:
         """
@@ -483,20 +396,3 @@ class GestorHorariWeb:
                     if aula and aula.strip():  # Només aules no buides
                         aules.add(aula.strip())
         return aules
-
-    def debug_info(self):
-        """Informació de debug millorada"""
-        print(_("Fitxer XML: {path}").format(path=self.xml_path))
-        print(_("Professor límit configurat: {professor}").format(professor=self.ultim_professor_subs))
-        print(_("Professors carregats: {count}").format(count=len(self.professors)))
-        print(_("Primers 5: {professors}").format(professors=self.professors[:5]))
-        if len(self.professors) > 5:
-            print(_("Últims 5: {professors}").format(professors=self.professors[-5:]))
-        print(_("Grups consolidats (ESO/BATX): {count}").format(count=len(self.grups)))
-        print(_("Primers 10 grups: {grups}").format(grups=list(self.grups)[:10]))
-
-        # Debug de consolidació
-        grups_individuals = self.get_grups_individuals()
-        print(_("Grups individuals (ESO/BATX): {count}").format(count=len(grups_individuals)))
-        print(_("Primers 10 individuals: {grups}").format(grups=sorted(list(grups_individuals))[:10]))
-        print(_("===================="))

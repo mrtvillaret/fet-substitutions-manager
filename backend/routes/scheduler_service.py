@@ -1,10 +1,13 @@
 """Serveis compartits per a les rutes del scheduler."""
 
-from datetime import datetime, timedelta
 import json
+import logging
+from datetime import datetime, timedelta
 
-from models import ExamRestriccio, ExamCostProfessor
-from scheduler_engine.defaults import DIES_SETMANA, DEFAULT_COST_PROFESSORS
+from models import ExamCostProfessor, ExamRestriccio
+from scheduler_engine.defaults import DEFAULT_COST_PROFESSORS, DIES_SETMANA
+
+log = logging.getLogger(__name__)
 
 SCHEDULER_DATES_KEY = "scheduler_selected_dates"
 SCHEDULER_NIVELLS_KEY = "scheduler_selected_nivells"
@@ -20,7 +23,7 @@ def _load_json(text: str, default):
         return default
     try:
         return json.loads(text)
-    except Exception:
+    except (ValueError, TypeError):
         return default
 
 
@@ -39,6 +42,7 @@ def _dies_entre_dates(data_inici: str, data_final: str) -> list[str]:
             actual += timedelta(days=1)
         return dies
     except Exception:
+        log.warning("No s'han pogut calcular els dies del període", exc_info=True)
         return []
 
 
@@ -83,7 +87,7 @@ def _build_restriccions_from_db(db):
     }
 
     # Llegir restriccions amb pes individual
-    rows = db.query(ExamRestriccio).filter(ExamRestriccio.activa == True).all()
+    rows = db.query(ExamRestriccio).filter(ExamRestriccio.activa.is_(True)).all()
     for r in rows:
         t, val = r.tipus, _load_json(r.configuracio, None)
         pes = r.pes if hasattr(r, "pes") and r.pes is not None else 100
@@ -93,9 +97,7 @@ def _build_restriccions_from_db(db):
             if isinstance(data["restriccions_dures"][t], list):
                 if t in ("mateix_slot", "combinacions_permeses"):
                     if isinstance(val, list):
-                        data["restriccions_dures"][t].append(
-                            {"nom": r.clau or "", "assignatures": val, "pes": pes}
-                        )
+                        data["restriccions_dures"][t].append({"nom": r.clau or "", "assignatures": val, "pes": pes})
                     elif val:
                         data["restriccions_dures"][t].append(val)
                 elif t == "assignatures_dies_exclosos":
@@ -137,9 +139,7 @@ def _build_restriccions_from_db(db):
 
         # Mapejar a pesos_percentatge pel motor v3
         data["pesos_percentatge"] = {
-            "substitucio": costos_professors["globals"].get(
-                "substitucio", DEFAULT_COST_PROFESSORS["substitucio"]
-            ),
+            "substitucio": costos_professors["globals"].get("substitucio", DEFAULT_COST_PROFESSORS["substitucio"]),
             "professor_abans": costos_professors["globals"].get(
                 "abans_jornada", DEFAULT_COST_PROFESSORS["abans_jornada"]
             ),
@@ -172,6 +172,7 @@ def _save_restriccions_to_db(db, payload: dict):
     Guarda restriccions a la BD amb pes individual.
     """
     try:
+
         def _coerce_pes(value, default=100):
             if isinstance(value, list):
                 value = value[0] if value else default
@@ -271,7 +272,7 @@ def _save_restriccions_to_db(db, payload: dict):
                         pes=int(v),
                     )
                 )
-            except Exception:
+            except (ValueError, TypeError):
                 continue
 
         # Guardar costos de professors

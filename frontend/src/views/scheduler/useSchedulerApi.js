@@ -93,12 +93,25 @@ export const useSchedulerApi = ({
   aplicarDefaultsMotor,
   sincronitzarDatesGlobals,
   aplicarRestriccions,
-  serializeAlliberaments,
   desarMotorConfig,
-  flushPendingConfigSave,
   desarTotAlBackend,
   formatLocalDate,
+  horariPlanificacio,
 }) => {
+  // Professors, grups i hores de l'horari del planificador: el vigent a la
+  // primera data planificada (sense dates, avui)
+  const carregarDadesHorari = async (dataReferencia) => {
+    const params = { params: { data: dataReferencia } }
+    const [pr, gr, hr] = await Promise.all([
+      axios.get('/api/professors', params),
+      axios.get('/api/horari/grups/detectar', params),
+      axios.get('/api/hores', params),
+    ])
+    llistaProfessors.value = pr.data.professors || []
+    llistaGrups.value = (gr.data.grups_raw || []).map((g) => ({ nom: g, codi: g }))
+    llistaHoresDisponibles.value = [...new Set(hr.data?.hores || [])]
+  }
+
   const carregarSessions = async () => {
     if (!genConfig.value.nivells_actius.length) return
     try {
@@ -113,15 +126,14 @@ export const useSchedulerApi = ({
   const carregarDades = async () => {
     loading.value = true
     try {
-      const [st, cfg, dt, re, act, pr, gr, hr, mt, cp] = await Promise.all([
+      const { data: horari } = await axios.get('/api/scheduler/horari')
+      horariPlanificacio.value = horari
+      const [st, cfg, dt, re, act, mt, cp] = await Promise.all([
         axios.get('/api/scheduler/status'),
         axios.get('/api/scheduler/config'),
         axios.get('/api/scheduler/dates'),
         axios.get('/api/scheduler/restriccions'),
         axios.get('/api/scheduler/assignatures-actives'),
-        axios.get('/api/professors'),
-        axios.get('/api/horari/grups/detectar'),
-        axios.get('/api/hores'),
         axios.get('/api/scheduler/motors').catch(() => ({ data: { motors: [] } })),
         axios.get('/api/scheduler/costos-professors').catch(() => ({ data: { globals: {}, individuals: {} } })),
       ])
@@ -134,7 +146,7 @@ export const useSchedulerApi = ({
         aplicarDefaultsMotor(genConfig.value.motor)
       }
 
-      llistaHoresDisponibles.value = [...new Set(hr.data?.hores || [])]
+      await carregarDadesHorari(horari.data_referencia)
       genConfigHoresArray.value = config.value?.hores_examen || []
       selectedDates.value = (dt.data?.selected_dates || []).map((date) => new Date(`${date}T00:00:00`))
 
@@ -150,8 +162,6 @@ export const useSchedulerApi = ({
       sincronitzarDatesGlobals()
 
       llistaAssignatures.value = act.data || []
-      llistaProfessors.value = pr.data.professors || []
-      llistaGrups.value = (gr.data.grups_raw || []).map((g) => ({ nom: g, codi: g }))
       await carregarSessions()
 
       const restriccions = re.data?.restriccions || {}
@@ -174,7 +184,7 @@ export const useSchedulerApi = ({
       }
 
       configReady.value = true
-    } catch (error) {
+    } catch {
       toast.add({ severity: 'error', summary: t('common.error') })
     } finally {
       loading.value = false
@@ -208,7 +218,7 @@ export const useSchedulerApi = ({
       result.value.horari.metadata.professors_abans = data.stats?.professors_abans || 0
       result.value.horari.metadata.professors_despres = data.stats?.professors_despres || 0
       result.value.horari.metadata.professors_no_treballa = data.stats?.professors_no_treballa || 0
-    } catch (error) {
+    } catch {
       // Silenciem errors per no bloquejar la UI
     }
   }
@@ -259,7 +269,7 @@ export const useSchedulerApi = ({
       if (meta?.viable !== false) {
         await recalcularCostVisualitzacio()
       }
-    } catch (error) {
+    } catch {
       toast.add({ severity: 'error', summary: t('common.error') })
     } finally {
       generating.value = false
@@ -283,7 +293,7 @@ export const useSchedulerApi = ({
       }
       const response = await axios.post('/api/scheduler/analisi', payload, { timeout: 300000 })
       analisiResult.value = response.data
-    } catch (error) {
+    } catch {
       toast.add({ severity: 'error', summary: t('common.error') })
     } finally {
       analisiLoading.value = false
@@ -292,6 +302,7 @@ export const useSchedulerApi = ({
 
   return {
     carregarDades,
+    carregarDadesHorari,
     carregarSessions,
     onNivellsChange,
     generarHorari,

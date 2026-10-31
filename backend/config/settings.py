@@ -1,14 +1,19 @@
 """
 Configuració bàsica del sistema
 """
+
 import json
 import locale
-from pathlib import Path
+import logging
 import os
+from pathlib import Path
+
+log = logging.getLogger(__name__)
 
 try:
     from i18n_setup import translate as _
 except ImportError:
+
     def _(text):
         return text
 
@@ -24,7 +29,7 @@ class Config:
 
         self.global_defaults = {
             "institucio": None,  # None = auto-detectar o mostrar diàleg
-            "idioma": self._detect_system_language()
+            "idioma": self._detect_system_language(),
         }
         self.global_data = {}
         self.load_global()
@@ -33,7 +38,7 @@ class Config:
         # Si hi ha variables d'entorn definides, prioritzar-les sobre el JSON
         if os.getenv("APP_INSTITUCIO"):
             self.global_data["institucio"] = os.getenv("APP_INSTITUCIO")
-            print(f"🌐 Institucio override des d'ENV: {os.getenv('APP_INSTITUCIO')}")
+            log.debug(f"🌐 Institucio override des d'ENV: {os.getenv('APP_INSTITUCIO')}")
 
         # ===== CONFIG PER INSTITUCIÓ (SQLite) =====
         self.institucio_defaults = {
@@ -42,7 +47,7 @@ class Config:
             "export_dir": "exports",
             "data_inici_estadistiques": "2024-07-01",
             "logo_path": "",
-            "idioma": self._detect_system_language()
+            "idioma": self._detect_system_language(),
         }
         self.institucio_data = {}
         self.load_institucio()
@@ -50,13 +55,13 @@ class Config:
         # Aplicar override de xml_horari_path si existeix a ENV
         if os.getenv("APP_XML_PATH"):
             self.institucio_data["xml_horari_path"] = os.getenv("APP_XML_PATH")
-            print(f"🌐 XML path override des d'ENV: {os.getenv('APP_XML_PATH')}")
+            log.debug(f"🌐 XML path override des d'ENV: {os.getenv('APP_XML_PATH')}")
             self.save_institucio()
 
     def load_global(self):
         """Carrega configuració global"""
         if self.global_config_file.exists():
-            with open(self.global_config_file, 'r', encoding='utf-8') as f:
+            with open(self.global_config_file, "r", encoding="utf-8") as f:
                 data = json.load(f)
             self.global_data = {**self.global_defaults, **data}
         else:
@@ -89,7 +94,7 @@ class Config:
                 # Assegurar defaults si falten
                 for key, value in self.institucio_defaults.items():
                     if key not in existing:
-                        ConfiguracioRepository.set(db, key, str(value), 'string')
+                        ConfiguracioRepository.set(db, key, str(value), "string")
                         existing[key] = str(value)
 
                 self.institucio_data = {**self.institucio_defaults, **existing}
@@ -99,7 +104,7 @@ class Config:
 
     def save_global(self):
         """Desa configuració global"""
-        with open(self.global_config_file, 'w', encoding='utf-8') as f:
+        with open(self.global_config_file, "w", encoding="utf-8") as f:
             json.dump(self.global_data, f, indent=2, ensure_ascii=False)
 
     def save_institucio(self):
@@ -114,8 +119,9 @@ class Config:
 
             with get_data_db_session(instit) as db:
                 for key, value in self.institucio_data.items():
-                    ConfiguracioRepository.set(db, key, str(value), 'string')
+                    ConfiguracioRepository.set(db, key, str(value), "string")
         except Exception:
+            log.warning("No s'ha pogut desar la configuració del centre", exc_info=True)
             return
 
     def save(self):
@@ -133,8 +139,11 @@ class Config:
         """Intercepta canvis per desar-los al diccionari correcte"""
         # Atributs interns de la classe
         internal_attrs = {
-            'global_config_file', 'global_defaults', 'global_data',
-            'institucio_defaults', 'institucio_data'
+            "global_config_file",
+            "global_defaults",
+            "global_data",
+            "institucio_defaults",
+            "institucio_data",
         }
 
         if key in internal_attrs:
@@ -148,7 +157,7 @@ class Config:
                 self.global_data[key] = value
             else:
                 # Clau desconeguda: afegir a institucio_data (més específic)
-                if hasattr(self, 'institucio_data'):
+                if hasattr(self, "institucio_data"):
                     self.institucio_data[key] = value
                 else:
                     object.__setattr__(self, key, value)
@@ -165,12 +174,12 @@ class Config:
             if system_locale:
                 lang_code = system_locale[:2].lower()
                 # Només acceptem ca, es, en
-                if lang_code in ['ca', 'es', 'en']:
+                if lang_code in ["ca", "es", "en"]:
                     return lang_code
-        except:
+        except (ValueError, TypeError):
             pass
         # Fallback a català
-        return 'ca'
+        return "ca"
 
     def detectar_institucio(self, xml_path: str = None) -> str:
         """
@@ -185,7 +194,7 @@ class Config:
             xml_path: Path del fitxer XML. Si None, usa self.xml_horari_path
 
         Returns:
-            Nom de la institució (ex: "demo", "demo")
+            Nom de la institució (ex: "demo", "centre1")
         """
         if xml_path is None:
             xml_path = self.xml_horari_path
@@ -226,7 +235,7 @@ class Config:
         5. Fallback: "data/default"
 
         Returns:
-            Path del directori de dades (ex: "data/demo" o "../../data/demo")
+            Path del directori de dades (ex: "data/demo" o "../../data/centre1")
         """
         # 1. Prioritat màxima: variable d'entorn DATA_DIR
         env_data_dir = os.getenv("DATA_DIR")
@@ -286,7 +295,7 @@ class Config:
         Detecta totes les institucions (subcarpetes) disponibles a data/
 
         Returns:
-            Llista de noms d'institucions (ex: ["demo", "demo"])
+            Llista de noms d'institucions (ex: ["demo", "centre1"])
         """
         data_path = Config._institucions_base_path()
         if not data_path.exists():
@@ -303,41 +312,23 @@ class Config:
 
         return sorted(institucions)
 
-    def set_institucio(self, institucio: str):
-        """
-        Estableix la institució actual i desa la configuració
-
-        Args:
-            institucio: Nom de la institució (ex: "demo")
-        """
-        self.global_data["institucio"] = institucio
-        self.save_global()
-        self.load_institucio()  # Recarregar config de la nova institució
-
-        # 🔧 IMPORTANT: Recarregar prioritats quan canvia la institució
-        # Les prioritats són globals i s'han de recalcular des de BD
-        self._reload_prioritats()
-
-        print(f"✅ Institució seleccionada: {institucio}")
-        print(f"📁 Directori de dades: {self.data_dir}")
-
     def _reload_prioritats(self):
         """Recalcula les prioritats, nivells i abreviatures globals després de canviar d'institució"""
         try:
-            from routes.prioritats import _recarregar_prioritats_desde_bd
             from database import get_data_db_session
+            from prioritats.services import carrega_prioritats
             from utils.grups_utils import invalidar_cache_abreviatures
 
             instit = self.global_data.get("institucio") or os.getenv("APP_INSTITUCIO") or self.detectar_institucio()
             if instit:
                 with get_data_db_session(instit) as db:
-                    _recarregar_prioritats_desde_bd(db)
+                    carrega_prioritats(db)
 
             # Invalidar cache d'abreviatures per forçar nova lectura
             invalidar_cache_abreviatures()
-            print(f"✅ Cache d'abreviatures invalidat")
+            log.debug("Cache d'abreviatures invalidat")
         except Exception as e:
-            print(f"⚠️ Error recarregant prioritats/nivells: {e}")
+            log.warning(f"Error recarregant prioritats/nivells: {e}")
 
     # ====== PATHS CENTRALITZATS DE FITXERS JSON ======
     # Propietats per accés unificat a tots els fitxers JSON del sistema
@@ -396,6 +387,7 @@ class Config:
     def prioritats_path(self) -> Path:
         """Path del fitxer de prioritats de substitucions"""
         return Path(self.data_dir) / "prioritats_substitucions.json"
+
 
 # Instància global
 config = Config()

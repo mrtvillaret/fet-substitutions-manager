@@ -1,57 +1,83 @@
 """
-FastAPI Backend per Gestor de Substitucions
-Versió modularitzada amb routes, schemas i helpers separats
+Punt d'entrada del backend del Gestor de Substitucions: crea l'aplicació,
+registra els gestors d'errors, els middlewares i tots els routers. Mapa del
+codi: ARQUITECTURA.md.
 """
-# IMPORTANT: Carregar variables d'entorn ABANS de qualsevol altre import
+
+# Carregar variables d'entorn ABANS de qualsevol altre import
 from dotenv import load_dotenv
+
 load_dotenv()
 
-from fastapi import FastAPI, Depends, Request
-from fastapi.responses import JSONResponse
 import logging
 import os
 import time
-from fastapi.middleware.cors import CORSMiddleware
 from datetime import datetime
-from slowapi import _rate_limit_exceeded_handler
+
+from fastapi import Depends, FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
 
-# SQLAlchemy imports
+from absencia_coberta.router import router as absencia_coberta_router
+from auth.dependencies import get_current_user, require_admin
+from auth.router import router as auth_router
+from auth.security import decode_access_token, registra_renovacio_sessio
+from auth.services import crea_usuaris_inicials
+from config.auth import COOKIE_NAME, IS_DEVELOPMENT
 from database import create_auth_tables
-from auth_utils import ensure_default_users, get_current_user, require_admin
-from config.auth import IS_DEVELOPMENT
-from rate_limit import limiter
+from errors_servidor import registra_gestors_errors
+from estadistiques.router import router as estadistiques_router
+from grups.router import router as grups_router
+from grups.router import router_admin as grups_admin_router
+from helpers import MissingXmlError
+from pdf import informes as informes_pdf
+from pdf.router import router as pdf_router
+from prioritats.router import router as prioritats_router
+from rate_limit import limit_superat, limiter
+from routes import (
+    config_examens,
+    cursos,
+    dades,
+    disponibles,
+    files,
+    general,
+    horari,
+    scheduler,
+    settings,
+)
+from substitucions.router import router as substitucions_router
+from usuaris.router import router as usuaris_router
+from vigilancies.router import router as vigilancies_router
 
-# Imports de schemas i helpers
-from schemas import ConfigResponse
-from helpers import get_horari, MissingXmlError
-from auth_utils import decode_access_token
-
+log = logging.getLogger(__name__)
 access_logger = logging.getLogger("uvicorn.error")
 access_logger.setLevel(logging.INFO)
 
 # Crear taules si no existeixen
 create_auth_tables()
-ensure_default_users()
+crea_usuaris_inicials()
 
 # Les taules de dades (exam_*, etc.) es creen automàticament
 # dins de get_data_db_session() la primera vegada que s'usa
 
+
 # Carregar prioritats des de la BD (per web, no usem JSON)
 def _inicialitzar_prioritats():
     """Carrega prioritats des de la BD en iniciar el backend"""
-    from database import get_data_db_session
     from config.settings import config
-    from routes.prioritats import _recarregar_prioritats_desde_bd
+    from database import get_data_db_session
+    from prioritats.services import carrega_prioritats
 
     try:
         institucio = os.getenv("APP_INSTITUCIO") or config.global_data.get("institucio") or "exemple"
         with get_data_db_session(institucio) as db:
-            _recarregar_prioritats_desde_bd(db)
+            carrega_prioritats(db)
     except Exception as e:
-        print(f"⚠️  No s'han pogut carregar prioritats des de BD: {e}")
-        print("   Es faran servir les constants del JSON per defecte")
+        log.warning(f"⚠️  No s'han pogut carregar prioritats des de BD: {e}")
+        log.warning("   Es faran servir les constants del JSON per defecte")
+
 
 _inicialitzar_prioritats()
 
@@ -67,16 +93,18 @@ app = FastAPI(
 )
 
 
+# Errors del domini → 4xx; errors interns → només una referència (errors_servidor.py)
+registra_gestors_errors(app)
+
+
 @app.exception_handler(MissingXmlError)
 async def missing_xml_exception_handler(request: Request, exc: MissingXmlError):
     return JSONResponse(
-        status_code=400,
-        content={
-            "detail": str(exc),
-            "xml_missing": True,
-            "institucio": exc.institucio
-        }
+        status_code=400, content={"detail": str(exc), "xml_missing": True, "institucio": exc.institucio}
     )
+
+
+registra_renovacio_sessio(app)
 
 
 @app.middleware("http")
@@ -97,7 +125,7 @@ def _log_request(request: Request, duration_ms: int, status_code: int) -> None:
     username = "-"
     role = "-"
     instit = "-"
-    token = request.cookies.get("gestor_token")
+    token = request.cookies.get(COOKIE_NAME)
     if token:
         try:
             payload = decode_access_token(token)
@@ -116,52 +144,52 @@ def _log_request(request: Request, duration_ms: int, status_code: int) -> None:
         f"{timestamp} | {username} ({role}@{instit}) | {ip} | {request.method} {full_path} | {status_code} | {duration_ms}ms"
     )
 
+
 app.state.limiter = limiter
-app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+app.add_exception_handler(RateLimitExceeded, limit_superat)
 app.add_middleware(SlowAPIMiddleware)
 
-# CORS - permet crides des del frontend Vue (localhost:5173)
+# CORS: només cal en desenvolupament, quan el frontend de Vite (localhost:5173)
+# crida el backend en un altre port. En producció el frontend i l'API són al
+# mateix domini, i cap altre origen ha de poder fer crides amb la sessió.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://localhost:3000"],
+    allow_origins=["http://localhost:5173", "http://localhost:3000"] if IS_DEVELOPMENT else [],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
 # ===== Registre de routers modularitzats =====
-from routes import auth, config_examens, grups, grups_amagats, pdf, vigilancies, substitucions, settings, estadistiques, prioritats, horari, files, users, disponibles, scheduler, informes, cursos, dades
-
-app.include_router(auth.router)
+app.include_router(auth_router)
 app.include_router(config_examens.router, dependencies=[Depends(require_admin)])
-app.include_router(grups.router, dependencies=[Depends(get_current_user)])
-app.include_router(grups_amagats.router, dependencies=[Depends(require_admin)])
-app.include_router(pdf.router, dependencies=[Depends(get_current_user)])
-app.include_router(vigilancies.router, dependencies=[Depends(get_current_user)])
-app.include_router(substitucions.router, dependencies=[Depends(get_current_user)])
+app.include_router(grups_router, dependencies=[Depends(get_current_user)])
+app.include_router(grups_admin_router, dependencies=[Depends(require_admin)])
+app.include_router(pdf_router, dependencies=[Depends(get_current_user)])
+app.include_router(vigilancies_router, dependencies=[Depends(get_current_user)])
+app.include_router(substitucions_router, dependencies=[Depends(get_current_user)])
 app.include_router(settings.router, dependencies=[Depends(require_admin)])
-app.include_router(estadistiques.router, dependencies=[Depends(require_admin)])
-app.include_router(prioritats.router, dependencies=[Depends(require_admin)])
+app.include_router(estadistiques_router, dependencies=[Depends(require_admin)])
+app.include_router(prioritats_router, dependencies=[Depends(require_admin)])
+app.include_router(absencia_coberta_router, dependencies=[Depends(require_admin)])
 app.include_router(horari.router, dependencies=[Depends(get_current_user)])
 app.include_router(files.router, dependencies=[Depends(require_admin)])
-app.include_router(users.router, dependencies=[Depends(get_current_user)])
+app.include_router(usuaris_router, dependencies=[Depends(get_current_user)])
 app.include_router(disponibles.router, dependencies=[Depends(get_current_user)])
 app.include_router(scheduler.router, dependencies=[Depends(require_admin)])
-app.include_router(informes.router, dependencies=[Depends(require_admin)])
+app.include_router(informes_pdf.router, dependencies=[Depends(require_admin)])
 app.include_router(cursos.router, dependencies=[Depends(get_current_user)])
 app.include_router(dades.router, dependencies=[Depends(require_admin)])
+app.include_router(general.router, dependencies=[Depends(get_current_user)])
 
 
 # ===== Endpoints generals (no modularitzats) =====
 
+
 @app.get("/")
 async def root():
     """Health check"""
-    return {
-        "status": "ok",
-        "message": "Gestor Substitucions API",
-        "docs": "/docs"
-    }
+    return {"status": "ok", "message": "Gestor Substitucions API", "docs": "/docs"}
 
 
 @app.get("/api/health")
@@ -170,69 +198,8 @@ async def health():
     return {"status": "ok"}
 
 
-@app.get("/api/config", response_model=ConfigResponse, dependencies=[Depends(get_current_user)])
-async def get_config():
-    """Retorna configuració actual del sistema"""
-    try:
-        horari = get_horari()
-    except MissingXmlError:
-        return ConfigResponse(
-            data_actual=datetime.now().strftime("%Y-%m-%d"),
-            horari_carregat=False,
-            num_professors=0,
-            num_hores=0,
-            xml_missing=True
-        )
-
-    return ConfigResponse(
-        data_actual=datetime.now().strftime("%Y-%m-%d"),
-        horari_carregat=True,
-        num_professors=len(horari.professors),
-        num_hores=len(horari.hores)
-    )
-
-
-@app.get("/api/professors", dependencies=[Depends(get_current_user)])
-async def get_professors():
-    """Retorna llista de professors fins l'últim configurat"""
-    try:
-        horari = get_horari()
-    except MissingXmlError:
-        return {
-            "professors": [],
-            "xml_missing": True
-        }
-    # horari.professors ja té el límit aplicat (veure core/horari.py línia 50-62)
-    return {
-        "professors": sorted(horari.professors)
-    }
-
-
-@app.get("/api/hores", dependencies=[Depends(get_current_user)])
-async def get_hores():
-    """Retorna llista d'hores del dia en l'ordre de l'XML (no alfabètic)"""
-    try:
-        horari = get_horari()
-    except MissingXmlError:
-        return {
-            "hores": [],
-            "xml_missing": True
-        }
-    return {
-        "hores": horari.hores  # Ja estan en l'ordre correcte de l'XML
-    }
-
-
-@app.get("/api/config/no-substituir", dependencies=[Depends(get_current_user)])
-async def get_no_substituir():
-    """Retorna llista d'activitats que no necessiten substitució"""
-    from config.constants import NO_SUBST
-    return {
-        "no_substituir": list(NO_SUBST)
-    }
-
-
 # ===== Punt d'entrada per executar amb uvicorn =====
 if __name__ == "__main__":
     import uvicorn
+
     uvicorn.run(app, host="0.0.0.0", port=8000, reload=True)

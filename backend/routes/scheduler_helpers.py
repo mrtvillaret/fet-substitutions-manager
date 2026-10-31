@@ -1,7 +1,7 @@
 """Helpers de domini per a les rutes del scheduler."""
 
-from datetime import datetime
 import xml.etree.ElementTree as ET
+from datetime import datetime
 
 from repositories import MasterConfigRepository
 from scheduler_engine.core.normalitzacio import normalitzar_dia
@@ -44,38 +44,103 @@ def _extract_assignatures_from_restriccions(restr: dict) -> set[str]:
         elif isinstance(grup, list):
             resultat.update(grup)
 
-    resultat.update(
-        {
-            k
-            for k in (dures.get("assignatures_dia_fix") or {}).keys()
-            if not str(k).startswith("_pes_")
-        }
-    )
-    resultat.update(
-        {
-            k
-            for k in (dures.get("assignatures_hora_fix") or {}).keys()
-            if not str(k).startswith("_pes_")
-        }
-    )
+    resultat.update({k for k in (dures.get("assignatures_dia_fix") or {}).keys() if not str(k).startswith("_pes_")})
+    resultat.update({k for k in (dures.get("assignatures_hora_fix") or {}).keys() if not str(k).startswith("_pes_")})
 
     for cfg in (dures.get("professors_limit_dies_especifics") or {}).values():
         if isinstance(cfg, dict):
             resultat.update(cfg.get("assignatures", []) or [])
 
-    for item in preferencies.get("mateix_dia", []):
-        if isinstance(item, dict):
-            resultat.update(item.get("assignatures", []) or [])
-    for item in preferencies.get("dies_diferents", []):
-        if isinstance(item, dict):
-            resultat.update(item.get("assignatures", []) or [])
+    for tipus in ("combinacions_permeses", "assignatures_dies_exclosos", "assignatures_slot_prohibit"):
+        for item in dures.get(tipus, []) or []:
+            if isinstance(item, dict):
+                resultat.update(item.get("assignatures", []) or [])
+            elif isinstance(item, list):
+                resultat.update(item)
+
+    for tipus in ("mateix_dia", "dies_diferents", "mateix_slot"):
+        for item in preferencies.get(tipus, []):
+            if isinstance(item, dict):
+                resultat.update(item.get("assignatures", []) or [])
 
     return {a for a in resultat if a}
 
 
-def _selected_dates_from_alliberaments(
-    alliberaments_cfg: dict, nivells_actius: list[str] | None = None
-) -> list[str]:
+def _treu_assignatures_de_restriccions(restr: dict, fora: set[str]) -> dict:
+    """Còpia de les restriccions sense les assignatures `fora` (p.ex. d'un curs
+    anterior). Les restriccions que es queden sense sentit s'eliminen: una
+    agrupació buida; una incompatibilitat, preferència o combinació amb menys
+    de dos exàmens; un examen fixat o un límit de professor sense exàmens."""
+    import copy
+
+    restr = copy.deepcopy(restr or {})
+    dures = restr.setdefault("restriccions_dures", {})
+    prefs = restr.setdefault("preferencies", {})
+
+    def neta(llista):
+        return [a for a in (llista or []) if a not in fora]
+
+    def amb_llista(item, minim):
+        """Item (dict amb 'assignatures' o llista) net, o None si queda massa curt."""
+        if isinstance(item, dict):
+            abans = item.get("assignatures", []) or []
+            ara = neta(abans)
+            if len(ara) < min(minim, len(abans)):
+                return None
+            return dict(item, assignatures=ara)
+        if isinstance(item, list):
+            ara = neta(item)
+            return ara if len(ara) >= min(minim, len(item)) else None
+        return None if item in fora else item
+
+    if "mateix_slot" in dures:
+        dures["mateix_slot"] = [i for i in (amb_llista(x, 1) for x in dures["mateix_slot"]) if i]
+    if "no_mateix_dia" in dures:
+        dures["no_mateix_dia"] = [i for i in (amb_llista(x, 2) for x in dures["no_mateix_dia"]) if i]
+    for tipus, minim in (
+        ("combinacions_permeses", 2),
+        ("assignatures_dies_exclosos", 1),
+        ("assignatures_slot_prohibit", 1),
+    ):
+        if tipus in dures:
+            dures[tipus] = [i for i in (amb_llista(x, minim) for x in dures[tipus] or []) if i]
+
+    if isinstance(dures.get("no_mateix_slot"), dict):
+        nou = {}
+        for nom, grup in dures["no_mateix_slot"].items():
+            if nom.startswith("_") or not isinstance(grup, list):
+                continue
+            ara = neta(grup)
+            if len(ara) >= min(2, len(grup)):
+                nou[nom] = ara
+                if f"_pes_{nom}" in dures["no_mateix_slot"]:
+                    nou[f"_pes_{nom}"] = dures["no_mateix_slot"][f"_pes_{nom}"]
+        dures["no_mateix_slot"] = nou
+
+    for tipus in ("assignatures_dia_fix", "assignatures_hora_fix"):
+        if isinstance(dures.get(tipus), dict):
+            dures[tipus] = {
+                k: v for k, v in dures[tipus].items() if (k[5:] if k.startswith("_pes_") else k) not in fora
+            }
+
+    if isinstance(dures.get("professors_limit_dies_especifics"), dict):
+        nou = {}
+        for prof, cfg in dures["professors_limit_dies_especifics"].items():
+            if isinstance(cfg, dict) and cfg.get("assignatures"):
+                ara = neta(cfg["assignatures"])
+                if not ara:
+                    continue
+                cfg = dict(cfg, assignatures=ara)
+            nou[prof] = cfg
+        dures["professors_limit_dies_especifics"] = nou
+
+    for tipus in ("mateix_dia", "dies_diferents", "mateix_slot"):
+        if tipus in prefs:
+            prefs[tipus] = [i for i in (amb_llista(x, 2) for x in prefs[tipus]) if i]
+    return restr
+
+
+def _selected_dates_from_alliberaments(alliberaments_cfg: dict, nivells_actius: list[str] | None = None) -> list[str]:
     """
     Extreu les dates ISO (YYYY-MM-DD) des de scheduler_alliberaments_per_nivell.
     Prioritza `dates`; si no n'hi ha, usa claus de `config`.
@@ -127,8 +192,6 @@ def _selected_dates_from_alliberaments(
     return sorted(out)
 
 
-
-
 def _hores_lectives_des_de_xml(xml_path: str, fallback: list[str] | None = None) -> list[str]:
     """
     Extreu totes les hores lectives (ordenades) des de l'XML.
@@ -140,7 +203,7 @@ def _hores_lectives_des_de_xml(xml_path: str, fallback: list[str] | None = None)
         try:
             hh, mm = h.split(":")
             return int(hh) * 60 + int(mm)
-        except Exception:
+        except (ValueError, TypeError, IndexError):
             return 10**9
 
     hores = []
@@ -170,11 +233,12 @@ def extreure_hores_examen_des_alliberaments(alliberaments: dict) -> tuple[list, 
     - ``hores_globals``: unió ordenada de TOTES les hores amb ``i=true`` de tots els nivells
     - ``hores_per_nivell``: ``{ nivell: [hores_amb_i_true_ordenades] }``
     """
+
     def _to_minutes(h: str) -> int:
         try:
             hh, mm = h.split(":")
             return int(hh) * 60 + int(mm)
-        except Exception:
+        except (ValueError, TypeError, IndexError):
             return 10**9
 
     hores_per_nivell: dict[str, list[str]] = {}
@@ -190,7 +254,7 @@ def extreure_hores_examen_des_alliberaments(alliberaments: dict) -> tuple[list, 
         if not isinstance(cfg, dict):
             continue
         hores_nivell: set[str] = set()
-        for dia_iso, slots in cfg.items():
+        for slots in cfg.values():
             if not isinstance(slots, dict):
                 continue
             for hora, flags in slots.items():
@@ -296,7 +360,7 @@ def _build_slots_valids_iso_from_alliberaments(
             continue
         cfg = nivell_data.get("config") or {}
         per_data = {}
-        for d_str in (nivell_data.get("dates") or []):
+        for d_str in nivell_data.get("dates") or []:
             if not isinstance(d_str, str):
                 continue
             cfg_dia = cfg.get(d_str) or {}

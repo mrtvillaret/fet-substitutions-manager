@@ -143,6 +143,10 @@
 
     <!-- Versions XML -->
     <div class="field">
+      <!-- Un horari pujat amb data futura encara no es fa servir: s'avisa -->
+      <Message v-if="horariFutur" severity="info" :closable="false" class="mb-2">
+        {{ $t('config.system.futureSchedule', { data: dataAmbAny(horariFutur.data_inici) }) }}
+      </Message>
       <div class="toolbar" style="margin-bottom: 0.5rem;">
         <label>{{ $t('config.system.xmlVersions') }}</label>
         <Button
@@ -252,11 +256,14 @@
 import { ref, computed, watch, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import axios from 'axios'
+import { ambDataTreball } from '../../dataTreball'
+import { dataAmbAny, dataIso } from '../../dates'
 import { useToast } from 'primevue/usetoast'
-import { useConfirm } from 'primevue/useconfirm'
+import { useConfirmaEsborrar } from '../../composables/useConfirmaEsborrar'
 import Dropdown from 'primevue/dropdown'
 import InputText from 'primevue/inputtext'
 import Calendar from 'primevue/calendar'
+import Message from 'primevue/message'
 import Button from 'primevue/button'
 import Divider from 'primevue/divider'
 import Tag from 'primevue/tag'
@@ -265,7 +272,7 @@ import { setLocale } from '../../i18n'
 
 const toast = useToast()
 const { t } = useI18n()
-const confirm = useConfirm()
+const confirmaEsborrar = useConfirmaEsborrar()
 
 const props = defineProps({
   currentRole: {
@@ -274,24 +281,30 @@ const props = defineProps({
   }
 })
 
-const emit = defineEmits(['update:dirty'])
+const emit = defineEmits(['update:dirty', 'xml-importat'])
 
 const loading = ref(false)
 const xmlMissingNotified = ref(false)
 const xmlVersionsLoading = ref(false)
 const xmlVersions = ref([])
+// La primera versió de l'horari que encara no és vigent (pujada amb data futura)
+const horariFutur = computed(() => {
+  const avui = dataIso(new Date())
+  return [...xmlVersions.value].filter(v => v.data_inici > avui)
+    .sort((a, b) => a.data_inici.localeCompare(b.data_inici))[0] || null
+})
 const desant = ref(false)
 const settingsOriginal = ref(null)
 const settings = ref({
   institucio: null,
   idioma: 'ca',
   xml_horari_path: '',
-  export_dir: 'exports',
   ultim_professor_subs: '',
   institucio_display_name: '',
   data_dir: '',
   no_substituir: [],
-  logo_path: ''
+  logo_path: '',
+  te_logo: false
 })
 
 // La instància de demostració és pública i compartida: qualsevol pot entrar-hi
@@ -340,7 +353,6 @@ const getSettingsSnapshot = () => JSON.stringify({
   institucio_display_name: settings.value.institucio_display_name || '',
   idioma: settings.value.idioma || '',
   xml_horari_path: settings.value.xml_horari_path || '',
-  export_dir: settings.value.export_dir || '',
   ultim_professor_subs: settings.value.ultim_professor_subs || '',
   logo_path: settings.value.logo_path || ''
 })
@@ -369,7 +381,7 @@ const carregarSettings = async () => {
     ] = await Promise.all([
       axios.get('/api/settings'),
       axios.get('/api/settings/idiomes'),
-      axios.get('/api/horari/professors/all'),
+      axios.get('/api/horari/professors/all', ambDataTreball()),
       axios.get('/api/settings/xml-versions')
     ])
 
@@ -386,7 +398,12 @@ const carregarSettings = async () => {
     if (!settings.value.institucio_display_name) {
       settings.value.institucio_display_name = settings.value.institucio || ''
     }
-    await carregarLogo()
+    // Sense logo no es demana: no en tenir és normal, no un error (404)
+    if (settings.value.te_logo) {
+      await carregarLogo()
+    } else {
+      logoUrl.value = ''
+    }
     logoNom.value = settings.value.logo_path ? settings.value.logo_path.split('/').pop() : ''
     idiomes.value = idiomesResp.data.idiomes
     // Ordre XML + nom cru (per veure els espais). Fallback a la llista plana
@@ -454,46 +471,16 @@ const carregarLogo = async () => {
   }
 }
 
-const xmlVersionsDisplay = computed(() => {
-  const sorted = [...xmlVersions.value].sort((a, b) => (a.data_inici || '').localeCompare(b.data_inici || ''))
-  return sorted.map((version, index) => {
-    const next = sorted[index + 1]
-    let dataFi = version.data_fi
-    if (next?.data_inici) {
-      const nextDate = parseIsoDate(next.data_inici)
-      if (nextDate) {
-        const prevDay = new Date(nextDate)
-        prevDay.setDate(prevDay.getDate() - 1)
-        dataFi = formatIsoDate(prevDay)
-      }
-    }
-    version.data_fi = dataFi
-    version._previousId = index > 0 ? sorted[index - 1].id : null
-    return version
-  })
-})
+// Les dates de fi les calcula el backend (el dia abans que comenci la següent)
+const xmlVersionsDisplay = computed(() =>
+  [...xmlVersions.value].sort((a, b) => (a.data_inici || '').localeCompare(b.data_inici || '')))
 
 const desarXmlVersion = async (version) => {
   try {
+    // Només l'inici: el backend torna a encadenar totes les versions
     await axios.put(`/api/settings/xml-versions/${version.id}`, {
-      data_inici: version.data_inici || null,
-      data_fi: version.data_fi || null
+      data_inici: version.data_inici || null
     })
-
-    if (version._previousId) {
-      const prevEnd = version.data_inici ? (() => {
-        const d = parseIsoDate(version.data_inici)
-        if (!d) return null
-        d.setDate(d.getDate() - 1)
-        return formatIsoDate(d)
-      })() : null
-
-      if (prevEnd) {
-        await axios.put(`/api/settings/xml-versions/${version._previousId}`, {
-          data_fi: prevEnd
-        })
-      }
-    }
     toast.add({
       severity: 'success',
       summary: t('common.saved'),
@@ -513,13 +500,12 @@ const desarXmlVersion = async (version) => {
 }
 
 const eliminarXmlVersion = async (version) => {
-  confirm.require({
+  confirmaEsborrar({
     message: t('config.confirm.deleteXmlMessage', { path: version.path }),
     header: t('config.confirm.deleteXmlTitle'),
     icon: 'pi pi-exclamation-triangle',
     acceptLabel: t('common.delete'),
     rejectLabel: t('common.cancel'),
-    acceptClass: 'p-button-danger',
     accept: async () => {
       try {
         await axios.delete(`/api/settings/xml-versions/${version.id}`)
@@ -555,6 +541,7 @@ const pujarLogo = async (event) => {
       headers: { 'Content-Type': 'multipart/form-data' }
     })
     settings.value.logo_path = response.data.path
+    settings.value.te_logo = true
     logoNom.value = response.data.filename
     await carregarLogo()
     actualitzarSnapshot()
@@ -584,8 +571,6 @@ const desar = async () => {
       institucio: settings.value.institucio,
       ...(isSuperAdmin.value ? { institucio_display_name: settings.value.institucio_display_name } : {}),
       idioma: settings.value.idioma,
-      xml_horari_path: settings.value.xml_horari_path,
-      export_dir: settings.value.export_dir,
       // '' = "Tots" (el backend l'accepta i esborra el límit); no enviem null,
       // que el backend interpreta com "no modificar".
       ultim_professor_subs: settings.value.ultim_professor_subs || ''
@@ -660,6 +645,12 @@ const pujarXML = async (event) => {
     await carregarAvisosXml()
     xmlVigentDesDe.value = null
     event.target.value = ''
+
+    // Si el nou horari ja és vigent, la resta de l'aplicació (professors,
+    // hores, substitucions...) s'ha de tornar a carregar amb ell.
+    if (response.data.vigent_avui !== false) {
+      emit('xml-importat')
+    }
   } catch (error) {
     console.error('Error pujant XML:', error)
     toast.add({

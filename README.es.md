@@ -1,6 +1,6 @@
 # Gestor de Guardias, Sustituciones y Vigilancias de Exámenes
 
-> Aplicación web **de código abierto** para organizar las **guardias y sustituciones**
+> Aplicación web **de código abierto**, desarrollada con **Claude Code**, para organizar las **guardias y sustituciones**
 > del profesorado y las **vigilancias de exámenes** de un centro educativo: asignación
 > automática y equitativa, informes en PDF e importación del horario desde
 > [FET](https://lalescu.ro/liviu/fet/).
@@ -11,7 +11,7 @@
 ![Stack](https://img.shields.io/badge/FastAPI-Vue%203-009688)
 ![Self-hosted](https://img.shields.io/badge/self--hosted-Docker%20%2B%20Caddy-2496ED)
 
-**Demo pública:** [gestor.alienamrt.org](https://gestor.alienamrt.org) — entra con `user_demo` o `admin_demo` (para ver las funciones de administración), contraseña `demo1234`. _La demo se reinicia cada día a las 4:00._
+**Demo pública:** [demo.gestor.alienamrt.org](https://demo.gestor.alienamrt.org) — entra con `user_demo` o `admin_demo` (para ver las funciones de administración), contraseña `demo1234`. _La demo se reinicia cada día a las 4:00._
 
 > ⚠️ La demo es **pública y compartida**: otras personas pueden estar trabajando a la vez y ver lo que introduzcáis. No subáis horarios ni datos personales reales de vuestro centro.
 
@@ -48,7 +48,7 @@ justa, este proyecto cubre todo el flujo en una sola aplicación, autoalojable y
 - **Importación de horario desde FET** (XML de _Free Timetabling Software_)
 - **Multi-institución**: una base de datos por centro, autenticación global
 - **Roles**: `super_admin`, `admin`, `user`
-- **Multilingüe**: catalán, castellano e inglés
+- **Multilingüe**: catalán, castellano, inglés e italiano
 
 ## Arquitectura
 
@@ -74,8 +74,28 @@ vigilancias, grupos y planificador de exámenes. El motor de planificación
 (`scheduler_engine/`) incluye 3 generadores (intentos, backtracking y Simulated
 Annealing) con un modelo de restricciones configurable.
 
-Para el mapa de dependencias completo, ver [ARQUITECTURA.md](ARQUITECTURA.md)
-(en catalán).
+La lógica que llaman las rutas está en `serveis/` (el estado de un día,
+`DiaEscolar`, y la regla de cuándo un sustituto ya no puede serlo; generar las
+sustituciones, marcar ausencias, validar antes del PDF), y el
+motor de asignación en `core/`.
+
+### Reglas de funcionamiento
+
+- Un profesor queda libre si su grupo está marcado sin clase a esa hora
+  (exactamente, también las agrupaciones) o si él está liberado.
+- Solo asignan sustitutos los botones «Generar pendientes», «Regenerar todo» y
+  «Reasignar» (en la validación antes del PDF). Los cambios del día (liberados, ausencias, ausencias cubiertas)
+  quitan los sustitutos que ya no pueden serlo y dejan la fila pendiente, con un
+  aviso.
+- Un profesor con una ausencia cubierta (tiene las clases cubiertas en el XML,
+  por un sustituto o por otros profesores) queda fuera de todo durante el
+  período: ni sustituye, ni es sustituido, ni vigila.
+
+Más de 700 tests (`cd backend && pytest tests/`) sobre instituciones temporales
+con el horario de ejemplo.
+
+Para el mapa de dependencias completo y las reglas en detalle, ver
+[ARQUITECTURA.md](ARQUITECTURA.md) (en catalán).
 
 ---
 
@@ -83,7 +103,7 @@ Para el mapa de dependencias completo, ver [ARQUITECTURA.md](ARQUITECTURA.md)
 
 Para probar la aplicación con los datos de ejemplo incluidos, sin Docker ni dominio.
 
-**Requisitos:** Python 3.10+ y Node.js 18+
+**Requisitos:** Python 3.10+ y Node.js 22+
 
 ### 1. Clonar
 
@@ -109,7 +129,8 @@ uvicorn main:app --reload --host 0.0.0.0 --port 8000
 ```
 
 El backend crea automáticamente las BD (`auth.db` y `data/{APP_INSTITUCIO}/gestor.db`)
-en el primer arranque, y un super_admin según `ADMIN_USERNAME`/`ADMIN_PASSWORD` del `.env`.
+en el primer arranque y, si aún no hay ningún usuario, un super_admin según
+`ADMIN_USERNAME`/`ADMIN_PASSWORD` del `.env`.
 
 API disponible en `http://localhost:8000` · Documentación en `http://localhost:8000/docs`.
 
@@ -195,9 +216,11 @@ docker compose up --build -d
 Caddy obtiene el certificado TLS automáticamente. La aplicación estará en
 `https://{tu-dominio}`.
 
-La aplicación **no arranca** si falta `SECRET_KEY` o, mientras no exista el
-administrador, `ADMIN_PASSWORD`. No tienen valor por defecto a propósito: así
+La aplicación **no arranca** si falta `SECRET_KEY` o, en una instalación nueva
+(sin ningún usuario), `ADMIN_PASSWORD`. No tienen valor por defecto a propósito: así
 ninguna instalación queda abierta con credenciales que constan en este repositorio.
+Si se pierde el acceso del superadmin, se recupera con `ADMIN_PASSWORD_RECUPERACIO`
+(ver `.env.example`), que hay que quitar del entorno después de usarla.
 
 ### 3. Primer acceso
 
@@ -206,17 +229,10 @@ ninguna instalación queda abierta con credenciales que constan en este reposito
 - Sube el XML de tu centro (generado por [FET](https://lalescu.ro/liviu/fet/))
   desde Configuración > Importar XML
 
-### Protección de datos
+### Registro de accesos
 
-La aplicación trata datos personales del profesorado (nombre, horario, ausencias
-y quién las cubre). Quien la despliega decide cómo los trata y con qué
-garantías; consultadlo con quien lleve la protección de datos en vuestro centro.
-
-Por si os ayuda a documentarlo, esto es lo que guarda el software:
-
-- No registra el motivo de las ausencias ni ningún dato de salud.
-- Si activáis el `access log` del proxy (ver `Caddyfile.example`), se guardan
-  direcciones IP. El ejemplo trae un plazo de conservación configurable.
+Si activáis el `access log` del proxy (ver `Caddyfile.example`), se guardan
+direcciones IP. El ejemplo trae un plazo de conservación configurable.
 
 ### Actualizaciones
 

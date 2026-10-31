@@ -6,14 +6,17 @@ naturalesa (esborrat i anonimització), s'agrupen aquí per facilitar-ne
 l'auditoria en un únic lloc.
 
 Purga per interval de dates: "purgar" vol dir eliminar TOT rastre de dades
-d'un interval — registres de BD, PDF exportats, versions d'XML i baixes.
+d'un interval — registres de BD, PDF exportats, versions d'XML, baixes i el
+que en recorda el planificador d'exàmens (dates triades i últim horari).
 Per seguretat es fa en dos passos:
 
 1. analitzar_purga()  → només lectura: retorna un MANIFEST de tot el que
    s'esborraria, marcant el que és delicat (XML actiu, XML que s'estén fora de
    l'interval, PDF que no es poden datar pel nom).
-2. executar_purga()   → (pendent) esborra segons el manifest confirmat.
+2. executar_purga()   → esborra segons el manifest, que es recalcula al servidor.
 """
+
+import json
 import os
 import re
 from datetime import date, datetime
@@ -25,8 +28,8 @@ from sqlalchemy.orm import Session
 # Nom persistit dels PDF operatius: {YYMMDD}_{tipus}_{YYMMDD}_{HHMMSS}.pdf
 # La primera data és la del CONTINGUT (el dia al qual es refereix el document).
 _PDF_DATAT_RE = re.compile(
-    r'^(\d{6})_(substitucions_vigilancies|substitucions|vigilancies|document_buit)'
-    r'_\d{6}_\d{6}\.pdf$'
+    r"^(\d{6})_(substitucions_vigilancies|substitucions|vigilancies|document_buit)"
+    r"_\d{6}_\d{6}\.pdf$"
 )
 
 
@@ -45,8 +48,8 @@ def _pdf_content_date(filename: str) -> Optional[date]:
 def llista_professors_db(db: Session) -> List[Dict]:
     """Professors de la BD (històric) amb el flag actiu, ordenats: actius primer."""
     from models import Professor
-    profs = db.query(Professor).order_by(
-        Professor.actiu.desc(), Professor.nom).all()
+
+    profs = db.query(Professor).order_by(Professor.actiu.desc(), Professor.nom).all()
     return [{"nom": p.nom, "actiu": bool(p.actiu)} for p in profs]
 
 
@@ -62,7 +65,11 @@ def reanomena_professor(db: Session, nom_actual: str, nom_nou: str) -> Dict[str,
     implicats); només substitueix la identitat.
     """
     from models import (
-        Professor, Substitucio, Vigilancia, ProfessorBaixa, ExamCostProfessor
+        AbsenciaCoberta,
+        ExamCostProfessor,
+        Professor,
+        Substitucio,
+        Vigilancia,
     )
 
     nom_actual = (nom_actual or "").strip()
@@ -87,20 +94,20 @@ def reanomena_professor(db: Session, nom_actual: str, nom_nou: str) -> Dict[str,
 
     counts = {
         "substitucions_absent": db.query(Substitucio)
-            .filter(Substitucio.professor_absent == nom_actual)
-            .update({Substitucio.professor_absent: nom_nou}, synchronize_session=False),
+        .filter(Substitucio.professor_absent == nom_actual)
+        .update({Substitucio.professor_absent: nom_nou}, synchronize_session=False),
         "substitucions_substitut": db.query(Substitucio)
-            .filter(Substitucio.substitut == nom_actual)
-            .update({Substitucio.substitut: nom_nou}, synchronize_session=False),
+        .filter(Substitucio.substitut == nom_actual)
+        .update({Substitucio.substitut: nom_nou}, synchronize_session=False),
         "vigilancies": db.query(Vigilancia)
-            .filter(Vigilancia.vigilant == nom_actual)
-            .update({Vigilancia.vigilant: nom_nou}, synchronize_session=False),
-        "baixes": db.query(ProfessorBaixa)
-            .filter(ProfessorBaixa.professor == nom_actual)
-            .update({ProfessorBaixa.professor: nom_nou}, synchronize_session=False),
+        .filter(Vigilancia.vigilant == nom_actual)
+        .update({Vigilancia.vigilant: nom_nou}, synchronize_session=False),
+        "baixes": db.query(AbsenciaCoberta)
+        .filter(AbsenciaCoberta.professor == nom_actual)
+        .update({AbsenciaCoberta.professor: nom_nou}, synchronize_session=False),
         "costos_examens": db.query(ExamCostProfessor)
-            .filter(ExamCostProfessor.professor == nom_actual)
-            .update({ExamCostProfessor.professor: nom_nou}, synchronize_session=False),
+        .filter(ExamCostProfessor.professor == nom_actual)
+        .update({ExamCostProfessor.professor: nom_nou}, synchronize_session=False),
     }
     prof.nom = nom_nou
     counts["professor"] = 1
@@ -108,29 +115,87 @@ def reanomena_professor(db: Session, nom_actual: str, nom_nou: str) -> Dict[str,
     return counts
 
 
-def analitzar_purga(db: Session, institucio: Optional[str],
-                    data_inici: date, data_final: date) -> Dict:
+CLAU_DATES_PLANIFICADOR = "scheduler_selected_dates"
+CLAU_ULTIM_HORARI = "scheduler_ultim_resultat"
+
+
+def _json_config(db: Session, clau: str):
+    from repositories import ConfiguracioRepository
+
+    try:
+        return json.loads(ConfiguracioRepository.get(db, clau) or "null")
+    except ValueError:
+        return None
+
+
+def _dates_iso(valors) -> List[date]:
+    dates = []
+    for v in valors or []:
+        try:
+            dates.append(date.fromisoformat(str(v)[:10]))
+        except ValueError:
+            pass
+    return dates
+
+
+def _planificador(db: Session, data_inici: date, data_final: date) -> Dict:
+    """El que el planificador recorda de l'interval: les dates triades que hi
+    cauen i l'últim horari desat si en toca alguna data (s'esborra sencer)."""
+
+    def dins(d):
+        return data_inici <= d <= data_final
+
+    dates = _dates_iso(_json_config(db, CLAU_DATES_PLANIFICADOR))
+
+    ultim = _json_config(db, CLAU_ULTIM_HORARI)
+    ultim_horari = None
+    if isinstance(ultim, dict):
+        horari = (ultim.get("resultat") or {}).get("horari") or {}
+        # Cada dia porta la seva data (el planificador només genera amb dates)
+        dates_horari = _dates_iso(dia.get("data") for dia in horari.get("dies") or [] if isinstance(dia, dict))
+        if any(dins(d) for d in dates_horari):
+            ultim_horari = {
+                "desat": ultim.get("desat"),
+                "dates": [d.isoformat() for d in sorted(dates_horari)],
+                "s_esten_fora": not all(dins(d) for d in dates_horari),
+            }
+    return {
+        "dates_seleccionades": sum(1 for d in dates if dins(d)),
+        "ultim_horari": ultim_horari,
+    }
+
+
+def analitzar_purga(db: Session, institucio: Optional[str], data_inici: date, data_final: date) -> Dict:
     """
     MANIFEST (només lectura) de tot el que eliminaria una purga de l'interval
     [data_inici, data_final] (inclòs). No esborra res.
     """
-    from models import Substitucio, Vigilancia, GrupAlliberat, ProfessorBaixa, XMLVersion
+    from models import (
+        AbsenciaCoberta,
+        GrupAlliberat,
+        Substitucio,
+        Vigilancia,
+        XMLVersion,
+    )
 
     if data_inici > data_final:
         raise ValueError("La data d'inici no pot ser posterior a la data final.")
 
     # --- Registres de BD (per columna 'data') ---
     bd = {
-        "substitucions": db.query(Substitucio).filter(
-            Substitucio.data >= data_inici, Substitucio.data <= data_final).count(),
-        "vigilancies": db.query(Vigilancia).filter(
-            Vigilancia.data >= data_inici, Vigilancia.data <= data_final).count(),
-        "grups_alliberats": db.query(GrupAlliberat).filter(
-            GrupAlliberat.data >= data_inici, GrupAlliberat.data <= data_final).count(),
+        "substitucions": db.query(Substitucio)
+        .filter(Substitucio.data >= data_inici, Substitucio.data <= data_final)
+        .count(),
+        "vigilancies": db.query(Vigilancia)
+        .filter(Vigilancia.data >= data_inici, Vigilancia.data <= data_final)
+        .count(),
+        "grups_alliberats": db.query(GrupAlliberat)
+        .filter(GrupAlliberat.data >= data_inici, GrupAlliberat.data <= data_final)
+        .count(),
         # Baixes: se solapen amb l'interval (toquen alguna data del rang)
-        "baixes": db.query(ProfessorBaixa).filter(
-            ProfessorBaixa.data_inici <= data_final,
-            ProfessorBaixa.data_final >= data_inici).count(),
+        "baixes": db.query(AbsenciaCoberta)
+        .filter(AbsenciaCoberta.data_inici <= data_final, AbsenciaCoberta.data_final >= data_inici)
+        .count(),
     }
 
     # --- PDF exportats ---
@@ -139,6 +204,7 @@ def analitzar_purga(db: Session, institucio: Optional[str],
     export_dir = None
     try:
         from database import get_export_dir_for_institucio
+
         export_dir = get_export_dir_for_institucio(institucio) if institucio else None
     except Exception:
         export_dir = None
@@ -164,34 +230,50 @@ def analitzar_purga(db: Session, institucio: Optional[str],
         if not solapa:
             continue
         activa = v_fi is None
-        s_esten_fora = activa or (v.data_inici < data_inici) or (
-            v_fi is not None and v_fi > data_final)
+        s_esten_fora = activa or (v.data_inici < data_inici) or (v_fi is not None and v_fi > data_final)
         # Només s'esborren automàticament les versions 100% contingudes dins
         # l'interval. Les que s'estenen fora (o l'activa) es mantenen bloquejades
         # per no afectar dates de fora de l'interval ni deixar l'app sense horari.
-        xml_versions.append({
-            "id": v.id,
-            "path": v.path,
-            "data_inici": v.data_inici.isoformat(),
-            "data_fi": v_fi.isoformat() if v_fi else None,
-            "activa": activa,
-            "s_esten_fora": s_esten_fora,
-            "bloquejat": s_esten_fora,
-        })
+        xml_versions.append(
+            {
+                "id": v.id,
+                "path": v.path,
+                "data_inici": v.data_inici.isoformat(),
+                "data_fi": v_fi.isoformat() if v_fi else None,
+                "activa": activa,
+                "s_esten_fora": s_esten_fora,
+                "bloquejat": s_esten_fora,
+            }
+        )
+
+    # Les baixes que toquen l'interval s'esborren senceres: el detall permet
+    # avisar de les que s'estenen fora.
+    baixes = [
+        {
+            "professor": b.professor,
+            "data_inici": b.data_inici.isoformat(),
+            "data_final": b.data_final.isoformat(),
+            "s_esten_fora": b.data_inici < data_inici or b.data_final > data_final,
+        }
+        for b in db.query(AbsenciaCoberta)
+        .filter(AbsenciaCoberta.data_inici <= data_final, AbsenciaCoberta.data_final >= data_inici)
+        .order_by(AbsenciaCoberta.data_inici)
+    ]
 
     total_bd = sum(bd.values())
     return {
         "interval": {"inici": data_inici.isoformat(), "final": data_final.isoformat()},
         "bd": bd,
         "total_bd": total_bd,
+        "baixes": baixes,
+        "planificador": _planificador(db, data_inici, data_final),
         "pdfs_a_esborrar": pdfs_a_esborrar,
         "pdfs_revisio_manual": pdfs_revisio_manual,
         "xml_versions": xml_versions,
     }
 
 
-def executar_purga(db: Session, institucio: Optional[str],
-                   data_inici: date, data_final: date) -> Dict:
+def executar_purga(db: Session, institucio: Optional[str], data_inici: date, data_final: date) -> Dict:
     """
     Executa la purga de l'interval [data_inici, data_final] (inclòs).
 
@@ -200,13 +282,21 @@ def executar_purga(db: Session, institucio: Optional[str],
       dins l'interval, i baixes que hi solapin.
     - PDF datats amb contingut dins l'interval.
     - Versions d'XML 100% contingudes dins l'interval (fila + fitxer al disc).
+    - Planificador: les dates triades de dins l'interval i l'últim horari desat
+      si en toca alguna (sencer).
 
     NO toca: PDF sense data al nom (revisió manual) ni versions d'XML bloquejades
     (l'activa o les que s'estenen fora de l'interval).
 
     Retorna un informe del que s'ha esborrat realment.
     """
-    from models import Substitucio, Vigilancia, GrupAlliberat, ProfessorBaixa, XMLVersion
+    from models import (
+        AbsenciaCoberta,
+        GrupAlliberat,
+        Substitucio,
+        Vigilancia,
+        XMLVersion,
+    )
 
     # El manifest és la font de veritat: es recalcula al servidor, no es fia del
     # client, i determina quins PDF i quines versions d'XML es toquen.
@@ -214,19 +304,18 @@ def executar_purga(db: Session, institucio: Optional[str],
 
     # --- Registres de BD ---
     bd_esborrat = {
-        "substitucions": db.query(Substitucio).filter(
-            Substitucio.data >= data_inici, Substitucio.data <= data_final
-        ).delete(synchronize_session=False),
-        "vigilancies": db.query(Vigilancia).filter(
-            Vigilancia.data >= data_inici, Vigilancia.data <= data_final
-        ).delete(synchronize_session=False),
-        "grups_alliberats": db.query(GrupAlliberat).filter(
-            GrupAlliberat.data >= data_inici, GrupAlliberat.data <= data_final
-        ).delete(synchronize_session=False),
-        "baixes": db.query(ProfessorBaixa).filter(
-            ProfessorBaixa.data_inici <= data_final,
-            ProfessorBaixa.data_final >= data_inici
-        ).delete(synchronize_session=False),
+        "substitucions": db.query(Substitucio)
+        .filter(Substitucio.data >= data_inici, Substitucio.data <= data_final)
+        .delete(synchronize_session=False),
+        "vigilancies": db.query(Vigilancia)
+        .filter(Vigilancia.data >= data_inici, Vigilancia.data <= data_final)
+        .delete(synchronize_session=False),
+        "grups_alliberats": db.query(GrupAlliberat)
+        .filter(GrupAlliberat.data >= data_inici, GrupAlliberat.data <= data_final)
+        .delete(synchronize_session=False),
+        "baixes": db.query(AbsenciaCoberta)
+        .filter(AbsenciaCoberta.data_inici <= data_final, AbsenciaCoberta.data_final >= data_inici)
+        .delete(synchronize_session=False),
     }
 
     errors: List[str] = []
@@ -236,6 +325,7 @@ def executar_purga(db: Session, institucio: Optional[str],
     export_dir = None
     try:
         from database import get_data_dir_for_institucio, get_export_dir_for_institucio
+
         if institucio:
             data_dir = get_data_dir_for_institucio(institucio)
             export_dir = get_export_dir_for_institucio(institucio)
@@ -247,26 +337,32 @@ def executar_purga(db: Session, institucio: Optional[str],
     if ids_esborrar:
         # Paths que es conserven (per no esborrar un fitxer compartit amb una
         # versió que es manté).
-        paths_conservats = {
-            p.path for p in db.query(XMLVersion).filter(
-                ~XMLVersion.id.in_(ids_esborrar)).all()
-        }
+        paths_conservats = {p.path for p in db.query(XMLVersion).filter(~XMLVersion.id.in_(ids_esborrar)).all()}
         for v in db.query(XMLVersion).filter(XMLVersion.id.in_(ids_esborrar)).all():
             if data_dir is not None and v.path and v.path not in paths_conservats:
-                fpath = Path(v.path)
-                if not fpath.is_absolute():
-                    fpath = data_dir / v.path
-                try:
-                    if fpath.exists():
-                        fpath.unlink()
-                except OSError as e:
-                    errors.append(f"XML {v.path}: {e}")
-            xml_esborrats.append({
-                "id": v.id,
-                "data_inici": v.data_inici.isoformat(),
-                "data_fi": v.data_fi.isoformat() if v.data_fi else None,
-            })
+                carpeta = data_dir.resolve()
+                fpath = (carpeta / v.path).resolve()
+                if not fpath.is_relative_to(carpeta):
+                    # Només els fitxers del centre (com a helpers._resolve_xml_path)
+                    errors.append(f"XML {v.path}: fora de la carpeta del centre, no s'esborra")
+                else:
+                    try:
+                        if fpath.exists():
+                            fpath.unlink()
+                    except OSError as e:
+                        errors.append(f"XML {v.path}: {e}")
+            xml_esborrats.append(
+                {
+                    "id": v.id,
+                    "data_inici": v.data_inici.isoformat(),
+                    "data_fi": v.data_fi.isoformat() if v.data_fi else None,
+                }
+            )
             db.delete(v)
+        # Les que queden s'encadenen de nou: sense forats on hi havia les esborrades
+        from repositories import XMLVersionRepository
+
+        XMLVersionRepository.encadena(db)
 
     # --- PDF datats dins l'interval ---
     pdfs_esborrats: List[str] = []
@@ -280,10 +376,31 @@ def executar_purga(db: Session, institucio: Optional[str],
             except OSError as e:
                 errors.append(f"PDF {item['fitxer']}: {e}")
 
+    # --- Planificador d'exàmens ---
+    # (sense ConfiguracioRepository.set, que fa commit: tot va en el commit final)
+    from models import Configuracio
+
+    planificador = manifest["planificador"]
+    if planificador["dates_seleccionades"]:
+        queden = [
+            d.isoformat()
+            for d in _dates_iso(_json_config(db, CLAU_DATES_PLANIFICADOR))
+            if not data_inici <= d <= data_final
+        ]
+        db.query(Configuracio).filter(Configuracio.clau == CLAU_DATES_PLANIFICADOR).update(
+            {Configuracio.valor: json.dumps(queden)}, synchronize_session=False
+        )
+    if planificador["ultim_horari"]:
+        db.query(Configuracio).filter(Configuracio.clau == CLAU_ULTIM_HORARI).delete(synchronize_session=False)
+
     db.commit()
 
     return {
         "interval": manifest["interval"],
+        "planificador": {
+            "dates_tretes": planificador["dates_seleccionades"],
+            "ultim_horari_esborrat": planificador["ultim_horari"] is not None,
+        },
         "bd": bd_esborrat,
         "total_bd": sum(bd_esborrat.values()),
         "pdfs_esborrats": pdfs_esborrats,

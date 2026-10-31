@@ -7,7 +7,6 @@ from typing import Dict, Iterable, List, Optional
 
 from scheduler_engine.core.normalitzacio import normalitzar_dia
 
-
 DIES_CAT = ["Dilluns", "Dimarts", "Dimecres", "Dijous", "Divendres", "Dissabte", "Diumenge"]
 _DIES_CAT = DIES_CAT  # àlies privat per compatibilitat interna
 
@@ -73,4 +72,3 @@ def construir_mapa_dia_data_iso(
     for idx, dia_norm in enumerate(dies_norm):
         mapa.setdefault(dia_norm, []).append((base + timedelta(days=idx)).strftime("%Y-%m-%d"))
     return mapa
-

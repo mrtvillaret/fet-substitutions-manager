@@ -66,146 +66,17 @@
     </div>
 
     <div class="content-card">
-      <DataTable
-        :value="substitucionsFiltrades"
-        :loading="loading"
-        stripedRows
-        :paginator="true"
-        :rows="20"
-        :rowsPerPageOptions="[10, 20, 50]"
-        responsiveLayout="scroll"
-        :rowClass="getRowClass"
-        class="substitucions-table"
-      >
-        <template #empty>
-          <div class="empty-state">
-            <i class="pi pi-inbox" style="font-size: 3rem; color: #ccc;"></i>
-            <p>{{ $t('substitutions.empty.title') }}</p>
-            <small>{{ $t('substitutions.empty.hint') }}</small>
-          </div>
-        </template>
-
-        <Column field="hora" :header="$t('common.hour')" style="width: 110px;">
-          <template #body="slotProps">
-            <Tag
-              :value="slotProps.data.hora"
-              :style="{
-                backgroundColor: 'var(--primary-color)',
-                color: 'white',
-                fontSize: '0.95rem',
-                fontWeight: '600',
-                padding: '0.4rem 0.8rem'
-              }"
-            />
-          </template>
-        </Column>
-
-        <Column field="professor_absent" :header="$t('substitutions.columns.absentTeacher')" :sortable="true" style="width: 220px;">
-          <template #body="slotProps">
-            <span style="font-weight: 500; color: #2c3e50;">{{ slotProps.data.professor_absent }}</span>
-          </template>
-        </Column>
-
-        <Column field="assignatura" :header="$t('common.subject')" :sortable="true" style="width: 200px;">
-          <template #body="slotProps">
-            <span style="color: #495057;">{{ slotProps.data.assignatura }}</span>
-          </template>
-        </Column>
-
-        <Column field="grup" :header="$t('common.group')" :sortable="true" style="width: 140px;">
-          <template #body="slotProps">
-            <div class="cell-wrapper-relative">
-              <span style="font-weight: 500; color: #6c757d;">{{ slotProps.data.grup }}</span>
-              <div class="row-hover-actions">
-                <Button
-                  icon="pi pi-pencil"
-                  :label="$t('common.edit')"
-                  class="p-button-secondary p-button-sm action-btn subtle-action"
-                  @click.stop="editarAbsenciesProfessor(slotProps.data)"
-                  v-tooltip.top="$t('substitutions.actions.manageAbsences')"
-                />
-                <Button
-                  icon="pi pi-trash"
-                  :label="$t('common.delete')"
-                  class="p-button-secondary p-button-sm action-btn subtle-action"
-                  @click.stop="confirmarEliminarAbsenciesProf(slotProps.data.professor_absent)"
-                  v-tooltip.top="$t('substitutions.actions.deleteRow')"
-                />
-              </div>
-            </div>
-          </template>
-        </Column>
-
-        <Column field="substitut" :header="$t('substitutions.columns.substitute')" style="min-width: 250px;">
-          <template #body="rowProps">
-            <Dropdown
-              v-model="rowProps.data.substitut"
-              :options="formatDisponibles(rowProps.data.disponibles, rowProps.data.substitut)"
-              optionLabel="label"
-              optionValue="value"
-              :placeholder="$t('substitutions.columns.pickSubstitute')"
-              :filter="true"
-              @change="actualitzarSubstitut(rowProps.data, $event)"
-              class="w-full"
-            >
-              <template #value="slotProps">
-                <span
-                  v-if="slotProps.value"
-                  :style="esSubstitutAbsentAquestHora(rowProps.data.hora, slotProps.value)
-                    ? { backgroundColor: '#fff3cd', padding: '2px 6px', borderRadius: '4px', fontWeight: '600' }
-                    : {}"
-                >{{ slotProps.value }}</span>
-                <span v-else class="p-placeholder">{{ $t('substitutions.columns.pickSubstitute') }}</span>
-              </template>
-              <template #option="slotProps">
-                <div
-                  class="disponible-option"
-                  :style="{ backgroundColor: slotProps.option.color }"
-                >
-                  {{ slotProps.option.label }}
-                </div>
-              </template>
-            </Dropdown>
-          </template>
-        </Column>
-
-        <Column field="comentaris" :header="$t('common.comments')" style="min-width: 200px;">
-          <template #body="slotProps">
-            <InputText
-              :id="'comentaris-' + slotProps.data.id"
-              v-model="slotProps.data.comentaris"
-              @change="actualitzarComentari(slotProps.data)"
-              class="p-inputtext-sm"
-              style="width: 100%;"
-              :placeholder="$t('common.commentsPlaceholder')"
-              autocomplete="new-password"
-              autocapitalize="off"
-              spellcheck="false"
-              data-lpignore="true"
-              data-form-type="other"
-              readonly
-              @focus="$event.target.removeAttribute('readonly')"
-            />
-          </template>
-        </Column>
-
-        <Column field="estat" :header="$t('common.status')" style="width: 180px;">
-          <template #body="slotProps">
-            <Tag
-              :value="slotProps.data.estat === 'assignada' ? $t('substitutions.status.assigned') : $t('substitutions.status.pending')"
-              :style="{
-                backgroundColor: slotProps.data.estat === 'assignada' ? '#d4edda' : '#fff3cd',
-                color: slotProps.data.estat === 'assignada' ? '#155724' : '#856404',
-                border: slotProps.data.estat === 'assignada' ? '1px solid #c3e6cb' : '1px solid #ffeaa7',
-                fontSize: '0.875rem',
-                fontWeight: '500',
-                padding: '0.35rem 0.7rem'
-              }"
-            />
-          </template>
-        </Column>
-
-      </DataTable>
+      <TaulaSubstitucions
+        :files="substitucionsFiltrades"
+        :data="dataISO"
+        :disponibles-de="disponiblesDe"
+        :ordre="ordreFiles"
+        :carregant="loading"
+        @canvi="canviaCamp"
+        @edita="editarAbsenciesProfessor"
+        @esborra="esborraAbsenciesDeFila"
+        @canvia-ordre="canviaOrdre"
+      />
     </div>
 
     <!-- Bottom Sheet per gestionar absències -->
@@ -230,6 +101,7 @@
               v-model="dropdownProfValue"
               :options="professorsAmbInfo"
               optionLabel="nom"
+              optionDisabled="coberta"
               :filter="true"
               :placeholder="$t('substitutions.dialogs.absences.selectTeacher')"
               @change="seleccionarProfessorDropdown"
@@ -239,8 +111,8 @@
                 {{ value ? value.nom : placeholder }}
               </template>
               <template #option="{ option }">
-                <div class="bs-prof-option" :class="{ 'bs-prof-option--absencies': option.teAbsencies }">
-                  <span>{{ option.nom }}</span>
+                <div class="bs-prof-option" :class="{ 'bs-prof-option--absencies': option.teAbsencies, 'bs-prof-option--coberta': option.coberta }">
+                  <span>{{ option.nom }}<span v-if="option.coberta" class="bs-badge-coberta"> {{ option.finsA ? $t('substitutions.dialogs.absences.coveredUntil', { data: option.finsA }) : $t('substitutions.dialogs.absences.covered') }}</span></span>
                   <span v-if="option.teAbsencies" class="bs-badge-hores">{{ option.numHores }}h</span>
                 </div>
               </template>
@@ -268,7 +140,7 @@
                 v-model="dataFinalRang" :min="dataISO" />
             </div>
             <div v-if="modeRang && datesDelRang.length > 1" class="bs-rang-resum">
-              {{ $t('substitutions.range.summary', { count: datesDelRang.length }) }}
+              {{ $t('substitutions.range.summary', { count: datesDelRang.length }, datesDelRang.length) }}
             </div>
           </div>
 
@@ -329,7 +201,7 @@
             >
               <span class="bs-card-prof">{{ grup.professor }}</span>
               <button class="bs-card-del" @click.stop="confirmarEliminarAbsenciesProf(grup.professor)"
-                :disabled="loading" :aria-label="$t('common.delete')">🗑</button>
+                :disabled="loading" :aria-label="$t('common.delete')"><i class="pi pi-trash" aria-hidden="true"></i></button>
             </div>
           </div>
         </div>
@@ -407,7 +279,7 @@
         </div>
 
         <p style="font-weight: 600; margin-top: 1rem;">
-          {{ $t('substitutions.dialogs.pdfValidation.totalIssues', { count: totalIssuesFiltrats }) }}
+          {{ $t('substitutions.dialogs.pdfValidation.totalIssues', { count: totalIssuesFiltrats }, totalIssuesFiltrats) }}
         </p>
 
         <Message severity="warn" style="margin-top: 1rem;">
@@ -447,41 +319,22 @@
       :style="{ width: '500px' }"
     >
       <div class="p-fluid">
-        <div class="field">
-          <label>{{ $t('substitutions.dialogs.pdf.includeContent') }}</label>
-          <div class="flex flex-column gap-3">
-            <div class="flex align-items-center">
-              <Checkbox v-model="pdfConfig.includeSubstitutions" inputId="includeSubstitutions" :binary="true" />
-              <label for="includeSubstitutions" class="ml-2">{{ $t('substitutions.dialogs.pdf.substitutions') }}</label>
-            </div>
-            <div class="flex align-items-center">
-              <Checkbox v-model="pdfConfig.includeVigilancies" inputId="includeVigilancies" :binary="true" />
-              <label for="includeVigilancies" class="ml-2">{{ $t('substitutions.dialogs.pdf.vigilancies') }}</label>
-            </div>
-          </div>
-        </div>
-
-        <div class="field mt-3">
-          <label>{{ $t('substitutions.dialogs.pdf.options') }}</label>
-          <div class="flex flex-column gap-3">
-            <div class="flex align-items-center">
-              <Checkbox v-model="pdfConfig.showComments" inputId="showCommentsSubs" :binary="true" />
-              <label for="showCommentsSubs" class="ml-2">{{ $t('substitutions.dialogs.pdf.showComments') }}</label>
-            </div>
-            <div class="flex align-items-center">
-              <Checkbox v-model="pdfConfig.showHours" inputId="showHoursSubs" :binary="true" />
-              <label for="showHoursSubs" class="ml-2">{{ $t('substitutions.dialogs.pdf.showHours') }}</label>
-            </div>
-            <div class="flex align-items-center">
-              <Checkbox v-model="pdfConfig.showConflicts" inputId="showConflictsSubs" :binary="true" />
-              <label for="showConflictsSubs" class="ml-2">{{ $t('substitutions.dialogs.pdf.showConflicts') }}</label>
-            </div>
-            <div class="flex align-items-center">
-              <Checkbox v-model="pdfConfig.compress" inputId="compressSubs" :binary="true" />
-              <label for="compressSubs" class="ml-2">{{ $t('substitutions.dialogs.pdf.compress') }}</label>
-            </div>
-          </div>
-        </div>
+<PdfOpcionsComunes
+          v-model:config="pdfConfig"
+          prefix="subs"
+          amb-conflictes
+          titol-contingut="substitutions.dialogs.pdf.includeContent"
+          :contingut="[
+            { clau: 'includeSubstitutions', etiqueta: 'substitutions.dialogs.pdf.substitutions' },
+            { clau: 'includeVigilancies', etiqueta: 'substitutions.dialogs.pdf.vigilancies' }
+          ]"
+          :opcions-propies="[{
+            clau: 'blankRows',
+            etiqueta: 'substitutions.dialogs.pdf.blankRows',
+            ajuda: 'substitutions.dialogs.pdf.blankRowsHint',
+            amagada: !pdfConfig.includeSubstitutions
+          }]"
+        />
 
         <Message v-if="!pdfConfig.includeSubstitutions && !pdfConfig.includeVigilancies" severity="warn" class="mt-3">
           {{ $t('substitutions.dialogs.pdf.selectAtLeastOne') }}
@@ -512,37 +365,31 @@
 import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
 import axios from 'axios'
+import { ambDataTreball, dataTreball } from '../dataTreball'
+import { dataIso } from '../dates'
+import { jaAvisat } from '../errorsApi'
 
 // Components PrimeVue
-import DataTable from 'primevue/datatable'
-import Column from 'primevue/column'
+import PdfOpcionsComunes from '../components/PdfOpcionsComunes.vue'
+import { aplicaPreferencies, midaPerDefecte, parametresComuns } from '../pdfOpcions'
 import Button from 'primevue/button'
-import Calendar from 'primevue/calendar'
 import Dropdown from 'primevue/dropdown'
-import MultiSelect from 'primevue/multiselect'
-import InputText from 'primevue/inputtext'
-import Checkbox from 'primevue/checkbox'
-import Tag from 'primevue/tag'
 import Badge from 'primevue/badge'
 import Dialog from 'primevue/dialog'
 import ConfirmDialog from 'primevue/confirmdialog'
 import Message from 'primevue/message'
 import { useToast } from 'primevue/usetoast'
+import { avisaSubstitutsTrets } from '../substitutsTrets'
 import { useConfirm } from 'primevue/useconfirm'
+import { useConfirmaEsborrar } from '../composables/useConfirmaEsborrar'
 import ConflicteDialog from '../components/ConflicteDialog.vue'
+import TaulaSubstitucions from '../components/substitucions/TaulaSubstitucions.vue'
 
 const toast = useToast()
 const confirm = useConfirm()
+const confirmaEsborrar = useConfirmaEsborrar()
 const { t, locale } = useI18n()
 const emit = defineEmits(['anar-vigilancies'])
-
-// Props
-const props = defineProps({
-  dataGlobal: {
-    type: Date,
-    required: true
-  }
-})
 
 // State
 const substitucions = ref([])
@@ -550,8 +397,11 @@ const substitucionsFiltrades = ref([])
 const totesAbsencies = ref([]) // TOTES les absències (amb i sense grup) per detectar professors absents
 const vigilanciesCount = ref(0)
 const professors = ref([])
+// Professors amb una absència coberta el dia que es mira: no són a la llista de
+// l'horari d'aquell dia (no se'ls poden posar absències), però es mostren al final
+// del desplegable, sense que es puguin triar, perquè qui els busqui els trobi
+const absenciesCobertes = ref([])  // [{ professor, data_final }]
 const horesDisponibles = ref([])
-const noSubstituir = ref([])
 const xmlMissingNotified = ref(false)
 const loading = ref(false)
 const mostrarDialogGestio = ref(false)
@@ -600,25 +450,24 @@ const totalIssuesFiltrats = computed(() => {
   const conflicts = validacions.value.conflicts || []
   return conflicts.length + warningsFiltrats.value.length
 })
+// Mida de la lletra de la taula del dia (routes/pdf.py, MIDES_LLETRA)
 const pdfConfig = ref({
   includeSubstitutions: true,
   includeVigilancies: true,
   showComments: true,
   showHours: false,
   showConflicts: true,
-  compress: false
+  compress: false,
+  blankRows: false,
+  format: 'hores',
+  midaLletra: midaPerDefecte('hores')
 })
 
 // Computed
-const dataISO = computed(() => {
-  const year = props.dataGlobal.getFullYear()
-  const month = String(props.dataGlobal.getMonth() + 1).padStart(2, '0')
-  const day = String(props.dataGlobal.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
-})
+const dataISO = computed(() => dataIso(dataTreball.value))
 
 const dataFormatada = computed(() => {
-  return props.dataGlobal.toLocaleDateString(locale.value || 'ca-ES', {
+  return dataTreball.value.toLocaleDateString(locale.value || 'ca-ES', {
     weekday: 'long',
     year: 'numeric',
     month: 'long',
@@ -627,7 +476,7 @@ const dataFormatada = computed(() => {
 })
 
 const dataISOCurta = computed(() =>
-  props.dataGlobal.toLocaleDateString(locale.value || 'ca-ES', {
+  dataTreball.value.toLocaleDateString(locale.value || 'ca-ES', {
     day: '2-digit', month: '2-digit', year: 'numeric'
   })
 )
@@ -653,21 +502,23 @@ const professorsAmbInfo = computed(() => {
     absenciesReals.map(sub => sub.professor_absent)
   );
 
-  return professors.value.map(prof => ({
-    nom: prof,
-    teAbsencies: professorsAmbAbsencies.has(prof),
-    numHores: absenciesReals.filter(sub => sub.professor_absent === prof).length
-  }))
+  const finsA = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}` : null)  // dd/mm
+  return [
+    ...professors.value.map(prof => ({
+      nom: prof,
+      teAbsencies: professorsAmbAbsencies.has(prof),
+      numHores: absenciesReals.filter(sub => sub.professor_absent === prof).length,
+      coberta: false
+    })),
+    ...absenciesCobertes.value.map(a => ({
+      nom: a.professor,
+      teAbsencies: false,
+      numHores: 0,
+      coberta: true,
+      finsA: finsA(a.data_final)
+    }))
+  ]
 })
-
-const professorsAbsentsAvui = computed(() =>
-  new Set(totesAbsencies.value.map(s => s.professor_absent).filter(Boolean))
-)
-
-const esSubstitutAbsentAquestHora = (hora, nomSubstitut) => {
-  if (!nomSubstitut) return false
-  return totesAbsencies.value.some(a => a.hora === hora && a.professor_absent === nomSubstitut)
-}
 
 // Detecta si una sub és Tipus A VIGILANCIA_ABSENT (vigilant absent → slot descobert)
 const esVigilanciaAbsent = (sub) => (sub.tipus_absencia || '').toUpperCase() === 'VIGILANCIA_ABSENT'
@@ -708,12 +559,7 @@ const seleccionarProfessorDropdown = (event) => {
 
 const datesDelRang = computed(() => {
   if (!modeRang.value || !dataFinalRang.value) return [dataISO.value]
-  const isoLocal = (d) => {
-    const y = d.getFullYear()
-    const m = String(d.getMonth() + 1).padStart(2, '0')
-    const day = String(d.getDate()).padStart(2, '0')
-    return `${y}-${m}-${day}`
-  }
+    const isoLocal = dataIso
   const dates = []
   const fi = new Date(dataFinalRang.value + 'T00:00:00')
   let actual = new Date(dataISO.value + 'T00:00:00')
@@ -726,12 +572,33 @@ const datesDelRang = computed(() => {
 })
 
 // Mètodes
+// L'ordre dins de cada hora ('curs' o 'professor'): el mateix a la pantalla i
+// al PDF (l'ordena el backend). Es recorda al navegador de cada usuari.
+const CLAU_ORDRE = 'substitucions_ordre'
+const llegeixOrdre = () => {
+  try {
+    return localStorage.getItem(CLAU_ORDRE) === 'professor' ? 'professor' : 'curs'
+  } catch {
+    return 'curs'
+  }
+}
+const ordreFiles = ref(llegeixOrdre())
+const canviaOrdre = (ordre) => {
+  ordreFiles.value = ordre
+  try {
+    localStorage.setItem(CLAU_ORDRE, ordre)
+  } catch {
+    // Sense el navegador per recordar-ho: només per a aquesta visita
+  }
+  carregarSubstitucions()
+}
+
 const carregarSubstitucions = async () => {
   loading.value = true
   try {
     // Carregar en paral·lel: substitucions (filtrades) i totes les absències
     const [responseFiltrades, responseTotes] = await Promise.all([
-      axios.get(`/api/substitucions/${dataISO.value}`),
+      axios.get(`/api/substitucions/${dataISO.value}`, { params: { ordre: ordreFiles.value } }),
       axios.get(`/api/substitucions/${dataISO.value}?include_all=true`)
     ])
 
@@ -739,12 +606,9 @@ const carregarSubstitucions = async () => {
     totesAbsencies.value = responseTotes.data
     await carregarVigilanciesCount()
 
-    // Filtrar activitats que no necessiten substitució
-    substitucionsFiltrades.value = substitucions.value.filter(sub => {
-      // Si assignatura és buida o és al llistat de no_substituir, no mostrar
-      const assignatura = sub.assignatura || ''
-      return !noSubstituir.value.includes(assignatura)
-    })
+    // Quines files es veuen ho decideix el backend, amb la mateixa regla que
+    // les absències d'Estadístiques (substitucions/visibilitat.py)
+    substitucionsFiltrades.value = substitucions.value
 
     // Carregar disponibles per cada hora
     await carregarDisponiblesPerHores()
@@ -827,7 +691,7 @@ const anarAVigilancies = () => {
 
 const carregarProfessors = async () => {
   try {
-    const response = await axios.get('/api/professors')
+    const response = await axios.get('/api/horari/professors', ambDataTreball())
     if (response.data?.xml_missing && !xmlMissingNotified.value) {
       toast.add({
         severity: 'warn',
@@ -839,18 +703,9 @@ const carregarProfessors = async () => {
     }
     const llista = response.data.professors || []
     professors.value = [...llista].sort((a, b) => collator.value.compare(a, b))
+    absenciesCobertes.value = response.data.absencies_cobertes || []
   } catch (error) {
     console.error('Error carregant professors:', error)
-  }
-}
-
-const carregarNoSubstituir = async () => {
-  try {
-    const response = await axios.get('/api/config/no-substituir')
-    noSubstituir.value = response.data.no_substituir
-    console.log('📋 Activitats que no necessiten substitució:', noSubstituir.value)
-  } catch (error) {
-    console.error('Error carregant no_substituir:', error)
   }
 }
 
@@ -871,7 +726,7 @@ const executarOverwrite = async () => {
 
 const carregarHores = async () => {
   try {
-    const response = await axios.get('/api/hores')
+    const response = await axios.get('/api/hores', ambDataTreball())
     if (response.data?.xml_missing && !xmlMissingNotified.value) {
       toast.add({
         severity: 'warn',
@@ -885,6 +740,15 @@ const carregarHores = async () => {
   } catch (error) {
     console.error('Error carregant hores:', error)
   }
+}
+
+const mostrarAvisos = (avisos) => {
+  if (!Array.isArray(avisos) || avisos.length === 0) return
+  toast.add({
+    severity: 'warn',
+    summary: t('substitutions.messages.operationWarnings'),
+    detail: avisos.join('\n')
+  })
 }
 
 const mostrarResultatGeneracio = (data, summary = null) => {
@@ -905,6 +769,7 @@ const mostrarResultatGeneracio = (data, summary = null) => {
       life: 12000
     })
   }
+  mostrarAvisos(data.avisos)
 }
 
 const generarPendents = async () => {
@@ -958,24 +823,69 @@ const regenerarTot = async () => {
   })
 }
 
-const actualitzarSubstitut = async (substitucio, event) => {
+// Si el professor triat ja substitueix algú altre a la mateixa hora (en vermell),
+// es pot moure aquí: l'altra substitució queda pendent.
+const actualitzarSubstitut = (substitucio) => {
+  const opcio = (substitucio.disponibles || []).find(d => d.professor === substitucio.substitut)
+  const nomesJaAssignat = opcio?.ja_assignat && !opcio.absent && !opcio.de_baixa && !opcio.ocupat_vigilancia
+  if (!nomesJaAssignat) return desarSubstitut(substitucio)
+
+  const altra = totesAbsencies.value.find(s => s.hora === substitucio.hora && s.substitut === substitucio.substitut &&
+    s.professor_absent !== substitucio.professor_absent)
+  confirm.require({
+    header: t('substitutions.confirm.moveTitle'),
+    message: t('substitutions.confirm.moveMessage', {
+      name: substitucio.substitut, absent: altra?.professor_absent || '—', hora: substitucio.hora
+    }),
+    icon: 'pi pi-arrow-right-arrow-left',
+    acceptLabel: t('substitutions.confirm.moveAccept'),
+    rejectLabel: t('common.cancel'),
+    accept: () => desarSubstitut(substitucio, true),
+    reject: () => carregarSubstitucions()   // torna el desplegable com era
+  })
+}
+
+const desarSubstitut = async (substitucio, moure = false) => {
   try {
     const data = dataISO.value
     const response = await axios.put(
       `/api/substitucions/${data}/${substitucio.hora}/${substitucio.professor_absent}`,
-      { substitut: substitucio.substitut, updated_at: substitucio.updated_at },
+      { id: substitucio.id, substitut: substitucio.substitut, updated_at: substitucio.updated_at, moure },
       { _silent: true }
     )
 
     if (response.data?.updated_at) {
       substitucio.updated_at = response.data.updated_at
     }
+    mostrarAvisos(response.data?.avisos)
 
     // Actualitzar estat
     substitucio.estat = substitucio.substitut ? 'assignada' : 'pendent'
 
-    // Recarregar disponibles per actualitzar colors (alguns professors poden passar de disponible a "JA ASSIGNAT")
-    await carregarDisponiblesPerHores()
+    const alliberades = response.data?.alliberades || []
+    if (alliberades.length) {
+      // L'altra fila ha canviat: es torna a carregar tot
+      await carregarSubstitucions()
+      toast.add({
+        severity: 'info',
+        summary: t('common.updated'),
+        detail: t('substitutions.messages.substituteMoved', {
+          name: substitucio.substitut, absent: alliberades.map(a => a.professor_absent).join(', ')
+        }),
+        life: 5000
+      })
+      return
+    }
+
+    // S'ha creat o esborrat l'encadenada del substitut: la llista ha canviat (es
+    // torna a carregar, amb els disponibles). Si no, només els disponibles, per
+    // actualitzar els colors (algun pot passar a «JA ASSIGNAT»)
+    const encadenades = response.data?.encadenades
+    if (encadenades?.creades || encadenades?.esborrades) {
+      await carregarSubstitucions()
+    } else {
+      await carregarDisponiblesPerHores()
+    }
 
     toast.add({
       severity: 'success',
@@ -989,14 +899,17 @@ const actualitzarSubstitut = async (substitucio, event) => {
       const currentData = error.response.data.detail.current_data
       obrirDialogConflicte(async () => {
         const data = dataISO.value
-        await axios.put(
+        const response = await axios.put(
           `/api/substitucions/${data}/${substitucio.hora}/${substitucio.professor_absent}`,
           {
+            id: substitucio.id,
             substitut: substitucio.substitut,
             updated_at: currentData.updated_at,
-            force: true
+            force: true,
+            moure
           }
         )
+        mostrarAvisos(response.data?.avisos)
         await carregarSubstitucions()
       })
       return
@@ -1023,6 +936,7 @@ const actualitzarComentari = async (substitucio) => {
     const response = await axios.put(
       `/api/substitucions/${data}/${substitucio.hora}/${substitucio.professor_absent}`,
       {
+        id: substitucio.id,
         substitut: substitucio.substitut,
         comentaris: substitucio.comentaris,
         updated_at: substitucio.updated_at
@@ -1033,6 +947,7 @@ const actualitzarComentari = async (substitucio) => {
     if (response.data?.updated_at) {
       substitucio.updated_at = response.data.updated_at
     }
+    mostrarAvisos(response.data?.avisos)
 
     toast.add({
       severity: 'success',
@@ -1046,15 +961,17 @@ const actualitzarComentari = async (substitucio) => {
       const currentData = error.response.data.detail.current_data
       obrirDialogConflicte(async () => {
         const data = dataISO.value
-        await axios.put(
+        const response = await axios.put(
           `/api/substitucions/${data}/${substitucio.hora}/${substitucio.professor_absent}`,
           {
+            id: substitucio.id,
             substitut: substitucio.substitut,
             comentaris: substitucio.comentaris,
             updated_at: currentData.updated_at,
             force: true
           }
         )
+        mostrarAvisos(response.data?.avisos)
         await carregarSubstitucions()
       })
       return
@@ -1137,13 +1054,12 @@ const obrirDialogNou = () => {
 }
 
 const confirmarEliminarAbsenciesProf = (professorNom) => {
-  confirm.require({
+  confirmaEsborrar({
     message: t('substitutions.confirm.deleteAllAbsencesMessage', { teacher: professorNom }),
     header: t('substitutions.confirm.deleteAbsenceTitle'),
     icon: 'pi pi-exclamation-triangle',
     acceptLabel: t('common.delete'),
     rejectLabel: t('common.cancel'),
-    acceptClass: 'p-button-danger',
     accept: () => eliminarTotesAbsenciesProf(professorNom)
   })
 }
@@ -1207,8 +1123,6 @@ const editarAbsenciesProfessor = async (substitucio) => {
     if (tipus === 'VIGILANCIA') return esVigilanciaAbsent(a) // Inclou Tipus A, exclou Tipus B
     return true
   })
-  const tipusAbsencia = absProf[0]?.tipus_absencia || 'ABSENCIA'
-
   // Hores ABSENCIA + hores on el vigilant és absent (Tipus A VIGILANCIA)
   const horesAbsencia = absProf
     .filter(a => a.tipus_absencia === 'ABSENCIA' || esVigilanciaAbsent(a))
@@ -1349,17 +1263,18 @@ const afegirAbsenciaImmediata = async () => {
         detail: t('substitutions.messages.absencesSaved', { teacher: profNom }),
         life: 2500
       })
+      avisaSubstitutsTrets(toast, t, resposta.data?.substituts_trets)
       if (resposta.data?.vigilancies_desassignades > 0) {
         toast.add({
           severity: 'info',
           summary: t('substitutions.messages.vigilanciesUnassignedTitle'),
-          detail: t('substitutions.messages.vigilanciesUnassignedDetail', { count: resposta.data.vigilancies_desassignades }),
+          detail: t('substitutions.messages.vigilanciesUnassignedDetail', { count: resposta.data.vigilancies_desassignades }, resposta.data.vigilancies_desassignades),
           life: 6000
         })
       }
       await carregarSubstitucions()
     } else {
-      await Promise.all(dates.map(d =>
+      const respostes = await Promise.all(dates.map(d =>
         axios.put(`/api/substitucions/${d}/absencies/${professorEncoded}`, {
           hores_absencia: horesAbsencia,
           hores_servei: horesServei,
@@ -1372,6 +1287,7 @@ const afegirAbsenciaImmediata = async () => {
         detail: `${dates.length} ${t('substitutions.range.daysRegistered', { teacher: profNom })}`,
         life: 4000
       })
+      avisaSubstitutsTrets(toast, t, respostes.flatMap(r => r.data?.substituts_trets || []))
       modeRang.value = false
       dataFinalRang.value = ''
       await carregarSubstitucions()
@@ -1391,37 +1307,42 @@ const afegirAbsenciaImmediata = async () => {
       })
       return
     }
-    toast.add({ severity: 'error', summary: t('common.error'), detail: t('substitutions.errors.saveAbsences'), life: 3000 })
+    toast.add({ severity: 'error', summary: t('common.error'), detail: (typeof error.response?.data?.detail === 'string' && error.response.data.detail) || t('substitutions.errors.saveAbsences'), life: 8000 })
   } finally {
     loading.value = false
   }
 }
 
-const getRowClass = (data) => {
-  // Afegir classe 'hora-separador' a la primera fila de cada hora
-  const index = substitucionsFiltrades.value.indexOf(data)
-  if (index === 0) return 'primera-hora'
+// Les opcions del substitut de cada fila (una sola vegada per fila: la taula
+// no les ha de tornar a calcular a cada repintat)
+const opcionsPerFila = computed(() =>
+  new Map(substitucionsFiltrades.value.map(fila => [fila, formatDisponibles(fila.disponibles, fila.substitut)]))
+)
+const disponiblesDe = (fila) => opcionsPerFila.value.get(fila) || []
 
-  const horaAnterior = substitucionsFiltrades.value[index - 1]?.hora
-  const horaActual = data.hora
-
-  return horaAnterior !== horaActual ? 'hora-separador' : ''
+// Un canvi a la taula (el substitut o les observacions)
+const canviaCamp = (fila, camp, valor) => {
+  if (camp === 'substitut') {
+    fila.substitut = valor
+    actualitzarSubstitut(fila)
+  } else if (camp === 'comentaris') {
+    fila.comentaris = valor
+    actualitzarComentari(fila)
+  }
 }
+
+// Esborrar des de la fila: totes les absències d'aquell professor aquell dia
+// (una sola hora es treu a «Gestionar absències»)
+const esborraAbsenciesDeFila = (fila) => confirmarEliminarAbsenciesProf(fila.professor_absent)
 
 // PDF Functions
 const aplicarPreferenciesPdf = (prefs) => {
-  if (!prefs) return
-  const keys = ['includeSubstitutions', 'includeVigilancies', 'showComments', 'showHours', 'showConflicts', 'compress']
-  keys.forEach((key) => {
-    if (prefs[key] !== undefined) {
-      pdfConfig.value[key] = prefs[key]
-    }
-  })
+  aplicaPreferencies(pdfConfig, prefs, ['includeSubstitutions', 'includeVigilancies', 'showComments', 'showHours', 'showConflicts', 'compress', 'blankRows', 'format', 'midaLletra'])
 }
 
 const carregarPreferenciesPdf = async () => {
   try {
-    const response = await axios.get('/api/settings/pdf-preferences')
+    const response = await axios.get('/api/pdf/preferences', { _silent: true })
     aplicarPreferenciesPdf(response.data?.substitucions)
   } catch (error) {
     console.error('Error carregant preferències PDF:', error)
@@ -1430,16 +1351,19 @@ const carregarPreferenciesPdf = async () => {
 
 const desarPreferenciesPdf = async () => {
   try {
-    await axios.put('/api/settings/pdf-preferences', {
+    await axios.put('/api/pdf/preferences', {
       substitucions: {
         includeSubstitutions: pdfConfig.value.includeSubstitutions,
         includeVigilancies: pdfConfig.value.includeVigilancies,
         showComments: pdfConfig.value.showComments,
         showHours: pdfConfig.value.showHours,
         showConflicts: pdfConfig.value.showConflicts,
-        compress: pdfConfig.value.compress
+        compress: pdfConfig.value.compress,
+        blankRows: pdfConfig.value.blankRows,
+        format: pdfConfig.value.format,
+        midaLletra: pdfConfig.value.midaLletra
       }
-    })
+    }, { _silent: true })
   } catch (error) {
     console.error('Error desant preferències PDF:', error)
   }
@@ -1487,12 +1411,15 @@ const generarPDFComplet = async () => {
 
   } catch (error) {
     console.error('Error validant PDF:', error)
-    toast.add({
-      severity: 'error',
-      summary: t('common.error'),
-      detail: error.response?.data?.detail || t('substitutions.errors.validatePdf'),
-      life: 3000
-    })
+    // Els errors de l'API ja els avisa l'interceptor, amb el missatge del backend
+    if (!jaAvisat(error)) {
+      toast.add({
+        severity: 'error',
+        summary: t('common.error'),
+        detail: error.response?.data?.detail || t('substitutions.errors.validatePdf'),
+        life: 3000
+      })
+    }
     generantPDF.value = false
   }
 }
@@ -1502,12 +1429,12 @@ const generarPDFAmbOpcions = async () => {
   try {
     // Generar PDF
     const params = new URLSearchParams({
+      ...parametresComuns(pdfConfig.value),
       include_substitutions: pdfConfig.value.includeSubstitutions,
       include_vigilancies: pdfConfig.value.includeVigilancies,
-      show_comments: pdfConfig.value.showComments,
-      show_hours: pdfConfig.value.showHours,
       show_conflicts: pdfConfig.value.showConflicts,
-      compress: pdfConfig.value.compress
+      blank_rows: pdfConfig.value.blankRows,
+      ordre: ordreFiles.value // el mateix ordre que la pantalla
     })
 
     const url = `/api/pdf/complete/${dataISO.value}?${params.toString()}`
@@ -1542,12 +1469,15 @@ const generarPDFAmbOpcions = async () => {
     mostrarDialogValidacions.value = false
   } catch (error) {
     console.error('Error generant PDF:', error)
-    toast.add({
-      severity: 'error',
-      summary: t('common.error'),
-      detail: error.response?.data?.detail || t('substitutions.errors.generatePdf'),
-      life: 3000
-    })
+    // Els errors de l'API ja els avisa l'interceptor, amb el missatge del backend
+    if (!jaAvisat(error)) {
+      toast.add({
+        severity: 'error',
+        summary: t('common.error'),
+        detail: error.response?.data?.detail || t('substitutions.errors.generatePdf'),
+        life: 3000
+      })
+    }
   } finally {
     generantPDF.value = false
   }
@@ -1569,6 +1499,7 @@ const reassignarProblematics = async () => {
     const canvis = []
     if (pdfConfig.value.includeSubstitutions) {
       const respSubs = await axios.post(`/api/substitucions/${dataISO.value}/reassign-problematics`)
+      mostrarAvisos(respSubs.data?.avisos)
       if (Array.isArray(respSubs?.data?.changes)) {
         respSubs.data.changes.forEach(change => {
           const meta = [change.professor_absent, change.assignatura, change.grup]
@@ -1584,7 +1515,7 @@ const reassignarProblematics = async () => {
         toast.add({
           severity: 'success',
           summary: t('substitutions.messages.reassignSubstitutionsTitle'),
-          detail: t('substitutions.messages.reassignSubstitutionsDetail', { count: respSubs.data.cleared }),
+          detail: t('substitutions.messages.reassignSubstitutionsDetail', { count: respSubs.data.cleared }, respSubs.data.cleared),
           life: 6000
         })
       }
@@ -1642,8 +1573,11 @@ const ordenarCanvisPerHora = (canvis) => {
 }
 
 // Watch per canvis de data
-watch(() => props.dataGlobal, async () => {
+watch(dataTreball, async () => {
   await carregarSubstitucions()
+  // L'horari (professors i hores) i qui està de baixa depenen del dia
+  await carregarHores()
+  await carregarProfessors()
 })
 
 // Quan les dades canvien (desa/elimina), sincronitzar els dos grids si hi ha professor seleccionat
@@ -1661,7 +1595,6 @@ onBeforeUnmount(() => {
 })
 
 onMounted(async () => {
-  await carregarNoSubstituir()
   await carregarHores()
   await carregarProfessors()
   await carregarSubstitucions()
@@ -1745,11 +1678,9 @@ onMounted(async () => {
   gap: 1rem;
 }
 
+/* La taula fa de targeta ella mateixa (taules.css, .taula-dades), com a Vigilàncies */
 .content-card {
-  background: white;
-  border-radius: 12px;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-  padding: 1.5rem;
+  margin-top: 0.5rem;
 }
 
 .date-selector {
@@ -1808,40 +1739,7 @@ onMounted(async () => {
   font-weight: 700;
 }
 
-.empty-state {
-  text-align: center;
-  padding: 3rem 1rem;
-  color: #666;
-}
-
-.empty-state p {
-  margin: 1rem 0 0.5rem;
-  font-size: 1.1rem;
-}
-
-.empty-state small {
-  color: #999;
-}
-
-/* Millores generals de la taula */
-:deep(.p-datatable) {
-  font-size: 0.95rem;
-}
-
-:deep(.p-datatable .p-datatable-thead > tr > th) {
-  background: #f8f9fa;
-  color: #2c3e50;
-  font-weight: 600;
-  font-size: 0.9rem;
-  padding: 1rem 0.75rem;
-  border-bottom: 2px solid #dee2e6;
-}
-
-:deep(.p-datatable .p-datatable-tbody > tr > td) {
-  padding: 1rem 0.75rem;
-  vertical-align: middle;
-}
-
+/* Els desplegables de la vista (la taula, a TaulaSubstitucions i taules.css) */
 :deep(.p-dropdown) {
   width: 100%;
   font-size: 0.925rem;
@@ -1857,98 +1755,6 @@ onMounted(async () => {
   font-size: 0.925rem;
 }
 
-
-/* Accions flotants a la fila (estil vigilàncies) */
-.cell-wrapper-relative {
-  position: static;
-  width: 100%;
-}
-
-.row-hover-actions {
-  position: absolute !important;
-  bottom: -1.1rem !important;
-  left: 50% !important;
-  transform: translateX(-50%) !important;
-  display: flex !important;
-  gap: 0.4rem !important;
-  opacity: 0 !important;
-  pointer-events: none !important;
-  transition: opacity 0.2s ease !important;
-  z-index: 100 !important;
-  background: white !important;
-  box-shadow: 0 2px 4px rgba(0,0,0,0.1) !important;
-  padding: 0.2rem !important;
-  border-radius: 20px !important;
-  border: 1px solid #e5e7eb !important;
-}
-
-.row-hover-actions .action-btn {
-  width: auto !important;
-  height: 1.25rem !important;
-  padding: 0 0.5rem !important;
-  min-width: 0 !important;
-  border-radius: 6px !important;
-  font-size: 0.7rem !important;
-}
-
-.row-hover-actions .action-btn .p-button-icon {
-  font-size: 0.5rem !important;
-  opacity: 0.55;
-  margin-right: 0.25rem;
-}
-
-.row-hover-actions .subtle-action {
-  background: #f8fafc !important;
-  border: 1px solid #e5e7eb !important;
-  color: #6b7280 !important;
-  box-shadow: none !important;
-}
-
-.row-hover-actions .subtle-action:hover {
-  background: #eef2f7 !important;
-  border-color: #d1d5db !important;
-}
-
-:deep(tr:hover .row-hover-actions) {
-  opacity: 0.6 !important;
-  pointer-events: auto !important;
-}
-
-
-
-
-/* Separadors entre hores */
-:deep(.hora-separador td) {
-  border-top: 3px solid #667eea !important;
-  padding-top: 1rem !important;
-}
-
-:deep(.primera-hora td) {
-  border-top: none !important;
-}
-
-/* Millora visual de files */
-:deep(.p-datatable .p-datatable-tbody > tr) {
-  transition: all 0.2s;
-}
-
-:deep(.p-datatable .p-datatable-tbody > tr:hover) {
-  background: #f0f4ff !important;
-  transform: scale(1.01);
-  box-shadow: 0 2px 8px rgba(102, 126, 234, 0.15);
-}
-
-:deep(.substitucions-table .p-inputtext) {
-  height: 2.2rem !important;
-  min-height: 2.2rem !important;
-  max-height: 2.2rem !important;
-  padding: 0.4rem 0.6rem !important;
-  font-size: 0.9rem !important;
-}
-
-:deep(.substitucions-table .p-datatable-wrapper) {
-  padding-bottom: 2.2rem;
-}
 
 /* Formulari Nova Substitució */
 .nova-substitucio-form {
@@ -2034,17 +1840,6 @@ onMounted(async () => {
   margin-left: 0.5rem;
 }
 
-/* Estils per disponibles amb colors */
-.disponible-option {
-  padding: 0.5rem 0.75rem;
-  border-radius: 4px;
-  transition: background-color 0.2s;
-}
-
-.disponible-option:hover {
-  filter: brightness(0.95);
-}
-
 @media (max-width: 768px) {
   .view-header h2 {
     font-size: 1.6rem;
@@ -2074,17 +1869,6 @@ onMounted(async () => {
     flex: 1 1 140px;
   }
 
-  .content-card {
-    padding: 0.9rem;
-  }
-
-  :deep(.p-datatable .p-datatable-thead > tr > th) {
-    padding: 0.65rem 0.5rem;
-  }
-
-  :deep(.p-datatable .p-datatable-tbody > tr > td) {
-    padding: 0.65rem 0.5rem;
-  }
 }
 
 @media (max-width: 520px) {
@@ -2289,6 +2073,16 @@ onMounted(async () => {
   padding-left: calc(0.75rem - 3px);
   margin-right: -0.75rem;
   padding-right: 0.75rem;
+}
+
+.bs-prof-option--coberta {
+  opacity: 0.6;
+}
+
+.bs-badge-coberta {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #6b7280;
 }
 
 .bs-badge-hores {
@@ -2506,6 +2300,7 @@ onMounted(async () => {
   align-items: center;
   justify-content: center;
   font-size: 0.85rem;
+  color: var(--color-perill);
   transition: all 0.12s;
   flex-shrink: 0;
 }

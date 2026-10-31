@@ -3,6 +3,8 @@
 <script setup>
 import { ref, onMounted, onBeforeUnmount, computed, watch, nextTick } from 'vue'
 import axios from 'axios'
+import { ruta } from '../basePath'
+import { dataAmbAny, dataIso } from '../dates'
 import { useToast } from 'primevue/usetoast'
 import { useI18n } from 'vue-i18n'
 
@@ -10,6 +12,7 @@ import Steps from 'primevue/steps'
 import Button from 'primevue/button'
 import Toast from 'primevue/toast'
 import Menu from 'primevue/menu'
+import Message from 'primevue/message'
 import ConfirmDialog from 'primevue/confirmdialog'
 import PublicarVigilanciesDialog from '../components/PublicarVigilanciesDialog.vue'
 import SchedulerDialogs from './scheduler/steps/SchedulerDialogs.vue'
@@ -126,11 +129,8 @@ const passos = computed(() => ([
 ]))
 // Motors i paràmetres carregats des de l'API (GET /api/scheduler/motors)
 const motorsMetadata = ref([])
-const i18nWithFallback = (key, fallback, params = undefined) => {
-  if (typeof te === 'function' && te(key)) return t(key, params)
-  const value = t(key, params)
-  return value && value !== key ? value : fallback
-}
+// Si la clau no existeix, el text que ve del backend (t() avisaria a la consola)
+const i18nWithFallback = (key, fallback, params = undefined) => (te(key) ? t(key, params) : fallback)
 
 const localizeMotorLabel = (motorId, fallback) => i18nWithFallback(`scheduler.motors.${motorId}`, fallback || motorId)
 
@@ -279,6 +279,78 @@ const pinnedNoms = computed(() => {
   }
   return noms
 })
+
+// Assignatures de les restriccions que ja no són a la configuració d'exàmens
+// (p.ex. d'un curs anterior): no s'apliquen a cap examen
+const assignaturesInexistents = ref([])
+const carregarAssignaturesInexistents = async () => {
+  try {
+    const { data } = await axios.get('/api/scheduler/restriccions')
+    assignaturesInexistents.value = data.assignatures_inexistents || []
+  } catch (err) {
+    assignaturesInexistents.value = []
+  }
+}
+const treureAssignaturesInexistents = async () => {
+  try {
+    const { data } = await axios.post('/api/scheduler/restriccions/treure-inexistents')
+    aplicarRestriccions(data.restriccions)
+    assignaturesInexistents.value = []
+    toast.add({ severity: 'success', summary: t('scheduler.view.staleSubjects.removed', { count: data.trets.length }, data.trets.length), life: 4000 })
+  } catch (err) {
+    toast.add({ severity: 'error', summary: t('common.error') })
+  }
+}
+
+// L'últim horari generat o editat: el backend el recorda, i en tornar a la
+// pantalla (o des d'un altre ordinador) es recupera si no n'hi ha cap a la vista
+const resultatRecuperat = ref(null)
+const ultimResultatDesat = ref(null)
+const recuperarUltimResultat = async () => {
+  if (result.value) return
+  try {
+    const { data } = await axios.get('/api/scheduler/ultim-resultat')
+    if (data?.resultat?.horari?.dies?.length && !result.value) {
+      result.value = data.resultat
+      resultatRecuperat.value = data.resultat
+      ultimResultatDesat.value = new Date(data.desat).toLocaleString(locale.value)
+    }
+  } catch (err) {
+    // Sense horari recuperat, la pantalla funciona igual
+  }
+}
+
+// Dates d'un curs anterior: la configuració d'exàmens és la del curs actual
+// (el backend tampoc deixa publicar-hi)
+const cursAnterior = ref(null)
+// Quin horari (XML) fa servir el planificador: el de la primera data planificada
+const horariPlanificacio = ref(null)
+let temporitzadorCurs = null
+watch(selectedDates, (dates) => {
+  clearTimeout(temporitzadorCurs)
+  temporitzadorCurs = setTimeout(async () => {
+    const llista = (dates || []).map(formatLocalDate)
+    try {
+      const anterior = horariPlanificacio.value?.data_referencia
+      const { data: horari } = await axios.get('/api/scheduler/horari', { params: { dates: llista.join(',') || undefined } })
+      horariPlanificacio.value = horari
+      // Amb un altre horari, els professors, grups i hores són uns altres
+      if (anterior && horari.data_referencia !== anterior) await carregarDadesHorari(horari.data_referencia)
+    } catch (err) {
+      // Sense aquesta informació no es mostra l'avís; la resta funciona igual
+    }
+    if (!llista.length) {
+      cursAnterior.value = null
+      return
+    }
+    try {
+      const { data } = await axios.get('/api/scheduler/curs-dates', { params: { dates: llista.join(',') } })
+      cursAnterior.value = data.curs_anterior
+    } catch (err) {
+      cursAnterior.value = null
+    }
+  }, 300)
+}, { deep: true })
 
 const onPinChanged = async () => {
   try {
@@ -611,6 +683,7 @@ const _desarTotAlBackendRef = ref(null)
 
 const {
   carregarDades,
+  carregarDadesHorari,
   carregarSessions,
   onNivellsChange,
   generarHorari,
@@ -657,6 +730,7 @@ const {
   flushPendingConfigSave,
   desarTotAlBackend: (...args) => _desarTotAlBackendRef.value?.(...args),
   formatLocalDate,
+  horariPlanificacio,
 })
 
 const {
@@ -734,7 +808,7 @@ const showSessioTitle = (sessio) => {
 const formatIncidentFull = (group, incident) => formatIncidentFullRaw(group, incident, t)
 const formatIncidentShort = (group, incident) => formatIncidentShortRaw(group, incident, t)
 
-const tornarGestor = () => { window.history.pushState({}, '', '/'); window.dispatchEvent(new PopStateEvent('popstate')) }
+const tornarGestor = () => { window.history.pushState({}, '', ruta()); window.dispatchEvent(new PopStateEvent('popstate')) }
 const mostrarPublicarDialog = ref(false)
 const publicarSetmanes = ref([])
 
@@ -765,7 +839,7 @@ const publicarVigilancies = () => {
 const onPublicat = (data) => {
   toast.add({
     severity: 'success',
-    summary: t('scheduler.view.messages.vigilanciesPublished', { count: data.vigilancies_creades }),
+    summary: t('scheduler.view.messages.vigilanciesPublished', { count: data.vigilancies_creades }, data.vigilancies_creades),
     life: 5000,
   })
 }
@@ -810,10 +884,8 @@ const dataReferenciaScheduler = computed(() => {
   if (!selectedDates.value?.length) return null
   const datesSorted = [...selectedDates.value].sort((a, b) => a - b)
   const d = datesSorted[0]
-  if (d instanceof Date) {
-    return d.toISOString().split('T')[0]
-  }
-  return null
+  // En hora local: toISOString() (UTC) donava el dia anterior
+  return d instanceof Date ? dataIso(d) : null
 })
 
 const {
@@ -862,7 +934,8 @@ const {
 })
 
 onMounted(() => {
-  carregarDades()
+  carregarDades().then(recuperarUltimResultat)
+  carregarAssignaturesInexistents()
   nextTick(() => requestAnimationFrame(() => centerActiveStep('auto')))
   window.addEventListener('resize', onStepperResize)
 })

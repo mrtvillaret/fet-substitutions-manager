@@ -1,6 +1,6 @@
 # Gestor de Guàrdies, Substitucions i Vigilàncies d'Exàmens
 
-> Aplicació web **de codi obert** per organitzar les **guàrdies i substitucions**
+> Aplicació web **de codi obert**, desenvolupada amb **Claude Code**, per organitzar les **guàrdies i substitucions**
 > del professorat i les **vigilàncies d'exàmens** d'un centre educatiu: assignació
 > automàtica i equitativa, informes en PDF i importació de l'horari des de
 > [FET](https://lalescu.ro/liviu/fet/).
@@ -11,7 +11,7 @@
 ![Stack](https://img.shields.io/badge/FastAPI-Vue%203-009688)
 ![Self-hosted](https://img.shields.io/badge/self--hosted-Docker%20%2B%20Caddy-2496ED)
 
-**Demo pública:** [gestor.alienamrt.org](https://gestor.alienamrt.org) — entra amb `user_demo` o `admin_demo` (per veure les funcions d'administració), contrasenya `demo1234`. _La demo es reinicia cada dia a les 4:00._
+**Demo pública:** [demo.gestor.alienamrt.org](https://demo.gestor.alienamrt.org) — entra amb `user_demo` o `admin_demo` (per veure les funcions d'administració), contrasenya `demo1234`. _La demo es reinicia cada dia a les 4:00._
 
 > ⚠️ La demo és **pública i compartida**: altres persones hi poden estar treballant alhora i veure el que hi introduïu. No hi pugeu horaris ni dades personals reals del vostre centre.
 
@@ -48,7 +48,7 @@ aquest projecte cobreix tot el flux en una sola aplicació, autoallotjable i gra
 - **Importació d'horari des de FET** (XML de _Free Timetabling Software_)
 - **Multi-institució**: una base de dades per centre, autenticació global
 - **Rols**: `super_admin`, `admin`, `user`
-- **Multilingüe**: català, castellà i anglès
+- **Multilingüe**: català, castellà, anglès i italià
 
 ## Arquitectura
 
@@ -71,18 +71,32 @@ data/
 
 ### Backend (FastAPI)
 
-- `main.py` — punt d'entrada, registra 15 routers a `/api/*`
+- `main.py` — punt d'entrada, registra 18 routers a `/api/*`
 - `routes/` — endpoints per àrea funcional (substitucions, vigilàncies,
   scheduler, informes, PDFs, auth, files, settings...)
-- `core/` — lògica de negoci (parseig d'horari XML, assignació automàtica
-  de substituts i vigilàncies, gestió d'absències i baixes)
+- `core/` — lògica de negoci: motor d'assignació automàtica de substituts i
+  vigilàncies, alliberats (`sense_classe`: qui no té classe a una hora) i
+  absències
+- `serveis/` — la lògica que criden les rutes: l'estat d'un dia
+  (`DiaEscolar`) i la regla de quan un substitut ja no pot ser-ho, generar
+  les substitucions d'un dia, marcar absències, cobertures dels vigilants,
+  i validar abans del PDF. Cap servei no depèn de `routes/`
 - `scheduler_engine/` — motor de planificació d'exàmens amb 3 generadors
   (v2-intents, v2-backtrack, v3-SA Simulated Annealing) i model de
   restriccions configurable
 - `export/` — exportadors PDF (substitucions, vigilàncies, intervals,
   informes de direcció i professorat)
 - `repositories.py` + `models.py` — accés a dades SQLAlchemy
-- `auth_utils.py` — autenticació JWT amb cookie httpOnly
+- `auth/` — autenticació JWT amb cookie httpOnly; la sessió caduca després
+  d'1 h sense activitat (es renova mentre s'hi treballa) i com a màxim 24 h
+  després d'entrar
+- `usuaris/` — gestió d'usuaris (admin del centre i superadmin)
+- `prioritats/` — ordre i pes de les activitats per triar substituts i
+  «No substituir»
+- `absencia_coberta/` — absències cobertes: un professor absent que té les
+  classes cobertes a l'XML queda fora de l'horari dels dies de l'absència
+- `noms.py` — els noms de professors, assignatures i aules, sense espais al
+  principi ni al final (`migracions/noms_nets.py` hi adapta les dades desades)
 
 ### Frontend (Vue 3)
 
@@ -91,10 +105,23 @@ data/
   `SchedulerView` (planificador d'exàmens)
 - Composables a `views/scheduler/use*.js` per a la lògica de cada subàrea
   del planificador (API, resultats, restriccions, slots, incidències)
-- i18n amb `vue-i18n`: traduccions a `locales/{ca,es,en}.json`
+- i18n amb `vue-i18n`: traduccions a `locales/{ca,es,en,it}.json`
 - Pinia per a estat compartit (preparada però amb poc ús actual)
 
-Per al mapa de dependències complet veure [ARQUITECTURA.md](ARQUITECTURA.md).
+### Regles de funcionament
+
+- Un professor queda lliure si el seu grup està marcat sense classe aquella
+  hora (exactament, també les agrupacions) o si ell està alliberat.
+- Només assignen substituts els botons «Genera pendents», «Regenera tot» i
+  «Reassigna» (a la validació abans del PDF). Els canvis del dia (alliberats, absències, absències cobertes)
+  treuen els substituts que ja no poden ser-ho i deixen la fila pendent, amb un
+  avís.
+- Un professor amb una absència coberta (té les classes cobertes a l'XML, per
+  un substitut o per altres professors) queda fora de tot durant el període:
+  ni substitueix, ni és substituït, ni vigila.
+
+Per al mapa de dependències complet, les regles en detall i el flux de la
+generació, veure [ARQUITECTURA.md](ARQUITECTURA.md).
 
 ---
 
@@ -102,7 +129,7 @@ Per al mapa de dependències complet veure [ARQUITECTURA.md](ARQUITECTURA.md).
 
 Per provar l'aplicació amb les dades d'exemple incloses, sense Docker ni domini.
 
-**Requisits:** Python 3.10+ i Node.js 18+
+**Requisits:** Python 3.10+ i Node.js 22+
 
 ### 1. Clonar
 
@@ -128,7 +155,8 @@ uvicorn main:app --reload --host 0.0.0.0 --port 8000
 ```
 
 El backend crea automàticament les BDs (`auth.db` i `data/{APP_INSTITUCIO}/gestor.db`)
-al primer arrencat, i un super_admin segons `ADMIN_USERNAME`/`ADMIN_PASSWORD` del `.env`.
+al primer arrencat i, si encara no hi ha cap usuari, un super_admin segons
+`ADMIN_USERNAME`/`ADMIN_PASSWORD` del `.env`.
 
 API disponible a `http://localhost:8000` · Documentació a `http://localhost:8000/docs`
 (només amb `ENVIRONMENT=development`; en qualsevol altre entorn no es publica).
@@ -160,11 +188,9 @@ pip install -r requirements-dev.txt
 pytest tests/
 ```
 
-`tests/test_api.py` són comprovacions de fum contra un backend engegat: si no
-n'hi ha cap a `http://localhost:8000`, se salten. Els tests de regressió del
-planificador comparen la sortida del motor amb un resultat fix i necessiten el
-conjunt de dades que el va generar, que no es distribueix; apunta-hi
-`TEST_DATA_DIR` si en tens un de propi.
+Més de 700 tests sobre institucions temporals amb l'horari d'exemple; la
+majoria passen per l'API i comproven el que queda desat a la BD. Els de
+regressió del planificador fan servir també l'horari d'exemple.
 
 ---
 
@@ -229,9 +255,11 @@ docker compose up --build -d
 Caddy obté el certificat TLS automàticament. L'aplicació estarà a
 `https://{el-teu-domini}`.
 
-L'aplicació **no arrenca** si falta `SECRET_KEY` o, quan encara no existeix
-l'administrador, `ADMIN_PASSWORD`. No tenen valor per defecte a propòsit: així
+L'aplicació **no arrenca** si falta `SECRET_KEY` o, en una instal·lació nova
+(sense cap usuari), `ADMIN_PASSWORD`. No tenen valor per defecte a propòsit: així
 cap instal·lació queda oberta amb credencials que consten en aquest repositori.
+Si es perd l'accés del superadmin, es recupera amb `ADMIN_PASSWORD_RECUPERACIO`
+(vegeu `.env.example`), que cal treure de l'entorn després de fer-la servir.
 
 ### 3. Primer accés
 
@@ -240,17 +268,10 @@ cap instal·lació queda oberta amb credencials que consten en aquest repositori
 - Puja l'XML del teu centre (generat per [FET](https://lalescu.ro/liviu/fet/))
   des de Configuració > Importar XML
 
-### Protecció de dades
+### Registre d'accessos
 
-L'aplicació tracta dades personals del professorat (nom, horari, absències i qui
-les cobreix). Qui la desplega decideix com les tracta i amb quines garanties;
-consulteu-ho amb qui porti la protecció de dades al vostre centre.
-
-Per si us ajuda a documentar-ho, això és el que desa el programari:
-
-- No registra el motiu de les absències ni cap dada de salut.
-- Si activeu l'`access log` del proxy (vegeu `Caddyfile.example`), es desen
-  adreces IP. L'exemple porta un termini de conservació configurable.
+Si activeu l'`access log` del proxy (vegeu `Caddyfile.example`), es desen
+adreces IP. L'exemple porta un termini de conservació configurable.
 
 ### Actualitzacions
 
@@ -269,7 +290,8 @@ fet-substitutions-manager/
 ├── backend/
 │   ├── main.py                # FastAPI app + startup
 │   ├── routes/                # Endpoints: substitucions, vigilancies, scheduler...
-│   ├── core/                  # Lògica de negoci (horari, alliberats, substitucions)
+│   ├── core/                  # Lògica de negoci (motor, alliberats, absències)
+│   ├── serveis/               # Lògica que criden les rutes (DiaEscolar, generació, PDF...)
 │   ├── scheduler_engine/      # Motor de planificació d'exàmens
 │   ├── config/                # Configuració, constants, settings
 │   ├── repositories.py        # Accés a dades (SQLAlchemy)
@@ -281,7 +303,7 @@ fet-substitutions-manager/
 │   │   ├── App.vue
 │   │   ├── views/             # SubstitucionsView, VigilanciesView, SchedulerView...
 │   │   ├── components/        # Dialogs, navbar, etc.
-│   │   └── locales/           # Traduccions ca/es/en
+│   │   └── locales/           # Traduccions ca/es/en/it
 │   ├── Dockerfile
 │   └── package.json
 ├── data/

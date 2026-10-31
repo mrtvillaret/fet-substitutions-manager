@@ -1,4 +1,5 @@
 import { computed } from 'vue'
+import { dataIso } from '../../dates'
 import { classifyIncidentKind, INCIDENT_KINDS, extractIncidentScore, isIncidentLogLine, isLinkIncident } from './textUtils'
 
 export const useSchedulerResults = ({
@@ -8,7 +9,6 @@ export const useSchedulerResults = ({
   result,
   selectedDates,
   llistaHoresDisponibles,
-  alliberamentsPerNivell,
   duradesGrups,
   duradaExamen,
   config,
@@ -91,7 +91,7 @@ export const useSchedulerResults = ({
 
   const horesExamenConfig = computed(() => llistaHoresDisponibles.value.length ? llistaHoresDisponibles.value : ['09:00', '11:30'])
 
-  const getDuradaSessio = (nomSessio, nivell) => {
+  const getDuradaSessio = (nomSessio, _nivell) => {
     // 1. Buscar en duradesGrups per nom de sessió — usa durada_examen per la graella
     if (nomSessio && duradesGrups?.value?.length) {
       for (const grup of duradesGrups.value) {
@@ -161,13 +161,7 @@ export const useSchedulerResults = ({
       diesAmbDades[key] = day
     })
 
-    const formatIso = (d) => {
-      if (!d) return null
-      const y = d.getFullYear()
-      const m = String(d.getMonth() + 1).padStart(2, '0')
-      const day = String(d.getDate()).padStart(2, '0')
-      return `${y}-${m}-${day}`
-    }
+        const formatIso = dataIso
 
     return setmanes.map((setmana, idx) => ({
       id: idx,
