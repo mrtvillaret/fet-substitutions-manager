@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { fileURLToPath } from 'node:url'
 import { ESLint } from 'eslint'
 import * as errors from '../src/api/errors.js'
+import { amb } from './support/crides.js'
 
 const errorApi = (status = 500, silent = false) => ({ isAxiosError: true, config: { _silent: silent }, response: { status } })
 
@@ -17,6 +18,28 @@ test('el mateix error només es mostra un cop en propagar-se per diverses capes'
   errors.avisaError(error, () => avisos.push('exterior'))
   assert.deepEqual(avisos, ['global'])
   assert.equal(errors.jaAvisat(error), true)
+})
+
+test("l'avís habitual d'una pantalla: vermell, «Error», el detall i 3 s, un sol cop per error", () => {
+  const avisos = [], toast = { add: (avis) => avisos.push(avis) }, t = (clau) => `[${clau}]`
+  const error = errorApi()
+  errors.avisaFallada(toast, t, error, 'No s’ha pogut desar')
+  errors.avisaFallada(toast, t, error, 'un altre detall')
+  assert.deepEqual(avisos, [{ severity: 'error', summary: '[common.error]', detail: 'No s’ha pogut desar', life: 3000 }])
+  // Si ja l'ha avisat una altra capa (p. ex. l'interceptor), no en surt cap
+  const avisat = errorApi()
+  errors.marcaAvisat(avisat)
+  errors.avisaFallada(toast, t, avisat, 'res')
+  assert.equal(avisos.length, 1)
+})
+
+test('sense horari: el backend ho marca a l’arrel o dins del detall, i res més no ho és', () => {
+  const amb = data => ({ isAxiosError: true, response: { status: 400, data } })
+  assert.equal(errors.esSenseXml(amb({ detail: 'Cal pujar…', codi: 'xml_missing', xml_missing: true })), true)
+  assert.equal(errors.esSenseXml(amb({ detail: { xml_missing: true, message: 'Cal pujar…' } })), true)
+  for (const error of [amb({ detail: 'Una altra cosa' }), amb({ detail: { versio_actual: 1 } }), errorApi(500), new Error('xarxa'), null]) {
+    assert.equal(errors.esSenseXml(error), false)
+  }
 })
 
 test('dos errors amb el mateix text són dues incidències diferents', () => {
@@ -88,14 +111,14 @@ test('les crides amb avís local transmeten la gestió explícita sense alterar 
   const client = Object.fromEntries(['get', 'post', 'put', 'delete'].map(verb => [verb, async (...args) => {
     peticions.push([verb, ...args]); return { data: { results: {} } }
   }]))
-  await vigilancies.llistaAmb(client, '2026-04-20', opcions)
-  await vigilancies.analisiAmb(client, '2026-04-20', opcions)
-  await vigilancies.disponiblesEnBlocAmb(client, '2026-04-20', [], opcions)
-  await vigilancies.editaAmb(client, '2026-04-20', 2, cos, opcions)
-  await grups.llistaAmb(client, '2026-04-20', opcions)
-  await substitucions.llistaSimpleAmb(client, '2026-04-20', opcions)
+  await amb(client, vigilancies.llista, '2026-04-20', opcions)
+  await amb(client, vigilancies.analisi, '2026-04-20', opcions)
+  await amb(client, vigilancies.disponiblesEnBloc, '2026-04-20', [], opcions)
+  await amb(client, vigilancies.edita, '2026-04-20', 2, cos, opcions)
+  await amb(client, grups.llista, '2026-04-20', opcions)
+  await amb(client, substitucions.llistaSimple, '2026-04-20', opcions)
   assert.ok(peticions.every(p => p.at(-1) === opcions))
   assert.equal(peticions[3][2], cos)
-  await vigilancies.esborraAmb(client, '2026-04-20', 2, { updatedAt: 'versio', silent: true })
+  await amb(client, vigilancies.esborra, '2026-04-20', 2, { updatedAt: 'versio', silent: true })
   assert.deepEqual(peticions.at(-1), ['delete', '/api/vigilancies/2026-04-20/2', { params: { updated_at: 'versio' }, _silent: true }])
 })

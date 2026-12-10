@@ -43,7 +43,10 @@ disponibles_en_bloc = _consultes.disponibles_en_bloc
 
 
 def _atzar():
-    """Atzar dels empats de quota; els tests poden injectar-hi un generador."""
+    """Atzar dels empats de quota; els tests poden injectar-hi un generador.
+    És el `random` global, i no un Random propi com vigilancies.services._atzar,
+    a propòsit: l'arnès de substitucions en fixa la llavor (random.seed) per
+    obtenir sempre el mateix resultat. No s'han d'unificar."""
     return random
 
 

@@ -73,7 +73,4 @@ class GestorAbsencies:
         assignatura = activitat.get("assignatura", "")
 
         # No necessita si l'assignatura és a «No substituir» aquell dia
-        if assignatura in self.no_substituir:
-            return False
-
-        return True
+        return assignatura not in self.no_substituir

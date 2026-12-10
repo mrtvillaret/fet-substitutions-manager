@@ -151,9 +151,9 @@ def _configuracio(con, aplica, resum):
             desa(CLAU_DICT, json.dumps(nou, ensure_ascii=False))
 
 
-def migra(cami: str, aplica: bool) -> dict:
+def migra(cami: str, aplica: bool) -> dict[str, int]:
     """Recompte (i, amb `aplica`, canvis) d'una BD gestor.db. Retorna {què: quantes}."""
-    resum = {}
+    resum: dict[str, int] = {}
     # El recompte obre la BD en només lectura: no hi pot escriure res
     con = sqlite3.connect(cami) if aplica else sqlite3.connect(f"file:{cami}?mode=ro", uri=True)
     try:

@@ -9,6 +9,16 @@ from babel.dates import format_date
 
 import i18n_setup
 
+# Els dies de la setmana en català, per l'índex de date.weekday() (0 = dilluns): els noms
+# canònics de l'XML de FET (horari.lector) i dels informes i les estadístiques.
+DIES_SETMANA = ("Dilluns", "Dimarts", "Dimecres", "Dijous", "Divendres", "Dissabte", "Diumenge")
+LABORABLES = DIES_SETMANA[:5]
+
+
+def nom_dia_setmana(data: date | datetime) -> str:
+    """El nom català del dia de la setmana d'una data («Dilluns»)."""
+    return DIES_SETMANA[data.weekday()]
+
 
 def data_completa(data: date | datetime) -> str:
     """Data amb el dia de la setmana, en l'idioma actiu i amb majúscula inicial."""

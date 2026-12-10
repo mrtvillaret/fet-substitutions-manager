@@ -105,7 +105,7 @@ def _desa_hores_sense_substitucio(
     """Desa una fila sense substitut per a les hores d'absència que no han
     generat cap substitució (p. ex. una guàrdia): així es continua sabent que
     el professor és absent. Amb `tambe_bd`, no es repeteixen les que ja són a la BD."""
-    hores_desades = {}
+    hores_desades: dict[str, set[str]] = {}
     for sub in files_motor:
         if sub.professor_absent and sub.hora:
             hores_desades.setdefault(sub.professor_absent, set()).add(sub.hora)
@@ -172,7 +172,7 @@ def _resum(
 
 
 def genera_substitucions_dia(
-    db, dia: Dia, regenerar_tot: bool, omplir: bool = True, rng=None, quota: QuotaFranja = None
+    db, dia: Dia, regenerar_tot: bool, omplir: bool = True, rng=None, quota: QuotaFranja | None = None
 ) -> dict:
     """Genera i desa les substitucions del Dia. Amb `omplir=False` no es tria
     cap substitut nou, ni per al motor (GestorSubstitucions.assignar_substitucions) ni per a les

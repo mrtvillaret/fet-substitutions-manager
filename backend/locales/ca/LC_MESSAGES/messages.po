@@ -18,19 +18,6 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "Generated-By: Babel 2.17.0\n"
 
-#: core/vigilancia_core.py:161
-msgid "ABSENT"
-msgstr "ABSENT"
-
-#: core/vigilancia_core.py:167
-#, fuzzy
-msgid "OCUPAT VIGILÀNCIA"
-msgstr "VIGILÀNCIA"
-
-#: core/vigilancia_core.py:171
-msgid "JA ASSIGNAT"
-msgstr "JA ASSIGNAT"
-
 #: core/substitucions.py:140
 msgid "   📋 get_substitucions_necessaries retorna {} substitucions"
 msgstr "   📋 get_substitucions_necessaries retorna {} substitucions"
@@ -224,24 +211,9 @@ msgstr "🏫 {hora}: {tipus} sense aula assignada"
 msgid "Hora"
 msgstr "Hora"
 
-#: gui/widgets.py:65 gui/dialogs.py:94 gui/grups_widget.py:97
-msgid "Cap"
-msgstr "Cap"
-
-#. Configurar headers i redimensionat
-#. Actualitza els headers
-#: gui/widgets.py:92 gui/widgets.py:108 gui/configuracio_dialog.py:531
-#: gui/estadistiques_dialog.py:163
-msgid "Professor"
-msgstr "Professor"
-
 #: gui/widgets.py:92 gui/widgets.py:108
 msgid "Servei"
 msgstr "Servei"
-
-#: gui/dialogs.py:99 gui/grups_widget.py:102
-msgid "ESO"
-msgstr "ESO"
 
 #: gui/vigilancia_ui_components.py:48 gui/estadistiques_dialog.py:1109
 msgid "Tipus"
@@ -254,31 +226,6 @@ msgstr "VIGILÀNCIA"
 #: gui/llistat_substituts_dialog.py:29
 msgid "📋 Llistat de Professors Substituts"
 msgstr "📋 Llistat de Professors Substituts"
-
-#: gui/ui_helpers.py:47
-#, fuzzy
-msgid "-- selecciona vigilant --"
-msgstr "-- selecciona un substitut --"
-
-#. Guardem referència
-#: gui/configuracio_dialog.py:765
-msgid "pes"
-msgstr ""
-
-#: gui/configuracio_dialog.py:1064 gui/configuracio_dialog.py:1115
-msgid "alliberat"
-msgstr "alliberat"
-
-#. Espai entre botó i anàlisi
-#. Espai
-#: gui/estadistiques_dialog.py:253 gui/estadistiques_dialog.py:324
-msgid " "
-msgstr " "
-
-#: gui/estadistiques_dialog.py:330
-#, fuzzy
-msgid "Classe"
-msgstr "Grup/Classe"
 
 #: gui/estadistiques_dialog.py:331
 msgid "Hores"

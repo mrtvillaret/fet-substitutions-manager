@@ -5,32 +5,32 @@
   --taula-fons: #fff;
   --taula-radi: 12px;
   --taula-ombra: 0 2px 8px rgba(0, 0, 0, 0.1);
-  --taula-capcalera-fons: #f8fafc;
+  --taula-capcalera-fons: #f9fafb;
   --taula-capcalera-text: #374151;
   --taula-capcalera-vora: #e5e7eb;
   --taula-cella-espai: 0.4rem 0.6rem;
   --taula-fila-alcada: 2.75rem;
-  --taula-fila-vora: #f1f5f9;
+  --taula-fila-vora: #f3f4f6;
   --taula-fila-hover: #f5f7ff;
   --taula-fila-seleccionada: #eef2ff;
-  --taula-separador-hora: #c7d2fe;
+  --taula-separador-hora: var(--principal-200);
 }
 
 .taula-dades {
   background: var(--taula-fons);
   border-radius: var(--taula-radi);
   box-shadow: var(--taula-ombra);
-  font-size: 0.95rem;
+  font-size: var(--lletra-cos);
 }
 
 /* Capçalera */
 .taula-dades thead th,
 .taula-dades .p-datatable-thead > tr > th {
-  padding: 0.5rem 0.6rem;
+  padding: var(--espai-2) 0.6rem;
   background: var(--taula-capcalera-fons);
   border-bottom: 1px solid var(--taula-capcalera-vora);
   color: var(--taula-capcalera-text);
-  font-size: 0.85rem;
+  font-size: var(--lletra-sm);
   font-weight: 600;
   text-align: left;
 }
@@ -53,7 +53,7 @@
 }
 
 .taula-dades .taula-fila--seleccionada > td,
-.taula-dades .p-datatable-tbody > tr.p-highlight > td {
+.taula-dades .p-datatable-tbody > tr.p-datatable-row-selected > td {
   background: var(--taula-fila-seleccionada);
 }
 
@@ -66,23 +66,35 @@
 .taula-hora {
   display: inline-block;
   padding: 0.15rem 0.6rem;
-  border-radius: 6px;
-  background: var(--primary-color, #6366f1);
-  color: #fff;
+  border-radius: var(--radi-control);
+  background: var(--principal-500);
+  color: var(--blanc);
   font-weight: 700;
   white-space: nowrap;
 }
 
-/* Botons d'acció de fila: discrets, només en passar per la fila o amb el focus */
+/* Botons de fila (accions, fletxes de moure): mig visibles en repòs (se sap que
+   hi són), sencers en passar per la fila o amb el focus. Al tàctil no hi són
+   (la columna d'accions, a sota; les fletxes, a FilaVigilancia.vue). */
+.taula-discreta {
+  opacity: 0.5;
+}
+
+.taula-dades .taula-fila:hover .taula-discreta,
+.taula-dades .p-datatable-tbody > tr:hover .taula-discreta,
+.taula-discreta:focus-visible {
+  opacity: 1;
+}
+
+/* Botons d'acció de fila (amb .taula-discreta) */
 .taula-accio {
-  padding: 0.25rem 0.4rem;
-  border: 1px solid #e5e7eb;
-  border-radius: 6px;
-  background: #f8fafc;
-  color: #6b7280;
-  font-size: 0.75rem;
+  padding: var(--espai-1) 0.4rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radi-control);
+  background: var(--fons-suau);
+  color: var(--text-color-secondary);
+  font-size: var(--lletra-xs);
   cursor: pointer;
-  opacity: 0;
 }
 
 .taula-accio + .taula-accio {
@@ -91,17 +103,11 @@
 
 .taula-accio:hover {
   background: #eef2f7;
-  border-color: #d1d5db;
-}
-
-.taula-dades .taula-fila:hover .taula-accio,
-.taula-dades .p-datatable-tbody > tr:hover .taula-accio,
-.taula-accio:focus-visible {
-  opacity: 1;
+  border-color: var(--vora-forta);
 }
 
 .taula-accio .pi {
-  font-size: 0.75rem;
+  font-size: var(--lletra-xs);
 }
 
 /* Pantalles tàctils (sense ratolí per passar per damunt de la fila): la
@@ -120,12 +126,12 @@
 
 /* Mòbil: menys espai entre columnes i text complet en diverses línies.
    L'alçada tàctil dels camps es conserva. */
-@media (max-width: 600px) {
-  .taula-dades { --taula-cella-espai: 0.3rem 0.25rem; font-size: 0.85rem; }
-  .taula-dades thead th { padding: 0.4rem 0.25rem; font-size: 0.8rem; }
+@media (max-width: 720px) {
+  .taula-dades { --taula-cella-espai: 0.3rem 0.25rem; font-size: var(--lletra-sm); }
+  .taula-dades thead th { padding: 0.4rem var(--espai-1); font-size: var(--lletra-petita); }
   .taula-dades .camp-desplegable__text { padding: 0.3rem 0.1rem; }
   .taula-dades .camp-desplegable__valor { white-space: normal; overflow-wrap: anywhere; }
   .taula-dades .fila-substitucio__absent,
   .taula-dades .fila-substitucio__text { overflow-wrap: anywhere; }
-  .taula-dades .fila-substitucio__estat { padding: 0.2rem; font-size: 0.75rem; }
+  .taula-dades .fila-substitucio__estat { padding: 0.2rem; font-size: var(--lletra-xs); }
 }

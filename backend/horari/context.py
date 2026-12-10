@@ -9,7 +9,6 @@ from datetime import date, timedelta
 
 from sqlalchemy.orm import Session
 
-import rellotge
 from absencia_coberta.domain import absents_coberts, sense_absents_coberts, vista_per_data
 from config.context import institucio_peticio
 from configuracio.repositories import ConfiguracioRepository
@@ -62,11 +61,6 @@ def invalidar_horari(institucio: str | None = None) -> None:
     else:
         _horari = {}
     log.debug("🔄 Singleton d'horari invalidat - es recarregarà en proper ús")
-
-
-def avui() -> date:
-    """La data d'avui. L'horari sempre es demana per a una data."""
-    return rellotge.avui()
 
 
 def _resolve_xml_path(

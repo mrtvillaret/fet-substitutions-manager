@@ -10,7 +10,7 @@ from starlette.concurrency import run_in_threadpool
 import config.constants as constants
 import i18n_setup
 from auth import security
-from auth.domain import Rol, UsuariActual
+from auth.domain import Rol, UsuariActual, rol_de
 from auth.repositories import UserRepository
 from config import settings
 from config.context import fixa_institucio_peticio
@@ -70,7 +70,8 @@ def _valida_usuari(request: Request, db: Session, amb_centre: bool = True) -> Us
     # Per l'id: si l'usuari s'esborra o es reanomena i un altre pren el seu nom,
     # la sessió no passa al nou
     user = UserRepository.get_by_id(db, payload["uid"])
-    if not user or not user.active:
+    rol = rol_de(user.role) if user else None
+    if not user or not user.active or rol is None:
         raise NoAutenticat("Usuari inactiu o inexistent", codi="usuari_inactiu")
 
     # Testimoni d'abans d'un canvi de contrasenya o d'un "tancar les altres sessions"
@@ -99,7 +100,7 @@ def _valida_usuari(request: Request, db: Session, amb_centre: bool = True) -> Us
     return UsuariActual(
         id=user.id,
         username=user.username,
-        role=user.role,
+        role=rol,
         institucio=institucio_activa,
         versio_sessio=user.versio_sessio or 0,
     )

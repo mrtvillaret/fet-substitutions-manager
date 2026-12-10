@@ -11,11 +11,12 @@ from database import get_data_db_session
 from grups.repositories import AbreviaturaGrupRepository
 from horari.context import _get_institucio_actual as institucio_actual
 from i18n_setup import _
+from textos import amb_abreviatura
 
 log = logging.getLogger(__name__)
 
 
-# Cache global per evitar llegir el fitxer repetidament
+# Memòria per centre: el planificador (aplicar_abreviatura_grup) n'aplica a molts grups seguits
 _abreviatures_cache: dict[str, dict[str, str]] = {}
 
 
@@ -23,31 +24,6 @@ def _get_institucio_actual() -> str:
     """El centre de la petició en curs; fora, cal passar-lo explícitament."""
 
     return institucio_actual()
-
-
-def normalitzar_llista_grups(grups_string: str) -> str:
-    """
-    Normalitza una llista de grups separats per comes ordenant-los alfabèticament.
-
-    Això assegura que "1-ESO-B,1-ESO-A" i "1-ESO-A,1-ESO-B" es tractin igual.
-
-    Args:
-        grups_string: String amb grups separats per comes, ex: "ESO1B,ESO1A"
-
-    Returns:
-        String normalitzat amb grups ordenats alfabèticament, ex: "ESO1A,ESO1B"
-
-    Examples:
-        >>> normalitzar_llista_grups("ESO1B,ESO1A")
-        "ESO1A,ESO1B"
-        >>> normalitzar_llista_grups("1-ESO-C,1-ESO-A,1-ESO-B")
-        "1-ESO-A,1-ESO-B,1-ESO-C"
-    """
-    if not grups_string or "," not in grups_string:
-        return grups_string.strip()
-
-    grups = [g.strip() for g in grups_string.split(",")]
-    return ",".join(sorted(grups))
 
 
 def carregar_abreviatures_grups(institucio: str | None = None) -> dict[str, str]:
@@ -69,7 +45,7 @@ def carregar_abreviatures_grups(institucio: str | None = None) -> dict[str, str]
 
 def get_abreviatures_cached(institucio: str | None = None) -> dict[str, str]:
     """
-    Obté les abreviatures amb cache per evitar lectures repetides del fitxer.
+    Les abreviatures del centre, amb memòria (la buida grups.services quan canvien).
 
     Returns:
         Diccionari amb abreviatures cached
@@ -96,62 +72,6 @@ def invalidar_cache_abreviatures(institucio: str | None = None):
         _abreviatures_cache = {}
 
 
-def obtenir_abreviatura(grups_string: str, abreviatures: dict[str, str] | None = None) -> str:
-    """
-    Obté l'abreviatura per a una llista de grups si existeix.
-
-    Normalitza la llista de grups abans de buscar l'abreviatura.
-    Si no hi ha abreviatura configurada, retorna la llista normalitzada.
-
-    Args:
-        grups_string: String amb grups separats per comes
-        abreviatures: Diccionari opcional d'abreviatures. Si és None, usa el cache.
-
-    Returns:
-        Abreviatura si existeix, sinó el string original (normalitzat)
-
-    Examples:
-        >>> obtenir_abreviatura("ESO1B,ESO1A", {"ESO1A,ESO1B": "ESO1AB"})
-        "ESO1AB"
-        >>> obtenir_abreviatura("ESO1A", {})
-        "ESO1A"
-    """
-    if not grups_string:
-        return grups_string
-
-    # Normalitza primer per assegurar ordre consistent
-    normalitzat = normalitzar_llista_grups(grups_string)
-
-    # Usa cache si no es passa diccionari
-    if abreviatures is None:
-        abreviatures = get_abreviatures_cached()
-
-    # Busca abreviatura
-    return abreviatures.get(normalitzat, normalitzat)
-
-
-def aplicar_abreviatura(grups_string: str) -> str:
-    """
-    Funció principal per aplicar abreviatures automàticament.
-
-    Aquesta és la funció que s'ha d'usar en tot el codi per obtenir
-    l'abreviatura d'una llista de grups.
-
-    Args:
-        grups_string: String amb grups separats per comes
-
-    Returns:
-        Abreviatura si existeix, sinó el string normalitzat
-
-    Examples:
-        >>> aplicar_abreviatura("ESO1B,ESO1A")
-        "ESO1AB"  # Si està configurat a grups.json
-        >>> aplicar_abreviatura("ESO1X")
-        "ESO1X"  # Si no hi ha abreviatura
-    """
-    return obtenir_abreviatura(grups_string)
-
-
 def aplicar_abreviatura_grup(grup: str) -> str:
     """
     Aplica abreviatures també a un grup individual.
@@ -162,11 +82,11 @@ def aplicar_abreviatura_grup(grup: str) -> str:
     if not grup:
         return grup
 
-    abreujat = aplicar_abreviatura(grup)
+    abreviatures = get_abreviatures_cached()
+    abreujat = amb_abreviatura(grup, abreviatures)
     if abreujat != grup:
         return abreujat
 
-    abreviatures = get_abreviatures_cached()
     for originals, abbr in abreviatures.items():
         parts = [g.strip() for g in originals.split(",") if g.strip()]
         if grup in parts:

@@ -99,7 +99,7 @@ def _vigilant(client, data):
 def _baixa(client, inici, final):
     resp = client.post(
         "/api/absencies-cobertes",
-        json={"professor": "Prof 3", "data_inici": inici, "data_final": final, "motiu": ""},
+        json={"professor": "Prof 3", "data_inici": inici, "data_final": final},
     )
     assert resp.status_code == 200, resp.text
     return resp.json()
@@ -158,7 +158,7 @@ def test_allargar_la_baixa_tambe_s_aplica(client):
 
     resp = client.put(
         f"/api/absencies-cobertes/{baixa['id']}",
-        json={"professor": "Prof 3", "data_inici": PASSAT, "data_final": FUTUR, "motiu": ""},
+        json={"professor": "Prof 3", "data_inici": PASSAT, "data_final": FUTUR},
     )
     assert resp.status_code == 200, resp.text
 
@@ -171,7 +171,7 @@ def test_no_es_pot_marcar_absent_un_professor_de_baixa(client):
     _absencia(client, FUTUR, "Prof 15", ["10:00"])
     resp = client.post(
         "/api/absencies-cobertes",
-        json={"professor": "Prof 15", "data_inici": PASSAT, "data_final": FUTUR, "motiu": ""},
+        json={"professor": "Prof 15", "data_inici": PASSAT, "data_final": FUTUR},
     )
     assert resp.status_code == 200, resp.text
     assert not any(s["professor_absent"] == "Prof 15" for s in _files(client, FUTUR))  # la baixa les ha tretes
@@ -207,7 +207,7 @@ def test_no_es_pot_assignar_a_ma_un_substitut_amb_absencia_coberta(client):
 def test_la_llista_de_professors_dona_a_part_qui_te_una_absencia_coberta_aquell_dia(client):
     resp = client.post(
         "/api/absencies-cobertes",
-        json={"professor": "Prof 15", "data_inici": FUTUR, "data_final": FUTUR, "motiu": ""},
+        json={"professor": "Prof 15", "data_inici": FUTUR, "data_final": FUTUR},
     )
     assert resp.status_code == 200, resp.text
 

@@ -58,7 +58,7 @@
           <span>{{ institucioEditant ? $t('config.institutions.editTitle') : $t('config.institutions.addTitle') }}</span>
         </span>
       </template>
-      <div class="p-fluid">
+      <Fluid>
         <div class="field">
           <label :for="prefixEtiquetes + '-camp-1'">{{ $t('config.institutions.code') }}</label>
           <InputText :id="prefixEtiquetes + '-camp-1'"
@@ -75,7 +75,7 @@
             :placeholder="$t('config.institutions.namePlaceholder')"
           />
         </div>
-      </div>
+      </Fluid>
 
       <template #footer>
         <Button :label="$t('common.cancel')" class="p-button-text" @click="tancarDialogInstitucio" />
@@ -101,13 +101,13 @@
           <span>{{ confirmInstitucioTitle }}</span>
         </span>
       </template>
-      <div class="p-fluid">
+      <Fluid>
         <p class="field-hint">{{ confirmInstitucioMessage }}</p>
         <div class="field">
           <label :for="prefixEtiquetes + '-camp-3'">{{ $t('config.institutions.confirmLabel') }}</label>
           <InputText :id="prefixEtiquetes + '-camp-3'" v-model="confirmInstitucioInput" />
         </div>
-      </div>
+      </Fluid>
 
       <template #footer>
         <Button :label="$t('common.cancel')" class="p-button-text" @click="tancarConfirmInstitucio" />
@@ -123,7 +123,7 @@
 </template>
 
 <script setup>
-import { avisaError, detallDError } from '../../api/errors.js'
+import { avisaFallada, detallDError } from '../../api/errors.js'
 import { useId } from 'vue'
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -134,6 +134,7 @@ import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
 import Button from 'primevue/button'
 import InputText from 'primevue/inputtext'
+import Fluid from 'primevue/fluid'
 
 const prefixEtiquetes = useId()
 
@@ -209,12 +210,7 @@ const desarInstitucio = async () => {
     await carregarInstitucions()
   } catch (error) {
     console.error('Error desant institució:', error)
-    avisaError(error, () => toast.add({
-      severity: 'error',
-      summary: t('common.error'),
-      detail: detallDError(error) || t('config.institutions.saveError'),
-      life: 3000
-    }))
+    avisaFallada(toast, t, error, detallDError(error) || t('config.institutions.saveError'))
   }
 }
 
@@ -257,12 +253,7 @@ const executarAccioInstitucio = async () => {
     await carregarInstitucions()
   } catch (error) {
     console.error('Error actualitzant institució:', error)
-    avisaError(error, () => toast.add({
-      severity: 'error',
-      summary: t('common.error'),
-      detail: detallDError(error) || t('config.institutions.saveError'),
-      life: 3000
-    }))
+    avisaFallada(toast, t, error, detallDError(error) || t('config.institutions.saveError'))
   } finally {
     tancarConfirmInstitucio()
   }
@@ -271,53 +262,5 @@ const executarAccioInstitucio = async () => {
 onMounted(carregarInstitucions)
 </script>
 
-<style scoped>
-.tab-content {
-  padding: 0.5rem 0;
-  min-height: 400px;
-}
+<style scoped src="./configComu.css"></style>
 
-.toolbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 1rem;
-  padding: 0.75rem;
-  background: #f9fafb;
-  border-radius: 6px;
-}
-
-.table-actions {
-  display: inline-flex;
-  gap: 0.25rem;
-  align-items: center;
-  justify-content: center;
-}
-
-.dialog-header {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-weight: 600;
-}
-
-.field {
-  margin-bottom: 1.5rem;
-}
-
-.field label {
-  display: block;
-  margin-bottom: 0.5rem;
-  font-weight: 500;
-  color: #374151;
-  font-size: 0.95rem;
-}
-
-.field-hint {
-  display: block;
-  margin-top: 0.35rem;
-  color: #6b7280;
-  font-size: 0.85rem;
-  font-style: italic;
-}
-</style>

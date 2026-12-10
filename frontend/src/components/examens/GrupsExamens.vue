@@ -2,7 +2,7 @@
 
           <div class="tab-content">
             <div class="toolbar">
-              <Dropdown :aria-label="$t('examConfig.groups.selectLevel')"
+              <Select :aria-label="$t('examConfig.groups.selectLevel')"
                 v-model="nivellSeleccionatGrups"
                 :options="nivells"
                 :placeholder="$t('examConfig.groups.selectLevel')"
@@ -29,7 +29,7 @@
                   <Button
                     icon="pi pi-pencil"
                     @click="prepararRenomGrup(grup)"
-                    class="p-button-rounded p-button-text p-button-warning p-button-sm"
+                    class="p-button-rounded p-button-text p-button-warn p-button-sm"
                     v-tooltip.top="$t('common.edit')" :aria-label="$t('common.edit')"
                   />
                   <Button
@@ -49,45 +49,22 @@
             </div>
           </div>
 
-    <!-- Diàleg afegir grup -->
-    <Dialog
+    <DialegAfegirCatalegExamens
       v-model:visible="mostrarDialogAfegirGrup"
-      :header="$t('examConfig.groups.addTitle')"
-      :modal="true"
-      :style="{ width: '400px' }"
-    >
-      <div class="p-fluid">
-        <div class="field">
-          <label :for="prefixEtiquetes + '-camp-1'">{{ $t('examConfig.groups.codeLabel') }}</label>
-          <InputText :id="prefixEtiquetes + '-camp-1'"
-            v-model="nouGrup"
-            :placeholder="$t('examConfig.groups.codePlaceholder')"
-            @keyup.enter="afegirGrup"
-          />
-        </div>
-      </div>
-
-      <template #footer>
-        <Button :label="$t('common.cancel')" @click="mostrarDialogAfegirGrup = false" class="p-button-text" />
-        <Button
-          :label="$t('common.add')"
-          @click="afegirGrup"
-          class="p-button-success"
-          :disabled="!nouGrup"
-        />
-      </template>
-    </Dialog>
+      v-model:valor="nouGrup"
+      id-titol="titol-nou-grup"
+      :titol="$t('examConfig.groups.addTitle')"
+      :etiqueta="$t('examConfig.groups.codeLabel')"
+      :placeholder="$t('examConfig.groups.codePlaceholder')"
+      :afegeix="afegirGrup"
+    />
 
 </template>
 
 <script setup>
-import { useId } from 'vue'
 import Button from 'primevue/button'
-import Dialog from 'primevue/dialog'
-import InputText from 'primevue/inputtext'
-import Dropdown from 'primevue/dropdown'
-
-const prefixEtiquetes = useId()
+import DialegAfegirCatalegExamens from './DialegAfegirCatalegExamens.vue'
+import Select from 'primevue/select'
 
 const nivellSeleccionatGrups = defineModel('nivellSeleccionatGrups', { required: true })
 const mostrarDialogAfegirGrup = defineModel('mostrarDialogAfegirGrup', { required: true })

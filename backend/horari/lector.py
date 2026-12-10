@@ -3,14 +3,57 @@ Gestor d'horaris XML per al backend web - Llegeix configuració de SQLite
 """
 
 import logging
+import unicodedata
 import xml.etree.ElementTree as ET
+from dataclasses import dataclass
 
 from database import get_data_db_session
+from dates import LABORABLES
 from grups.repositories import AbreviaturaGrupRepository, GrupsAmagatsRepository
 from i18n_setup import translate as _
-from textos import nom_net
+from textos import amb_abreviatura, nom_net, normalitzar_llista_grups
 
 log = logging.getLogger(__name__)
+
+# Els noms que es reconeixen per a cada dia de la setmana (0 = dilluns), sense
+# accents ni majúscules: l'XML de FET només porta el nom del dia, no quin és.
+DIES_PER_INDEX = (
+    {"dilluns", "lunes", "monday", "lundi", "lunedi"},
+    {"dimarts", "martes", "tuesday", "mardi", "martedi"},
+    {"dimecres", "miercoles", "wednesday", "mercredi", "mercoledi"},
+    {"dijous", "jueves", "thursday", "jeudi", "giovedi"},
+    {"divendres", "viernes", "friday", "vendredi", "venerdi"},
+    {"dissabte", "sabado", "saturday", "samedi", "sabato"},
+    {"diumenge", "domingo", "sunday", "dimanche", "domenica"},
+)
+
+# El nom d'un dia laborable que l'XML no té (un dia sense classes), en l'idioma de l'XML.
+_LABORABLES = {
+    "ca": LABORABLES,
+    "es": ("Lunes", "Martes", "Miércoles", "Jueves", "Viernes"),
+    "en": ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday"),
+    "fr": ("Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi"),
+}
+
+
+# El codi de cada dia de la setmana (0 = dilluns) per als avisos: la web el tradueix.
+CODIS_DIES = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
+
+
+@dataclass(frozen=True)
+class RevisioDies:
+    """Els dies d'un XML, tal com es llegiran (GestorHorariWeb.get_dia_name),
+    per avisar-ne en pujar-lo. Els dies, amb els codis de CODIS_DIES."""
+
+    falten: tuple[str, ...]  # laborables que l'XML no té (dies sense classes)
+    per_ordre: bool  # cap nom reconegut: es llegeixen per ordre
+    repetits: tuple[str, ...]  # dies de la setmana amb més d'un nom a l'XML (no s'admet)
+    massa_dies: bool  # per ordre i més de set: no s'admet
+
+
+def nom_dia_normalitzat(nom: str) -> str:
+    sense_accents = unicodedata.normalize("NFKD", nom.casefold())
+    return "".join(c for c in sense_accents if not unicodedata.combining(c)).strip()
 
 
 class GestorHorariWeb:
@@ -42,6 +85,8 @@ class GestorHorariWeb:
         self.tots_grups_raw: set[str] = set()  # TOTS els grups detectats, versió RAW
         self.hores: list[str] = []  # Hores extretes del XML en ordre cronològic
         self.dies: list[str] = []  # Dies extrets del XML
+        self._dies_per_nom: dict[int, str] = {}  # Dia de la setmana → dia de l'XML amb el nom reconegut
+        self._idioma_dies = "ca"  # L'idioma dels noms dels dies de l'XML
         self._abreviatures_cache: dict[str, str] | None = None  # Cache d'abreviatures de la BD
         self._grups_amagats: set[str] | None = None  # Grups amagats (llista d'exclusió; buit = cap)
         self.carregar()
@@ -73,28 +118,6 @@ class GestorHorariWeb:
             log.debug(f"✅ Carregades {len(self._abreviatures_cache)} abreviatures de grups des de BD")
             return self._abreviatures_cache
 
-    def _normalitzar_llista_grups(self, grups_string: str) -> str:
-        """Normalitza una llista de grups separats per comes ordenant-los alfabèticament"""
-        if not grups_string or "," not in grups_string:
-            return grups_string.strip()
-
-        grups = [g.strip() for g in grups_string.split(",")]
-        return ",".join(sorted(grups))
-
-    def _aplicar_abreviatura(self, grups_string: str) -> str:
-        """Aplica abreviatures llegint de la BD en lloc del JSON"""
-        if not grups_string:
-            return grups_string
-
-        # Normalitza primer per assegurar ordre consistent
-        normalitzat = self._normalitzar_llista_grups(grups_string)
-
-        # Obté abreviatures de BD
-        abreviatures = self._carregar_abreviatures_bd()
-
-        # Busca abreviatura
-        return abreviatures.get(normalitzat, normalitzat)
-
     def carregar(self):
         """Carrega l'horari des del XML amb consolidació de grups"""
         # Reinicialitza els atributs abans de carregar
@@ -106,6 +129,8 @@ class GestorHorariWeb:
         self.tots_grups_raw = set()
         self.hores = []
         self.dies = []
+        self._dies_per_nom = {}
+        self._idioma_dies = "ca"
 
         # Grups amagats (llista d'exclusió; buit = no s'amaga cap)
         grups_amagats = self._carregar_grups_amagats_bd()
@@ -113,107 +138,70 @@ class GestorHorariWeb:
         tree = ET.parse(self.xml_path)
         root = tree.getroot()
 
-        # Primera passada: recull tots els professors
-        tots_professors = []
-        for teacher in root.findall("Teacher"):
-            nom = nom_net(teacher.get("name", ""))
-            if not nom:
-                continue
-            tots_professors.append(nom)
-        self.tots_professors = tots_professors
-
-        # Aplica límit de professor
-        # Mateix nom net que els professors: el límit talla pel mateix lloc
-        # tant si el valor desat té espais com si no (l'ordre és el de l'XML)
-        ultim_prof = nom_net(self.ultim_professor_subs)
-        if ultim_prof and ultim_prof in tots_professors:
-            # Troba l'índex del professor límit
-            try:
-                index_limit = tots_professors.index(ultim_prof) + 1
-                self.professors = tots_professors[:index_limit]
-                log.debug(
-                    _("Aplicat límit de professor: fins '{professor}' ({count} professors)").format(
-                        professor=ultim_prof, count=index_limit
-                    )
-                )
-            except ValueError:
-                log.debug(_("Professor límit '{professor}' no trobat, en carregar tots").format(professor=ultim_prof))
-                self.professors = tots_professors
-        else:
-            log.debug(_("Sense límit de professor o '{professor}' no trobat").format(professor=ultim_prof))
-            self.professors = tots_professors
-
-        # Segona passada: processa dades només dels professors seleccionats
+        # Tots els professors de l'XML, en l'ordre de l'XML
+        self.tots_professors = [nom for teacher in root.findall("Teacher") if (nom := nom_net(teacher.get("name", "")))]
+        self.professors = self._professors_fins_al_limit(self.tots_professors)
         professors_set = set(self.professors)
 
+        # Horari només dels professors seleccionats
         for teacher in root.findall("Teacher"):
             nom = nom_net(teacher.get("name", ""))
             if not nom or nom not in professors_set:
                 continue
-
             for day in teacher.findall("Day"):
-                dia = day.get("name", "").strip()
-                if dia not in self.horari:
-                    self.horari[dia] = {}
-
+                horari_dia = self.horari.setdefault(day.get("name", "").strip(), {})
                 for hour in day.findall("Hour"):
-                    hora = hour.get("name", "").strip()
-                    if hora not in self.horari[dia]:
-                        self.horari[dia][hora] = {}
-
-                    # Processa activitat
-                    # Si no hi ha Subject, cadena buida (professor no al centre o hora lliure)
+                    # Sense Subject: cadena buida (professor no al centre o hora lliure)
                     subject_elem = hour.find("Subject")
-                    subject = nom_net(subject_elem.get("name", "")) if subject_elem is not None else ""
-
-                    # Consolida múltiples Students d'una mateixa hora.
-                    # `tots_grups` recull tot el que apareix a l'XML (per al
-                    # selector de configuració). `grups` són els VISIBLES: tots
-                    # menys els amagats. Cap filtre per nom (res d'ESO/BATX
-                    # hardcodejat); l'amagat es fa sobre la versió RAW (estable
-                    # davant canvis d'abreviatures).
-                    students_consolidat = self._consolidar_students(hour)
-                    if students_consolidat:
-                        students_raw = self._consolidar_students_raw(hour)
-                        if students_raw:
-                            self.tots_grups_raw.add(students_raw)
-                        self.tots_grups.add(students_consolidat)
-
-                        clau = students_raw or students_consolidat
-                        if clau not in grups_amagats:
-                            self.grups.add(students_consolidat)
-
-                    # Carrega l'aula (Room)
                     room_elem = hour.find("Room")
-                    room = nom_net(room_elem.get("name", "")) if room_elem is not None else ""
-
-                    tags = [nom_net(tag.get("name", "")) for tag in hour.findall("Activity_Tag")]
-
-                    self.horari[dia][hora][nom] = {
-                        "assignatura": subject,
-                        "grup": students_consolidat,
-                        "aula": room,
-                        "tags": tags,
+                    horari_dia.setdefault(hour.get("name", "").strip(), {})[nom] = {
+                        "assignatura": nom_net(subject_elem.get("name", "")) if subject_elem is not None else "",
+                        "grup": self._registra_grups(hour, grups_amagats),
+                        "aula": nom_net(room_elem.get("name", "")) if room_elem is not None else "",
+                        "tags": [nom_net(tag.get("name", "")) for tag in hour.findall("Activity_Tag")],
                     }
 
-        # Extreure dies i hores del horari processat (mantenint ordre del XML)
+        # Dies i hores en l'ordre de l'XML
         self.dies = list(self.horari.keys())
-
-        # Extreure hores úniques mantenint l'ordre del XML
-        # Com que els dicts mantenen ordre d'inserció (Python 3.7+),
-        # les hores ja estan en l'ordre correcte del XML
-        hores_ordenades = []
-        for dia_hores in self.horari.values():
-            for hora in dia_hores.keys():
-                if hora not in hores_ordenades:
-                    hores_ordenades.append(hora)
-        self.hores = hores_ordenades
+        self._indexa_dies()
+        self.hores = list(dict.fromkeys(hora for dia_hores in self.horari.values() for hora in dia_hores))
 
         log.debug(
             _("Horari carregat: {prof_count} professors, {grup_count} grups").format(
                 prof_count=len(self.professors), grup_count=len(self.grups)
             )
         )
+
+    def _professors_fins_al_limit(self, tots_professors: list[str]) -> list[str]:
+        """Els professors fins a l'«últim professor» de la configuració, inclòs.
+        Mateix nom net que els professors: el límit talla pel mateix lloc tant
+        si el valor desat té espais com si no (l'ordre és el de l'XML)."""
+        ultim_prof = nom_net(self.ultim_professor_subs)
+        if not ultim_prof or ultim_prof not in tots_professors:
+            log.debug(_("Sense límit de professor o '{professor}' no trobat").format(professor=ultim_prof))
+            return tots_professors
+        index_limit = tots_professors.index(ultim_prof) + 1
+        log.debug(
+            _("Aplicat límit de professor: fins '{professor}' ({count} professors)").format(
+                professor=ultim_prof, count=index_limit
+            )
+        )
+        return tots_professors[:index_limit]
+
+    def _registra_grups(self, hour_elem, grups_amagats: set[str]) -> str:
+        """Els grups d'una hora, amb l'abreviatura aplicada. Els apunta a
+        `tots_grups` (tot el que apareix a l'XML, per al selector de
+        configuració) i, si no són amagats, a `grups` (els visibles). Cap
+        filtre per nom: l'amagat es mira sobre la versió RAW, estable davant
+        canvis d'abreviatures."""
+        raw = self._consolidar_students_raw(hour_elem)
+        grups = amb_abreviatura(raw, self._carregar_abreviatures_bd()) if raw else ""
+        if grups:
+            self.tots_grups_raw.add(raw)
+            self.tots_grups.add(grups)
+            if raw not in grups_amagats:
+                self.grups.add(grups)
+        return grups
 
     def _consolidar_students_raw(self, hour_elem) -> str:
         """
@@ -248,40 +236,57 @@ class GestorHorariWeb:
 
         # Retorna combinació RAW sense abreviatures, normalitzada (sense espais, ordenada)
         grups_combinats = ",".join(students_names)
-        return self._normalitzar_llista_grups(grups_combinats)
+        return normalitzar_llista_grups(grups_combinats)
 
-    def _consolidar_students(self, hour_elem) -> str:
-        """
-        Retorna els grups amb abreviatures aplicades (versió final).
+    def _indexa_dies(self) -> None:
+        """Un cop, en llegir l'XML: quin dia de la setmana és cada dia de l'XML
+        pel nom (el primer si se'n repeteix un) i en quin idioma són els noms."""
+        self._dies_per_nom = {}
+        for nom in self.dies:
+            for index, noms in enumerate(DIES_PER_INDEX):
+                if nom_dia_normalitzat(nom) in noms:
+                    self._dies_per_nom.setdefault(index, nom)
+        reconeguts = {nom_dia_normalitzat(nom) for nom in self._dies_per_nom.values()}
+        self._idioma_dies = next(
+            (idioma for idioma, noms in _LABORABLES.items() if reconeguts & {nom_dia_normalitzat(n) for n in noms}),
+            "ca",
+        )
 
-        Exemples:
-        - <Students name="1-BATX-A"/> + <Students name="1-BATX-B"/> → "1-BATX-AB" (si està a grups.json)
-        - <Students name="4-ESO-A"/> + <Students name="4-ESO-B"/> + <Students name="4-ESO-C"/> → "4-ESO-ABC"
-        """
-        # Obté la versió RAW
-        grups_raw = self._consolidar_students_raw(hour_elem)
-
-        if not grups_raw:
-            return grups_raw
-
-        # Aplica abreviatures
-        return self._aplicar_abreviatura(grups_raw)
+    def revisio_dies(self) -> RevisioDies:
+        """El que s'ha de dir dels dies en pujar l'XML. Dos dies amb el mateix
+        nom ja són un de sol (les hores s'ajunten en llegir-lo)."""
+        noms_per_index: dict[int, set[str]] = {}
+        for nom in self.dies:
+            for index, noms in enumerate(DIES_PER_INDEX):
+                if nom_dia_normalitzat(nom) in noms:
+                    noms_per_index.setdefault(index, set()).add(nom)
+        per_ordre = not self._dies_per_nom
+        return RevisioDies(
+            falten=() if per_ordre else tuple(CODIS_DIES[i] for i in range(5) if i not in self._dies_per_nom),
+            per_ordre=per_ordre,
+            repetits=tuple(CODIS_DIES[i] for i in sorted(noms_per_index) if len(noms_per_index[i]) > 1),
+            massa_dies=per_ordre and len(self.dies) > 7,
+        )
 
     def get_dia_name(self, weekday_index: int) -> str:
-        """
-        Converteix índex de dia de la setmana a nom del dia de l'XML
-        Args:
-            weekday_index: 0=Monday, 1=Tuesday, ..., 6=Sunday (independent d'idioma)
-        Returns:
-            Nom del dia segons l'idioma de l'XML (detectat automàticament)
-        """
-        # Dies laborables (0-4): retorna del XML
-        if 0 <= weekday_index < len(self.dies):
+        """El nom del dia de l'XML per a un dia de la setmana (0 = dilluns ... 6 =
+        diumenge). Una sola regla: el dia de l'XML amb aquest nom, sense mirar-ne
+        la posició; si l'XML no el té, un nom que no hi és (dia sense classes, com
+        el cap de setmana). Per posició només si l'XML no té cap nom reconegut: si
+        en té algun, els que no es reconeixen queden sense classes."""
+        if not 0 <= weekday_index <= 6:
+            raise ValueError(_("Índex de dia invàlid: {index} (rang vàlid: 0-6)").format(index=weekday_index))
+
+        if weekday_index in self._dies_per_nom:
+            return self._dies_per_nom[weekday_index]
+        if not self._dies_per_nom and weekday_index < len(self.dies):
             return self.dies[weekday_index]
 
-        # Caps de setmana (5-6): detecta idioma de l'XML i retorna nom adequat
-        idioma = self._detectar_idioma_xml()
+        idioma = self._idioma_dies
+        if weekday_index < 5:
+            return _LABORABLES.get(idioma, _LABORABLES["ca"])[weekday_index]
 
+        # Caps de setmana (5-6) que l'XML no té, en l'idioma de l'XML
         caps_setmana = {
             "ca": [_("Dissabte"), _("Diumenge")],
             "es": [_("Sábado"), _("Domingo")],
@@ -291,34 +296,7 @@ class GestorHorariWeb:
 
         noms = caps_setmana.get(idioma, caps_setmana["ca"])  # Fallback a català
 
-        if weekday_index == 5:
-            return noms[0]  # Dissabte/Sábado/Saturday
-        elif weekday_index == 6:
-            return noms[1]  # Diumenge/Domingo/Sunday
-        else:
-            raise ValueError(_("Índex de dia invàlid: {index} (rang vàlid: 0-6)").format(index=weekday_index))
-
-    def _detectar_idioma_xml(self) -> str:
-        """
-        Detecta l'idioma de l'XML basant-se en els noms dels dies
-        Returns: 'ca', 'es', 'en', 'fr' o 'ca' (per defecte)
-        """
-        if not self.dies:
-            return "ca"
-
-        primer_dia = self.dies[0].lower()
-
-        # Detecta per primer dia (dilluns/lunes/monday/lundi)
-        if "dilluns" in primer_dia or "dimarts" in (self.dies[1].lower() if len(self.dies) > 1 else ""):
-            return "ca"
-        elif "lunes" in primer_dia or "martes" in (self.dies[1].lower() if len(self.dies) > 1 else ""):
-            return "es"
-        elif "monday" in primer_dia or "tuesday" in (self.dies[1].lower() if len(self.dies) > 1 else ""):
-            return "en"
-        elif "lundi" in primer_dia or "mardi" in (self.dies[1].lower() if len(self.dies) > 1 else ""):
-            return "fr"
-
-        return "ca"  # Fallback a català
+        return noms[weekday_index - 5]  # 5: Dissabte/Sábado/Saturday; 6: Diumenge/Domingo/Sunday
 
     def get_activitat(self, dia: str, hora: str, professor: str) -> dict | None:
         """Obté l'activitat d'un professor"""

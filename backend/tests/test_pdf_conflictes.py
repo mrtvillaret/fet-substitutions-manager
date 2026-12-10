@@ -18,9 +18,7 @@ from vigilancies.files import FilaVigilancia
 
 def _conflictes(tmp_path, tipus):
     files = [{"hora": "10:00", "professor_absent": "Prof 2", "tipus_absencia": tipus}]
-    dia = dia_fals(
-        [FilaVigilancia(**{"hora": "10:00", "vigilant": "Prof 2", "aula": "A01"})], files, absents={"10:00": {"Prof 2"}}
-    )
+    dia = dia_fals([FilaVigilancia(hora="10:00", vigilant="Prof 2", aula="A01")], files, absents={"10:00": {"Prof 2"}})
     return analitza_vigilancies(dia)
 
 
@@ -135,7 +133,7 @@ def castella():
 def test_el_nom_de_l_assignatura_no_es_tradueix_als_conflictes(tmp_path, castella):
     # «Dilluns» té traducció al castellà («Lunes»), però aquí és el nom d'una
     # assignatura (una dada del centre): ha de sortir tal com és
-    vigilancies = [FilaVigilancia(**{"hora": "10:00", "tipus": "Dilluns", "vigilant": "", "aula": ""})]
+    vigilancies = [FilaVigilancia(hora="10:00", tipus="Dilluns", vigilant="", aula="")]
     problemes = analitza_vigilancies(dia_fals(vigilancies))
     assert {(p["tipus"], p["gravetat"]) for p in problemes} == {
         ("sense_aula", "important"),
@@ -148,7 +146,7 @@ def test_el_nom_de_l_assignatura_no_es_tradueix_als_conflictes(tmp_path, castell
 
 
 def test_el_valor_fix_vigilancia_si_que_es_tradueix(tmp_path, castella):
-    vigilancies = [FilaVigilancia(**{"hora": "10:00", "tipus": "VIGILÀNCIA", "vigilant": "", "aula": ""})]
+    vigilancies = [FilaVigilancia(hora="10:00", tipus="VIGILÀNCIA", vigilant="", aula="")]
     conflictes = [p["missatge"] for p in analitza_vigilancies(dia_fals(vigilancies))]
     assert sum("VIGILANCIA" in c for c in conflictes) == 2, conflictes
     assert not any("VIGILÀNCIA" in c for c in conflictes), conflictes

@@ -164,9 +164,9 @@ def test_0002_leaves_matching_schema_and_rows_unchanged(tmp_path, kind, stamped)
             connection.exec_driver_sql("CREATE TABLE alembic_version (version_num VARCHAR(32) NOT NULL PRIMARY KEY)")
             connection.exec_driver_sql("INSERT INTO alembic_version VALUES (?)", (BASE_REVISION,))
 
-    # La 0004 només refà no_substituir i la 0005 esborra les taules LEGACY
-    # (tests a test_migracio_0004.py i test_migracio_0005.py).
-    propies = ("alembic_version", "no_substituir", *LEGACY_TABLES)
+    # La 0004 només refà no_substituir, la 0005 esborra les taules LEGACY i la
+    # 0006 treu una columna de professors_baixa (test_migracio_000{4,5,6}.py).
+    propies = ("alembic_version", "no_substituir", "professors_baixa", *LEGACY_TABLES)
 
     def sense_versio(path):
         return tuple(line for line in dump(path) if not any(t in line for t in propies))

@@ -2,7 +2,7 @@
 
           <div class="tab-content-table">
             <!-- Assignacions amb grups o titulars que ja no són a l'horari (curs anterior) -->
-            <Message v-if="assignacionsObsoletes.length" severity="warn" :closable="false">
+            <Message v-if="assignacionsObsoletes.length" severity="warn">
               <div>{{ $t('examConfig.assignments.obsolete.text', { count: assignacionsObsoletes.length }, assignacionsObsoletes.length) }}</div>
               <ul >
                 <li v-for="a in assignacionsObsoletes.slice(0, 10)" :key="a.id">
@@ -17,9 +17,11 @@
             <div class="filtres-assignacions">
               <div class="filtre-group">
                 <label :for="prefixEtiquetes + '-camp-1'">{{ $t('examConfig.assignments.filterLevel') }}</label>
-                <Dropdown :aria-label="$t('examConfig.assignments.filterLevel')" :inputId="prefixEtiquetes + '-camp-1'"
+                <Select :aria-label="$t('examConfig.assignments.filterLevel')" :labelId="prefixEtiquetes + '-camp-1'"
                   v-model="filtreNivellAssignacions"
-                  :options="[$t('common.all'), ...nivells]"
+                  :options="opcionsFiltre($t('common.all'), nivells)"
+                  optionLabel="label"
+                  optionValue="value"
                   :placeholder="$t('common.all')"
                   @change="filtrarAssignacions"
                   class="filtre-dropdown"
@@ -27,9 +29,11 @@
               </div>
               <div class="filtre-group">
                 <label :for="prefixEtiquetes + '-camp-2'">{{ $t('examConfig.assignments.filterSubject') }}</label>
-                <Dropdown :aria-label="$t('examConfig.assignments.filterSubject')" :inputId="prefixEtiquetes + '-camp-2'"
+                <Select :aria-label="$t('examConfig.assignments.filterSubject')" :labelId="prefixEtiquetes + '-camp-2'"
                   v-model="filtreAssignaturaAssignacions"
-                  :options="[$t('common.all'), ...assignaturesUniques]"
+                  :options="opcionsFiltre($t('common.all'), assignaturesUniques)"
+                  optionLabel="label"
+                  optionValue="value"
                   :placeholder="$t('common.all')"
                   @change="filtrarAssignacions"
                   class="filtre-dropdown"
@@ -84,12 +88,12 @@
               @cell-edit-complete="onCellEditComplete"
               stripedRows
               showGridlines
-              responsiveLayout="scroll"
               class="assignacions-table p-datatable-sm"
             >
               <Column field="assignatura" :header="$t('common.subject')" sortable style="min-width: 200px">
+                <template #header><span class="p-datatable-column-title"><i class="pi pi-book icona-text" aria-hidden="true"></i>{{ $t('common.subject') }}</span></template>
                 <template #editor="{ data, field }">
-                  <Dropdown :filterInputProps="{ 'aria-label': $t('common.filterOptions') }" :aria-label="$t('examConfig.assignments.selectSubject')"
+                  <Select :pt="{ pcFilter: { root: { 'aria-label': $t('common.filterOptions') } } }" :aria-label="$t('examConfig.assignments.selectSubject')"
                     v-model="data[field]"
                     :options="['', ...totesAssignatures]"
                     :placeholder="$t('examConfig.assignments.selectSubject')"
@@ -99,8 +103,9 @@
                 </template>
               </Column>
               <Column field="grup" :header="$t('common.group')" sortable style="min-width: 130px">
+                <template #header><span class="p-datatable-column-title"><i class="pi pi-graduation-cap icona-text" aria-hidden="true"></i>{{ $t('common.group') }}</span></template>
                 <template #editor="{ data, field }">
-                  <Dropdown :aria-label="$t('examConfig.assignments.selectGroup')"
+                  <Select :aria-label="$t('examConfig.assignments.selectGroup')"
                     v-model="data[field]"
                     :options="['', ...totsGrups]"
                     :placeholder="$t('examConfig.assignments.selectGroup')"
@@ -113,7 +118,7 @@
                   <span>{{ slotProps.data.titular || $t('common.noneDash') }}</span>
                 </template>
                 <template #editor="{ data, field }">
-                  <Dropdown :filterInputProps="{ 'aria-label': $t('common.filterOptions') }" :aria-label="$t('examConfig.assignments.selectTeacher')"
+                  <Select :pt="{ pcFilter: { root: { 'aria-label': $t('common.filterOptions') } } }" :aria-label="$t('examConfig.assignments.selectTeacher')"
                     v-model="data[field]"
                     :options="['', ...professors]"
                     :placeholder="$t('examConfig.assignments.selectTeacher')"
@@ -127,7 +132,7 @@
                   <span>{{ slotProps.data.aula || $t('common.noneDash') }}</span>
                 </template>
                 <template #editor="{ data, field }">
-                  <Dropdown :aria-label="$t('examConfig.assignments.selectRoom')"
+                  <Select :aria-label="$t('examConfig.assignments.selectRoom')"
                     v-model="data[field]"
                     :options="['', ...aules]"
                     :placeholder="$t('examConfig.assignments.selectRoom')"
@@ -152,12 +157,13 @@
 <script setup>
 import { useId } from 'vue'
 import Button from 'primevue/button'
-import Dropdown from 'primevue/dropdown'
+import Select from 'primevue/select'
 import Tag from 'primevue/tag'
 import Message from 'primevue/message'
 import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
 import FiltreAula from '../vigilancies/FiltreAula.vue'
+import { opcionsFiltre } from '../../filtres.js'
 
 const prefixEtiquetes = useId()
 

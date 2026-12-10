@@ -3,15 +3,15 @@
     <Dialog
       :visible="!!esborrantAmbAssignacions"
       @update:visible="(v) => { if (!v) esborrantAmbAssignacions = null }"
-      :header="esborrantAmbAssignacions ? $t(ELIMINAR[esborrantAmbAssignacions.tipus].capcalera) : ''"
+      :header="esborrantAmbAssignacions ? $t(eliminar[esborrantAmbAssignacions.tipus].capcalera) : ''"
       :modal="true"
       :style="{ width: '460px' }"
-      :breakpoints="{ '520px': '94vw' }"
+      :breakpoints="dialegFinsA(TALL_COMPACTE, '94vw')"
     >
       <div v-if="esborrantAmbAssignacions" class="esborrar-assignacions">
-        <p>{{ $t(ELIMINAR[esborrantAmbAssignacions.tipus].confirma, { code: esborrantAmbAssignacions.codi }) }}</p>
+        <p>{{ $t(eliminar[esborrantAmbAssignacions.tipus].confirma, { code: esborrantAmbAssignacions.codi }) }}</p>
         <p class="esborrar-assignacions__pregunta">
-          {{ $t(ELIMINAR[esborrantAmbAssignacions.tipus].pregunta, { count: esborrantAmbAssignacions.quantes }, esborrantAmbAssignacions.quantes) }}
+          {{ $t(eliminar[esborrantAmbAssignacions.tipus].pregunta, { count: esborrantAmbAssignacions.quantes }, esborrantAmbAssignacions.quantes) }}
         </p>
       </div>
       <template #footer>
@@ -38,7 +38,7 @@
       :modal="true"
       :style="{ width: '400px' }"
     >
-      <div class="p-fluid">
+      <Fluid>
         <div class="field">
           <label :for="prefixEtiquetes + '-camp-1'">{{ $t('common.new') }}</label>
           <InputText :id="prefixEtiquetes + '-camp-1'"
@@ -47,7 +47,7 @@
             autofocus
           />
         </div>
-      </div>
+      </Fluid>
 
       <template #footer>
         <Button :label="$t('common.cancel')" @click="mostrarDialogRenomItem = false" class="p-button-text" />
@@ -63,10 +63,12 @@
 </template>
 
 <script setup>
+import { TALL_COMPACTE, dialegFinsA } from '../../puntsDeTall'
 import { useId } from 'vue'
 import Dialog from 'primevue/dialog'
 import Button from 'primevue/button'
 import InputText from 'primevue/inputtext'
+import Fluid from 'primevue/fluid'
 
 const prefixEtiquetes = useId()
 
@@ -74,7 +76,7 @@ const esborrantAmbAssignacions = defineModel('esborrantAmbAssignacions', { requi
 const mostrarDialogRenomItem = defineModel('mostrarDialogRenomItem', { required: true })
 const renomValor = defineModel('renomValor', { required: true })
 defineProps({
-  ELIMINAR: Object,
+  eliminar: Object,
   itemEditant: String,
   esborra: Function,
   reanomenarItem: Function,

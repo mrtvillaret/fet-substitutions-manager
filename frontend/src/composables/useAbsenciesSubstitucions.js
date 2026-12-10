@@ -1,4 +1,4 @@
-import { avisaError, detallDError } from '../api/errors.js'
+import { avisaError, avisaFallada, detallDError } from '../api/errors.js'
 import { ref, computed, watch, onBeforeUnmount } from 'vue'
 import * as apiSubstitucions from '../api/substitucions.js'
 import { dataIso } from '../dates.js'
@@ -91,8 +91,8 @@ export function useAbsenciesSubstitucions({ dataISO, professors, absenciesCobert
   const datesDelRang = computed(() => {
     if (!modeRang.value || !dataFinalRang.value) return [dataISO.value]
     const dates = []
-    const fi = new Date(dataFinalRang.value + 'T00:00:00')
-    let actual = new Date(dataISO.value + 'T00:00:00')
+    const fi = new Date(`${dataFinalRang.value}T00:00:00`)
+    const actual = new Date(`${dataISO.value}T00:00:00`)
     while (actual <= fi) {
       const dow = actual.getDay()
       if (dow !== 0 && dow !== 6) dates.push(dataIso(actual))
@@ -152,12 +152,7 @@ export function useAbsenciesSubstitucions({ dataISO, professors, absenciesCobert
       if (obreSiConflicte(error, () => apiSubstitucions.desaAbsencies(dataISO.value, professorNom, {
         hores_absencia: [], hores_servei: [], force: true
       }))) return
-      avisaError(error, () => toast.add({
-        severity: 'error',
-        summary: t('common.error'),
-        detail: t('substitutions.errors.deleteAbsence'),
-        life: 3000
-      }))
+      avisaFallada(toast, t, error, t('substitutions.errors.deleteAbsence'))
     } finally {
       loading.value = false
     }

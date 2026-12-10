@@ -35,20 +35,27 @@ def test_lectura_tipada_conserva_el_contracte_diari(db_session):
     ]
 
 
-def test_els_recomptes_conserven_null_id_enter_i_timestamps_sql(db_session):
+def test_els_recomptes_donen_buits_com_la_diaria_i_conserven_id_enter_i_timestamps_sql(db_session):
     from recomptes.repositories import RecomptesRepository
 
     creada = SubstitucioRepository.create(
         db_session,
-        {"data": date(2026, 11, 9), "hora": "10:00", "professor_absent": "Prof test", "assignatura": None},
+        {
+            "data": date(2026, 11, 9),
+            "hora": "10:00",
+            "professor_absent": "Prof test",
+            "assignatura": None,
+            "aula": None,
+        },
     )
     diaria = SubstitucioRepository.get_by_date(db_session, date(2026, 11, 9))[0]
     recompte = RecomptesRepository.substitucions_entre(db_session, date(2026, 11, 9), date(2026, 11, 9))[0]
     assert isinstance(recompte, FilaSubstitucio)
     assert diaria.id == str(creada.id)
     assert recompte.id == creada.id
-    assert diaria.assignatura == ""
-    assert recompte.assignatura is None
+    # Un text buit (NULL a la taula) és "" a totes dues lectures.
+    assert (diaria.assignatura, diaria.aula) == ("", "")
+    assert (recompte.assignatura, recompte.aula) == ("", "")
     assert diaria.updated_at == creada.updated_at.isoformat()
     assert recompte.updated_at == creada.updated_at.strftime("%Y-%m-%d %H:%M:%S.%f")
     assert recompte.created_at == creada.created_at.strftime("%Y-%m-%d %H:%M:%S.%f")
@@ -66,7 +73,7 @@ def test_fila_vigilancia_es_immutable_i_sense_interficie_de_diccionari():
         fila.vigilant = "Prof test"
 
 
-def test_vigilancies_conserven_buits_diari_i_null_dels_recomptes(db_session):
+def test_vigilancies_donen_buits_com_a_text_buit_al_diari_i_als_recomptes(db_session):
     from recomptes.repositories import RecomptesRepository
     from vigilancies.files import FilaVigilancia
     from vigilancies.repositories import VigilanciaRepository
@@ -96,4 +103,4 @@ def test_vigilancies_conserven_buits_diari_i_null_dels_recomptes(db_session):
     assert diaria.vigilant == diaria.comentaris == ""
     assert diaria.updated_at == creada.updated_at.isoformat()
     assert recompte.data == date(2026, 11, 9) and recompte.hora == "10:00"
-    assert recompte.vigilant is None
+    assert recompte.vigilant == ""  # un vigilant NULL és "" a totes dues lectures

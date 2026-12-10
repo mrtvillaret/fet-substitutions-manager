@@ -2,7 +2,7 @@
 
           <div class="tab-content">
             <div class="toolbar">
-              <Dropdown :aria-label="$t('examConfig.subjects.selectLevel')"
+              <Select :aria-label="$t('examConfig.subjects.selectLevel')"
                 v-model="nivellSeleccionat"
                 :options="nivells"
                 :placeholder="$t('examConfig.subjects.selectLevel')"
@@ -29,7 +29,7 @@
                   <Button
                     icon="pi pi-pencil"
                     @click="prepararRenomAssignatura(assignatura)"
-                    class="p-button-rounded p-button-text p-button-warning p-button-sm"
+                    class="p-button-rounded p-button-text p-button-warn p-button-sm"
                     v-tooltip.top="$t('common.edit')" :aria-label="$t('common.edit')"
                   />
                   <Button
@@ -49,45 +49,22 @@
             </div>
           </div>
 
-    <!-- Diàleg afegir assignatura -->
-    <Dialog
+    <DialegAfegirCatalegExamens
       v-model:visible="mostrarDialogAfegirAssignatura"
-      :header="$t('examConfig.subjects.addTitle')"
-      :modal="true"
-      :style="{ width: '400px' }"
-    >
-      <div class="p-fluid">
-        <div class="field">
-          <label :for="prefixEtiquetes + '-camp-1'">{{ $t('examConfig.subjects.nameLabel') }}</label>
-          <InputText :id="prefixEtiquetes + '-camp-1'"
-            v-model="novaAssignatura"
-            :placeholder="$t('examConfig.subjects.namePlaceholder')"
-            @keyup.enter="afegirAssignatura"
-          />
-        </div>
-      </div>
-
-      <template #footer>
-        <Button :label="$t('common.cancel')" @click="mostrarDialogAfegirAssignatura = false" class="p-button-text" />
-        <Button
-          :label="$t('common.add')"
-          @click="afegirAssignatura"
-          class="p-button-success"
-          :disabled="!novaAssignatura"
-        />
-      </template>
-    </Dialog>
+      v-model:valor="novaAssignatura"
+      id-titol="titol-nova-assignatura"
+      :titol="$t('examConfig.subjects.addTitle')"
+      :etiqueta="$t('examConfig.subjects.nameLabel')"
+      :placeholder="$t('examConfig.subjects.namePlaceholder')"
+      :afegeix="afegirAssignatura"
+    />
 
 </template>
 
 <script setup>
-import { useId } from 'vue'
 import Button from 'primevue/button'
-import Dialog from 'primevue/dialog'
-import InputText from 'primevue/inputtext'
-import Dropdown from 'primevue/dropdown'
-
-const prefixEtiquetes = useId()
+import DialegAfegirCatalegExamens from './DialegAfegirCatalegExamens.vue'
+import Select from 'primevue/select'
 
 const nivellSeleccionat = defineModel('nivellSeleccionat', { required: true })
 const mostrarDialogAfegirAssignatura = defineModel('mostrarDialogAfegirAssignatura', { required: true })

@@ -195,7 +195,13 @@ class Consulta(NamedTuple):
 
     @classmethod
     def neta(cls, hora, tipus=None, grups=None, aula=None, vigilancia_id=None) -> "Consulta":
-        return cls((hora or "").strip(), *map(_normalitza_param, (tipus, grups, aula)), vigilancia_id)
+        return cls(
+            (hora or "").strip(),
+            _normalitza_param(tipus),
+            _normalitza_param(grups),
+            _normalitza_param(aula),
+            vigilancia_id,
+        )
 
     @property
     def clau(self) -> str:
@@ -214,7 +220,7 @@ def _context_disponibles(dia: Dia, db: Session, hores_consulta: set[str], necess
 
     substitucions_data = SubstitucioRepository.get_by_date(db, data)
     absents_per_professor = defaultdict(set)
-    absents_tipus = {}
+    absents_tipus: dict[tuple[str, str], str] = {}
     substituts_ocupats_per_hora = defaultdict(set)
     for sub in substitucions_data:
         professor = (sub.professor_absent or "").strip()
@@ -237,7 +243,7 @@ def _context_disponibles(dia: Dia, db: Session, hores_consulta: set[str], necess
 
     absents_coberts = horari.absents_coberts  # ja no hi són: no sortiran com a disponibles
 
-    activitats_per_hora = {}
+    activitats_per_hora: dict[str, dict[str, tuple[str, str]]] = {}
     for hora in hores_consulta:
         activitats_per_hora[hora] = {}
         for professor in horari.professors:
@@ -297,7 +303,7 @@ def _disponibles_de(
         (v.vigilant or "").strip() for v in context["vigilancies"] if v.hora == hora and str(v.id) != str(vigilancia_id)
     }
     config_examens = context["config_examens"]
-    titulars = frozenset()
+    titulars: frozenset[str] = frozenset()
     if config_examens is not None and tipus and tipus != "VIGILÀNCIA":
         titulars, _ = titulars_de(
             config_examens, tipus, grups or "", aula or "", context["abreviatures"], context["nivells"]
@@ -565,7 +571,7 @@ def edita(db: Session, data: date, vig_id: int, edicio) -> str | None:
     return vig_updated.updated_at.isoformat() if vig_updated.updated_at else None
 
 
-def esborra(db: Session, data: date, vig_id: int, updated_at: str = None, force: bool = False) -> None:
+def esborra(db: Session, data: date, vig_id: int, updated_at: str | None = None, force: bool = False) -> None:
     vig_abans = VigilanciaRepository.get_by_id(db, data, vig_id)
 
     if not force:
@@ -589,7 +595,8 @@ def esborra(db: Session, data: date, vig_id: int, updated_at: str = None, force:
 
 def _atzar() -> random.Random:
     """L'atzar que desfà els empats. Els tests el substitueixen per un amb
-    llavor fixa."""
+    llavor fixa. Un Random propi (no el global de substitucions.services._atzar,
+    que l'arnès de substitucions fixa amb random.seed): no s'han d'unificar."""
     return random.Random()
 
 
@@ -684,7 +691,7 @@ def calcula_assignacio(db: Session, dia: Dia, data: date, amb_guardia: bool, rng
 
         files = [
             Fila(
-                id=v.id,
+                id=v.id or "",
                 grups=grups_de(v.grups, abreviatures, nivells),
                 nivell=v.nivell,
                 titulars=titulars.get(v.id, frozenset()),

@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { defaultOptions } from 'primevue/config/config.cjs.js'
+import { defaultOptions } from 'primevue/config'
 import { textosPrimeVueCa } from '../src/primevueCa.js'
 
 const arrel = new URL('../src/', import.meta.url)
@@ -25,7 +25,7 @@ test('el català no conté els anglicismes revisats', () => {
   const errors = []
   const visita = (objecte, prefix = '') => {
     for (const [clau, valor] of Object.entries(objecte)) {
-      if (valor && typeof valor === 'object') visita(valor, prefix + clau + '.')
+      if (valor && typeof valor === 'object') visita(valor, `${prefix + clau}.`)
       else if (typeof valor === 'string' && /\b(?:slots?|items?|default|top|seeds?|greedy|backtracking)\b/i.test(valor.replace(/\{[^}]*\}/g, ''))) errors.push(prefix + clau)
     }
   }

@@ -1,0 +1,77 @@
+/* Variables de color de tota l'aplicació. Es carrega des de main.js; fora
+   d'App.vue (p. ex. un component muntat sol) també hi són. */
+:root {
+  /* Color principal (pas 4 del CSS): una sola escala, el blau; la de PrimeVue és la mateixa (temaPrimeVue.js) */
+  --principal-50: #eff6ff;
+  --principal-100: #dbeafe;
+  --principal-200: #bfdbfe;
+  --principal-300: #93c5fd;
+  --principal-400: #60a5fa;
+  --principal-500: #3b82f6;
+  --principal-600: #2563eb;
+  --principal-700: #1d4ed8;
+  --principal-800: #1e40af;
+  --principal-900: #1e3a8a;
+  /* La barra de dalt, del 600 al 700: el text blanc hi té un contrast de 5,2 a 6,7 (amb el 500, 3,7) */
+  --barra-inici: var(--principal-600);
+  --barra-final: var(--principal-700);
+  --text-color-primary: #1f2937;
+  --text-color-secondary: #6b7280;
+  --background-light: #f5f5f5;
+  --card-background: white;
+  --border-color: #e5e7eb;
+  /* Paleta (pas 3 del CSS): noms pel paper; el mateix valor que els colors que substitueixen */
+  --fons-suau: #f9fafb;
+  --fons-gris: #f3f4f6;
+  --text-titol: #111827;
+  --text-fort: #374151;
+  --text-mitja: #4b5563;
+  --text-tenue: #9ca3af;
+  --vora-forta: #d1d5db;
+  --blanc: #ffffff;
+  --vora-clara: #dfe7ef;
+  --pissarra: #2c3e50; /* fons del peu de pàgina i alguns textos foscos */
+}
+
+/* Icones dels blocs de l'informe d'Estadístiques: el blau marí, el mateix que
+   el títol del bloc (estadistiquesDialog.css); el verd blavós, teal-600 */
+:root {
+  --navy: #1e3a5f;
+  --teal: #0d9488;
+}
+
+/* Colors d'estat: èxit, avís, perill i info (escales de Tailwind, només els tons que es fan
+   servir); les insígnies Assignada/Pendent, amb els seus propis. */
+:root {
+  --exit-100: #dcfce7;
+  --exit-500: #22c55e;
+  --exit-600: #16a34a;
+  --exit-700: #15803d;
+  --exit-800: #166534;
+  --avis-50: #fffbeb;
+  --avis-100: #fef3c7;
+  --avis-500: #f59e0b;
+  --avis-600: #d97706;
+  --perill-50: #fef2f2;
+  --perill-100: #fee2e2;
+  --perill-200: #fecaca;
+  --perill-300: #fca5a5;
+  --perill-500: #ef4444;
+  --perill-600: #dc2626;
+  --perill-700: #b91c1c;
+  --perill-800: #991b1b;
+  --info-50: #f0f9ff;
+  --info-100: #e0f2fe;
+  --info-200: #bae6fd;
+  --info-400: #38bdf8;
+  --info-500: #0ea5e9;
+  --info-600: #0284c7;
+  --info-700: #0369a1;
+  --info-800: #075985;
+  --estat-assignat-fons: #d4edda;
+  --estat-assignat-vora: #c3e6cb;
+  --estat-assignat-text: #155724;
+  --estat-pendent-fons: #fff3cd;
+  --estat-pendent-vora: #ffeaa7;
+  --estat-pendent-text: #856404;
+}

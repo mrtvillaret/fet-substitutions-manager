@@ -1,29 +1,33 @@
 <template>
   <div class="grups-view">
     <div class="view-header">
-      <h2>{{ $t('groups.title') }}</h2>
+      <h2><i class="pi pi-graduation-cap icona-text icona-titol" aria-hidden="true"></i>{{ $t('groups.title') }}</h2>
       <p class="subtitle">{{ dataFormatada }}</p>
       <p class="instructions">
         {{ $t('groups.instructionsLine1') }}
-        {{ $t('groups.instructionsLine2') }}
+        <i class="pi pi-lightbulb icona-text" aria-hidden="true"></i>{{ $t('groups.instructionsLine2') }}
       </p>
-      <p class="instructions">{{ $t('groups.instructionsTeachers') }}</p>
+      <p class="instructions"><i class="pi pi-user icona-text" aria-hidden="true"></i>{{ $t('groups.instructionsTeachers') }}</p>
     </div>
 
     <!-- Carregant -->
     <div v-if="loading" class="loading">
-      <i class="pi pi-spin pi-spinner" style="font-size: 2rem;"></i>
+      <i class="pi pi-spin pi-spinner" style="font-size: var(--lletra-pagina);"></i>
       <p>{{ $t('common.loadingConfig') }}</p>
+    </div>
+
+    <div v-else-if="senseXml" class="error-message">
+      <AvisSenseHorari />
     </div>
 
     <!-- Error -->
     <div v-else-if="error" class="error-message">
-      <Message severity="error" :closable="false">{{ error }}</Message>
+      <Message severity="error">{{ error }}</Message>
     </div>
 
     <!-- Dia sense classes (p.ex. cap de setmana) -->
     <div v-else-if="!hores.length" class="error-message">
-      <Message severity="info" :closable="false">{{ $t('groups.noClassesDay') }}</Message>
+      <Message severity="info">{{ $t('groups.noClassesDay') }}</Message>
     </div>
 
     <!-- Main Content -->
@@ -36,7 +40,7 @@
         </div>
 
         <div class="save-actions">
-          <Tag v-if="teCanvis" severity="warning" :value="$t('common.unsavedChanges')" class="unsaved-tag"></Tag>
+          <Tag v-if="teCanvis" severity="warn" icon="pi pi-exclamation-triangle" :value="$t('common.unsavedChanges')" class="unsaved-tag"></Tag>
           <Button
             :label="$t('common.save')"
             @click="desarGrups"
@@ -174,7 +178,7 @@
     </div>
 
     <!-- Professors d'una franja: alliberar-ne només alguns -->
-    <OverlayPanel ref="panellProfessors">
+    <Popover ref="panellProfessors">
       <div v-if="franja" class="teachers-panel">
         <strong>{{ franja.nom }} · {{ franja.hora }}</strong>
         <p class="teachers-panel-hint">{{ $t('groups.teachersHint') }}</p>
@@ -203,7 +207,7 @@
           {{ $t('groups.reforcTodayHint') }}
         </p>
       </div>
-    </OverlayPanel>
+    </Popover>
 
     <!-- Reforços (activitats alliberades fins que tenen alumnes): franges amb alumnes -->
     <Dialog
@@ -220,7 +224,7 @@
           <Button :label="$t('groups.reforcViewWeek')" size="small"
                   :outlined="reforc.vista !== 'setmana'" @click="reforc.vista = 'setmana'" />
         </div>
-        <Dropdown :filterInputProps="{ 'aria-label': $t('common.filterOptions') }" :aria-label="$t('groups.reforcPickTeacher')"
+        <Select :pt="{ pcFilter: { root: { 'aria-label': $t('common.filterOptions') } } }" :aria-label="$t('groups.reforcPickTeacher')"
           v-if="reforc.vista === 'professor'"
           v-model="reforc.professor"
           :options="opcionsProfessorsReforc"
@@ -237,7 +241,7 @@
               <span class="reforc-count">{{ option.icona }} {{ option.amb }}/{{ option.total }}</span>
             </span>
           </template>
-        </Dropdown>
+        </Select>
         <label for="reforcData">{{ $t('groups.reforcFrom') }}</label>
         <InputText id="reforcData" v-model="reforc.data" type="date" />
       </div>
@@ -346,13 +350,14 @@ import { useToast } from 'primevue/usetoast'
 import Button from 'primevue/button'
 import Checkbox from 'primevue/checkbox'
 import Chip from 'primevue/chip'
-import OverlayPanel from 'primevue/overlaypanel'
+import Popover from 'primevue/popover'
 import Tag from 'primevue/tag'
 import Message from 'primevue/message'
 import Dialog from 'primevue/dialog'
 import InputText from 'primevue/inputtext'
-import Dropdown from 'primevue/dropdown'
+import Select from 'primevue/select'
 import { useGrups } from '../composables/useGrups'
+import AvisSenseHorari from '../components/AvisSenseHorari.vue'
 import { useDialegsInterns } from '../dialegsInterns'
 
 const toast = useToast()
@@ -370,6 +375,7 @@ const {
   loading,
   desant,
   error,
+  senseXml,
   dataFormatada,
   estaOcupat,
   marcaOcupat,

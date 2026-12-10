@@ -2,7 +2,7 @@
 
 from datetime import date, datetime
 
-from sqlalchemy import func
+from sqlalchemy import String, func
 from sqlalchemy.orm import Session
 
 from models import Substitucio, Vigilancia
@@ -11,13 +11,16 @@ from vigilancies.files import FilaVigilancia
 
 
 def _fila_substitucio(sub: Substitucio) -> FilaSubstitucio:
-    """Una substitució sencera, amb els valors tal com són a la taula: les
-    dates i els moments de creació i de modificació en el format SQL històric."""
+    """Una substitució sencera, amb els valors de la taula: les dates i els
+    moments de creació i de modificació en el format SQL històric, i un text
+    buit com a "" (com SubstitucioRepository.get_by_date)."""
     fila = {}
     for columna in Substitucio.__table__.columns:
         valor = getattr(sub, columna.key)
         if isinstance(valor, datetime):
             valor = valor.strftime("%Y-%m-%d %H:%M:%S.%f")
+        elif valor is None and isinstance(columna.type, String):
+            valor = ""
         fila[columna.name] = valor
     return FilaSubstitucio(**fila)
 
@@ -77,4 +80,4 @@ class RecomptesRepository:
             .order_by(Vigilancia.data, Vigilancia.hora, Vigilancia.ordre, Vigilancia.id)
             .all()
         )
-        return [FilaVigilancia(data=data, hora=hora, vigilant=vigilant) for data, hora, vigilant in files]
+        return [FilaVigilancia(data=data, hora=hora, vigilant=vigilant or "") for data, hora, vigilant in files]

@@ -340,9 +340,9 @@ def per_professor_i_mes(
     """Les taules professor × mes: absències i serveis dels `absents` (de
     `absencies_reals`), i substitucions fetes pels `substituts` (de `fetes`).
     Els mesos de totes aquestes files són a `mesos` (mesos_de)."""
-    absencies = {p: {m: 0 for m in mesos} for p in absents}
-    serveis = {p: {m: 0 for m in mesos} for p in absents}
-    substitucions = {p: {m: 0 for m in mesos} for p in substituts}
+    absencies = {p: dict.fromkeys(mesos, 0) for p in absents}
+    serveis = {p: dict.fromkeys(mesos, 0) for p in absents}
+    substitucions = {p: dict.fromkeys(mesos, 0) for p in substituts}
     for s in absencies_reals:
         prof = nom_absent(s)
         if prof in absencies:
@@ -392,7 +392,7 @@ def impacte_per_grup(subs_reals: list[FilaSubstitucio], mesos: list[str], mesos_
         if not grup:
             continue
         if grup not in per_grup_mes:
-            per_grup_mes[grup] = {m: 0 for m in mesos}
+            per_grup_mes[grup] = dict.fromkeys(mesos, 0)
         mes = _nom_mes(s, mesos_nom)
         if mes in mesos:  # un mes sense absències, serveis ni cobertes no hi és
             per_grup_mes[grup][mes] += 1

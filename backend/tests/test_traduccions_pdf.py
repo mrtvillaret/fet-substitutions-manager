@@ -9,6 +9,9 @@ fitxers dels PDF, més les etiquetes de les columnes i la nota de les
 vigilàncies (que es tradueixen amb una variable), ha de tenir una traducció
 activa al .mo de cada llengua, amb els mateixos camps, i el .mo ha de
 coincidir amb el .po (que no s'hagi oblidat de compilar).
+
+I a l'inrevés, a tot el backend: cap .po no té traduccions que el codi ja
+no demana (s'hi acumulaven textos d'abans que ningú no feia servir).
 """
 
 import ast
@@ -33,9 +36,17 @@ def _fitxers_pdf():
         yield BACKEND / nom
 
 
-def _textos_pdf():
+def _fitxers_backend():
+    for fitxer in sorted(BACKEND.rglob("*.py")):
+        if not {"venv", "tests"} & set(fitxer.relative_to(BACKEND).parts):
+            yield fitxer
+
+
+def _textos(fitxers):
+    """Els textos literals passats a _() o translate(), més els que es
+    tradueixen amb una variable (les etiquetes i la nota dels PDF)."""
     textos = set()
-    for fitxer in _fitxers_pdf():
+    for fitxer in fitxers:
         for node in ast.walk(ast.parse(fitxer.read_text(encoding="utf-8"))):
             nom = getattr(node, "func", None)
             nom = getattr(nom, "id", None) or getattr(nom, "attr", None)
@@ -53,7 +64,7 @@ def _textos_pdf():
     return textos
 
 
-TEXTOS = _textos_pdf()
+TEXTOS = _textos(_fitxers_pdf())
 
 
 def _cataleg(llengua):
@@ -118,3 +129,9 @@ def test_en_angles_sempre_invigilation():
     """Vigilància d'examen és «invigilation» (i vigilant, «invigilator»), mai «supervision»."""
     cataleg = _cataleg("en")
     assert sorted(t for t in TEXTOS if "supervis" in cataleg.get(t, "").lower()) == []
+
+
+@pytest.mark.parametrize("llengua", ("ca", *LLENGUES))
+def test_cap_po_no_te_traduccions_que_el_codi_no_demana(llengua):
+    sobrants = set(_po_actiu(llengua)) - _textos(_fitxers_backend()) - {""}
+    assert sobrants == set()

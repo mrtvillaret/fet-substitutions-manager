@@ -1,6 +1,8 @@
 # Filtre dels registres: IP escapçada, sense query i sense els noms de
 # professor o assignatura de la URI. Comproveu-lo en desplegar amb una petició
-# de prova (DESPLEGAMENT.md): una configuració vàlida no vol dir que filtri.
+# de prova sense sessió (p. ex. /api/substitucions/2026-01-01/1/NomDeProva?x=1):
+# al registre hi ha de sortir {professor}, sense el nom ni la query. Una
+# configuració vàlida no vol dir que filtri.
 (format-registres) {
     format filter {
         request>remote_ip ip_mask 24 48

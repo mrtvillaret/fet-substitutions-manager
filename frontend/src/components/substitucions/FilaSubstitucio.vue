@@ -47,20 +47,20 @@
     </td>
     <td>
       <span class="fila-substitucio__estat" :class="`fila-substitucio__estat--${assignada ? 'assignada' : 'pendent'}`">
-        {{ assignada ? $t('substitutions.status.assigned') : $t('substitutions.status.pending') }}
+        <i :class="['pi', assignada ? 'pi-check' : 'pi-hourglass', 'icona-text']" aria-hidden="true"></i>{{ assignada ? $t('substitutions.status.assigned') : $t('substitutions.status.pending') }}
       </span>
     </td>
     <td class="fila-substitucio__accions taula-accions">
       <button
         type="button"
-        class="taula-accio"
+        class="taula-discreta taula-accio"
         :title="$t('substitutions.actions.manageAbsences')"
         :aria-label="$t('substitutions.actions.manageAbsences')"
         @click="emit('edita', fila)"
       ><i class="pi pi-pencil" aria-hidden="true"></i></button>
       <button
         type="button"
-        class="taula-accio taula-accio--perill"
+        class="taula-discreta taula-accio taula-accio--perill"
         :title="$t('substitutions.actions.deleteAbsences', { professor: fila.professor_absent })"
         :aria-label="$t('substitutions.actions.deleteAbsences', { professor: fila.professor_absent })"
         @click="emit('esborra', fila)"
@@ -97,13 +97,13 @@ const grups = computed(() => (props.fila.grup || '').split(','))
    taules.css (.taula-fila, .taula-accio) */
 .fila-substitucio__hora {
   white-space: nowrap;
-  color: #6b7280;
-  font-size: 0.9rem;
+  color: var(--text-color-secondary);
+  font-size: var(--lletra-cos);
   text-align: center;
 }
 
 .fila-substitucio__absent {
-  color: #2c3e50;
+  color: var(--pissarra);
   font-weight: 500;
 }
 
@@ -123,37 +123,37 @@ const grups = computed(() => (props.fila.grup || '').split(','))
 .fila-substitucio__observacions {
   width: 100%;
   min-height: 2rem;
-  padding: 0.3rem 0.5rem;
-  border: 1px solid #e5e7eb;
-  border-radius: 6px;
+  padding: 0.3rem var(--espai-2);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radi-control);
   font: inherit;
 }
 
 .fila-substitucio__observacions:focus {
-  border-color: var(--primary-color, #6366f1);
+  border-color: var(--principal-500);
   outline: none;
 }
 
 .fila-substitucio__estat {
   display: inline-block;
-  padding: 0.2rem 0.5rem;
+  padding: 0.2rem var(--espai-2);
   border: 1px solid;
-  border-radius: 6px;
-  font-size: 0.85rem;
+  border-radius: var(--radi-control);
+  font-size: var(--lletra-sm);
   font-weight: 500;
   white-space: nowrap;
 }
 
 .fila-substitucio__estat--assignada {
-  border-color: #c3e6cb;
-  background: #d4edda;
-  color: #155724;
+  border-color: var(--estat-assignat-vora);
+  background: var(--estat-assignat-fons);
+  color: var(--estat-assignat-text);
 }
 
 .fila-substitucio__estat--pendent {
-  border-color: #ffeaa7;
-  background: #fff3cd;
-  color: #856404;
+  border-color: var(--estat-pendent-vora);
+  background: var(--estat-pendent-fons);
+  color: var(--estat-pendent-text);
 }
 
 .fila-substitucio__accions {

@@ -21,7 +21,8 @@ COPY . /app
 
 # UID/GID estables per als volums. El codi continua sent de root; l’aplicació
 # només escriu dades. Els bind mounts existents s’han de preparar al servidor
-# seguint DESPLEGAMENT.md: la propietat de la imatge no canvia la del volum.
+# (sudo chown -R 10001:10001 data, vegeu el README): la propietat de la imatge
+# no canvia la del volum.
 RUN groupadd --gid 10001 gestor \
     && useradd --uid 10001 --gid 10001 --no-create-home --shell /usr/sbin/nologin gestor \
     && mkdir -p /app/data \

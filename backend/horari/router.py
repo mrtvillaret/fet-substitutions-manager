@@ -130,7 +130,10 @@ def detectar_assignatures(dia: Dia = Depends(dia_del_calendari)):
     "/api/files/upload-xml", tags=["Fitxers"], response_model=XmlPujatResponse, response_model_exclude_unset=True
 )
 def upload_xml(
-    file: UploadFile = File(...), data_inici: Annotated[Data | None, Form()] = None, current_user=Depends(require_admin)
+    file: UploadFile = File(...),
+    data_inici: Annotated[Data | None, Form()] = None,
+    confirma: Annotated[bool, Form()] = False,
+    current_user=Depends(require_admin),
 ):
     """
     Puja un fitxer XML de FET i el versiona a partir d'una data de vigència.
@@ -142,8 +145,11 @@ def upload_xml(
 
     Després de desar-lo, informa de les assignacions que cal revisar amb el nou
     XML, sense modificar substitucions ni vigilàncies.
+
+    Abans de desar-lo, si li falta un dia laborable o se'n llegiran els dies per
+    ordre, respon un error perquè la web ho pregunti; `confirma` el desa igualment.
     """
-    return services.puja_xml(current_user.institucio, file.filename, file.file, data_inici)
+    return services.puja_xml(current_user.institucio, file.filename, file.file, data_inici, confirma=confirma)
 
 
 @router_admin.get(

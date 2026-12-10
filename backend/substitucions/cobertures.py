@@ -8,10 +8,11 @@ from datetime import date
 
 from grups.lectures import AlliberatsDelDia
 from horari.domain import Dia
+from models import Substitucio
 from substitucions.context import get_gestors
 from substitucions.domain import DiaEscolar
 from substitucions.encadenades import reconcilia_encadenades
-from substitucions.files import clau_fila, fila_de_proposta
+from substitucions.files import PropostaSubstitucio, clau_fila, fila_de_proposta
 from substitucions.repositories import SubstitucioRepository
 from substitucions.vigilancia_absent import crear_vigilancia_absent
 from vigilancies.repositories import VigilanciaRepository
@@ -44,7 +45,8 @@ def refresca_cobertures(data: date, hora: str, db, gestors=None) -> None:
     if not hora:
         return
 
-    existents, repetides = {}, []
+    existents: dict[str, Substitucio] = {}
+    repetides: list[int] = []
     for sub in SubstitucioRepository.get_by_date_hour_and_type(db, data, hora, "VIGILANCIA"):
         clau = clau_fila(sub.professor_absent, sub.hora, sub.assignatura or "", sub.grup or "")
         if existents.setdefault(clau, sub) is not sub:
@@ -65,12 +67,12 @@ def refresca_cobertures(data: date, hora: str, db, gestors=None) -> None:
     if sobrants:
         SubstitucioRepository.delete_by_ids(db, sobrants)
         db.flush()
-    for clau, sub in noves.items():
+    for clau, nova in noves.items():
         existent = existents.get(clau)
         if existent is None:
-            SubstitucioRepository.create(db, fila_de_proposta(data, sub))
-        elif (existent.aula or "") != (sub.aula or ""):
-            SubstitucioRepository.update(db, existent.id, {"aula": sub.aula})
+            SubstitucioRepository.create(db, fila_de_proposta(data, nova))
+        elif (existent.aula or "") != (nova.aula or ""):
+            SubstitucioRepository.update(db, existent.id, {"aula": nova.aula})
 
     # Eliminar Tipus A (VIGILANCIA_ABSENT) per professors que ja no son vigilants
     tipus_a_hora = SubstitucioRepository.get_by_date_hour_and_type(db, data, hora, "VIGILANCIA_ABSENT")
@@ -87,7 +89,7 @@ def refresca_cobertures(data: date, hora: str, db, gestors=None) -> None:
     # amb la seva primera vigilància de l'hora i, si ja no coincideix amb cap
     # de les seves vigilàncies (s'ha canviat l'aula o el grup), en pren el grup
     # i l'aula. El substitut es conserva.
-    tipus_a_existents = {}
+    tipus_a_existents: dict[str, Substitucio] = {}
     for s in SubstitucioRepository.get_by_date_hour_and_type(db, data, hora, "VIGILANCIA_ABSENT"):
         tipus_a_existents.setdefault(s.professor_absent, s)
     vigilancies_absents: dict[str, list] = {}
@@ -108,7 +110,9 @@ def refresca_cobertures(data: date, hora: str, db, gestors=None) -> None:
     _treu_vigilants_substituts(data, hora, db)
 
 
-def _cobertures_noves(data: date, hora: str, db, gestors, vigilants: list, absents_hora: set) -> dict:
+def _cobertures_noves(
+    data: date, hora: str, db, gestors, vigilants: list, absents_hora: set
+) -> dict[str, PropostaSubstitucio]:
     """Les cobertures de classe que demana l'horari a l'hora, per clau de fila."""
     substitucions_mgr, horari, _, _ = gestors or get_gestors(db.info.get("institucio"), data_iso=data)
     grups_hora = AlliberatsDelDia.get_by_date(db, data).get(hora, [])

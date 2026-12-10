@@ -10,6 +10,7 @@ from datetime import date, timedelta
 from sqlalchemy.orm import Session
 
 import rellotge
+from dates import DIES_SETMANA, nom_dia_setmana
 from errors_domini import NoValid
 from noms import ordre_alfabetic
 from recomptes.services import (
@@ -41,8 +42,6 @@ from vigilancies.files import FilaVigilancia
 # Les franges de l'horari triades al filtre per hores (normalitzades); None: totes
 Hores = Collection[str] | None
 
-DIES_SETMANA = ["Dilluns", "Dimarts", "Dimecres", "Dijous", "Divendres", "Dissabte", "Diumenge"]
-
 
 class SenseGrups(NoValid):
     pass
@@ -64,11 +63,6 @@ def interval(data_inici: date | None, data_final: date | None) -> tuple[date, da
         data_inici = rellotge.avui() - timedelta(days=30)
     valida_interval(data_inici, data_final)  # 400, com els informes
     return data_inici, data_final
-
-
-def _dia_setmana(data: date) -> str:
-    dia_idx = data.weekday()
-    return DIES_SETMANA[dia_idx] if dia_idx < len(DIES_SETMANA) else "Altres"
 
 
 def _normalitzar_dia(dia: str) -> str | None:
@@ -149,11 +143,11 @@ def _temporal(
         per_dia[dia]["a_cobrir"] += v["absencies"]
         per_dia[dia]["cobertes"] += v["substitucions"]
 
-    vigs_per_dia = {dia: 0 for dia in DIES_SETMANA}
+    vigs_per_dia = dict.fromkeys(DIES_SETMANA, 0)
     vigs_per_hora: dict[str, int] = {}
     for vig in vigilancies:
         hora = normalitzar_hora((vig.hora or "").strip())
-        vigs_per_dia[_dia_setmana(data_de(vig))] += 1
+        vigs_per_dia[nom_dia_setmana(data_de(vig))] += 1
         if hora:
             vigs_per_hora[hora] = vigs_per_hora.get(hora, 0) + 1
 
@@ -259,7 +253,7 @@ def classes_detall(
         resultats.append(
             {
                 "data": dia,
-                "dia_setmana": _dia_setmana(dia),
+                "dia_setmana": nom_dia_setmana(dia),
                 "hora": hora,
                 "grup": grup,
                 "assignatura": assignatura,
@@ -330,7 +324,7 @@ def detall_professor(db: Session, professor: str, data_inici: date, data_final: 
         dia = data_de(s)
         return {
             "data": dia,
-            "dia_setmana": _dia_setmana(dia),
+            "dia_setmana": nom_dia_setmana(dia),
             "hora": (s.hora or "").strip(),
             "grup": s.grup or "",
             "assignatura": s.assignatura or "",
@@ -369,7 +363,7 @@ def franges(db: Session, dia: str, hora: str, data_inici: date, data_final: date
     slots: dict[date, list[str]] = {}
     for s in substitucions_fetes(db, data_inici, data_final, hores):
         data = data_de(s)
-        if _dia_setmana(data) == dia_normalitzat and (s.hora or "").strip() == hora:
+        if nom_dia_setmana(data) == dia_normalitzat and (s.hora or "").strip() == hora:
             slots.setdefault(data, []).append(nom_substitut(s))
 
     per_nombre: dict[int, dict[str, int]] = {}

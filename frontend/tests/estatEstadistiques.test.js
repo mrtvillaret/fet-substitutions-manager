@@ -30,14 +30,10 @@ test('Estadístiques: el curs fixa el període i una sola consulta conté tots e
   for (const [, options] of p.peticions.slice(1)) assert.deepEqual(options.params, { data_inici: '2026-04-01', data_final: '2026-04-30', hores: ['9h'] })
   assert.equal(p.watchers.length, 3)
 })
-test('Estadístiques: les franges retiren només hores inexistents i els detalls conserven el filtre', async () => {
+test('Estadístiques: el filtre retira només hores inexistents i és el que reben els diàlegs de detall', async () => {
   const p = prepara(); await p.inicialitzarDates(); p.horesTriades.value = ['8h', 'inexistent']; await p.watchers[1][1]([p.dataInici.value, p.dataFinal.value])
-  assert.deepEqual(p.horesTriades.value, ['8h']); await p.onProfessorRowClick({ data: { professor: 'Prof 1' } })
-  assert.equal(p.professorDetailVisible.value, true); assert.deepEqual(p.professorDetail.value, { resultat: 'professor' })
-  p.classesSeleccionades.value = ['G1']; await p.carregarDetallClasses(); assert.deepEqual(p.classesDetailData.value, { resultat: 'detallClasses' }); assert.deepEqual(p.peticions.at(-1)[1].params.grups, ['G1'])
-})
-test('Estadístiques: sense grups, avís i cap consulta de detall', async () => {
-  const p = prepara(); await p.carregarDetallClasses(); assert.equal(p.peticions.length, 0); assert.equal(p.avisos[0].severity, 'warn')
+  assert.deepEqual(p.horesTriades.value, ['8h']); assert.deepEqual(p.paramsDelFiltre().hores, ['8h'])
+  // La càrrega de cada diàleg amb aquest filtre: tests/dialegsEstadistiques.test.js
 })
 test('Estadístiques: PDF manté paràmetres, selecció vàlida i ordre alfabètic', async () => {
   const p = prepara(); await p.inicialitzarDates(); p.informeProfessorSeleccionat.value = 'retirat'; await p.watchers[1][1]([p.dataInici.value, p.dataFinal.value])

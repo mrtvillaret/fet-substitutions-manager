@@ -17,9 +17,9 @@ from alembic import context, op
 
 from schema_migrations.schema import (
     LEGACY_TABLES,
-    current_signature,
+    legacy_signature,
     schema_signature,
-    validate_current,
+    validate_legacy,
     validate_vigencia,
 )
 
@@ -32,7 +32,7 @@ depends_on = None
 def upgrade():
     connection = op.get_bind()
     kind = context.config.attributes["kind"]
-    if schema_signature(connection) == current_signature(kind):
+    if schema_signature(connection) == legacy_signature(kind):
         return
     # Només des de l’esquema exacte de la 0004.
     validate_vigencia(connection, kind)
@@ -40,7 +40,7 @@ def upgrade():
         op.drop_table(table)
     connection.exec_driver_sql("UPDATE vigilancies SET vigilant = '' WHERE vigilant LIKE '--%'")
     connection.exec_driver_sql("UPDATE substitucions SET substitut = '' WHERE substitut IN ('---', 'PENDENT')")
-    validate_current(connection, kind)
+    validate_legacy(connection, kind)
 
 
 def downgrade():

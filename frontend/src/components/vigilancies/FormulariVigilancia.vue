@@ -7,15 +7,15 @@
     :header="$t('vigilancies.form.title')"
     :modal="true"
     :style="{ width: '40rem' }"
-    :breakpoints="{ '720px': '95vw' }"
+    :breakpoints="dialegFinsA(TALL_MOBIL, '95vw')"
   >
     <form class="formulari-vigilancia" @submit.prevent="desa">
       <div class="formulari-vigilancia__camp">
-        <label>{{ $t('common.hour') }} *</label>
+        <label><i class="pi pi-clock icona-text" aria-hidden="true"></i>{{ $t('common.hour') }} *</label>
         <CampDesplegable v-model="fila.hora" :options="opcions.hores" :etiqueta="$t('common.hour')" aspecte="camp" />
       </div>
       <div class="formulari-vigilancia__camp">
-        <label>{{ $t('vigilancies.columns.level') }} *</label>
+        <label><i class="pi pi-chart-bar icona-text" aria-hidden="true"></i>{{ $t('vigilancies.columns.level') }} *</label>
         <CampDesplegable
           v-model="fila.nivell"
           :options="opcions.nivells"
@@ -26,20 +26,24 @@
         />
       </div>
       <div class="formulari-vigilancia__camp">
-        <label>{{ $t('vigilancies.columns.type') }}</label>
+        <label><i class="pi pi-pen-to-square icona-text" aria-hidden="true"></i>{{ $t('vigilancies.columns.type') }}</label>
         <CampDesplegable
           v-model="fila.tipus"
-          :options="opcions.tipusDe(fila.nivell)"
+          :options="opcionsAmbBuit($t('vigilancies.placeholders.type'), opcions.tipusDe(fila.nivell))"
+          optionLabel="label"
+          optionValue="value"
           :placeholder="$t('vigilancies.placeholders.type')"
           :etiqueta="$t('vigilancies.columns.type')"
           aspecte="camp"
         />
       </div>
       <div class="formulari-vigilancia__camp">
-        <label>{{ $t('common.group') }}</label>
+        <label><i class="pi pi-graduation-cap icona-text" aria-hidden="true"></i>{{ $t('common.group') }}</label>
         <CampDesplegable
           v-model="fila.grups"
-          :options="[$t('vigilancies.placeholders.groups'), ...opcions.grupsDe(fila.nivell)]"
+          :options="opcionsAmbBuit($t('vigilancies.placeholders.groups'), opcions.grupsDe(fila.nivell))"
+          optionLabel="label"
+          optionValue="value"
           :placeholder="$t('vigilancies.placeholders.groups')"
           :etiqueta="$t('common.group')"
           aspecte="camp"
@@ -49,14 +53,16 @@
         <label>{{ $t('common.room') }}</label>
         <CampDesplegable
           v-model="fila.aula"
-          :options="[$t('vigilancies.placeholders.room'), ...opcions.aules]"
+          :options="opcionsAmbBuit($t('vigilancies.placeholders.room'), opcions.aules)"
+          optionLabel="label"
+          optionValue="value"
           :placeholder="$t('vigilancies.placeholders.room')"
           :etiqueta="$t('common.room')"
           aspecte="camp"
         />
       </div>
       <div class="formulari-vigilancia__camp">
-        <label>{{ $t('vigilancies.columns.supervisor') }} ({{ $t('vigilancies.form.optional') }})</label>
+        <label><i class="pi pi-user icona-text" aria-hidden="true"></i>{{ $t('vigilancies.columns.supervisor') }} ({{ $t('vigilancies.form.optional') }})</label>
         <AjudaVigilant :data="data" :hora="fila.hora" :nom="fila.vigilant" :text="etiquetaVigilant" :color="colorVigilant">
           <SelectorVigilant
             v-model="fila.vigilant"
@@ -67,7 +73,7 @@
         </AjudaVigilant>
       </div>
       <div class="formulari-vigilancia__camp formulari-vigilancia__camp--ample">
-        <label :for="`${prefix}-observacions`">{{ $t('common.comments') }}</label>
+        <label :for="`${prefix}-observacions`"><i class="pi pi-comment icona-text" aria-hidden="true"></i>{{ $t('common.comments') }}</label>
         <input
           :id="`${prefix}-observacions`"
           v-model="fila.comentaris"
@@ -92,12 +98,14 @@
 </template>
 
 <script setup>
+import { TALL_MOBIL, dialegFinsA } from '../../puntsDeTall'
 import { computed, ref, watch } from 'vue'
 import Button from 'primevue/button'
 import Dialog from 'primevue/dialog'
 import { adaptaVigilanciaAlNivell } from '../../vigilanciesNivell'
 import AjudaVigilant from './AjudaVigilant.vue'
 import CampDesplegable from './CampDesplegable.vue'
+import { opcionsAmbBuit } from '../../filtres.js'
 import SelectorVigilant from './SelectorVigilant.vue'
 
 const visible = defineModel('visible', { type: Boolean, default: false })
@@ -157,7 +165,7 @@ const desa = () => {
 .formulari-vigilancia {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1rem 1.25rem;
+  gap: var(--espai-4) var(--espai-5);
 }
 
 .formulari-vigilancia__camp {
@@ -173,19 +181,19 @@ const desa = () => {
 
 .formulari-vigilancia__camp label {
   font-weight: 600;
-  color: #374151;
+  color: var(--text-fort);
 }
 
 .formulari-vigilancia__text {
   min-height: 2.5rem;
   padding: 0.4rem 0.6rem;
-  border: 1px solid var(--surface-border, #d1d5db);
-  border-radius: 6px;
+  border: 1px solid var(--vora-clara);
+  border-radius: var(--radi-control);
   font: inherit;
 }
 
 .formulari-vigilancia__text:focus {
-  border-color: var(--primary-color, #6366f1);
+  border-color: var(--principal-500);
   outline: none;
 }
 

@@ -1,7 +1,7 @@
 <template>
   <div class="vigilancies-view">
     <div class="view-header">
-      <h2>{{ $t('vigilancies.title') }}</h2>
+      <h2><i class="pi pi-eye icona-text icona-titol" aria-hidden="true"></i>{{ $t('vigilancies.title') }}</h2>
       <div class="subtitle-row">
         <p class="subtitle">{{ dataFormatada }}</p>
         <div class="day-stats">
@@ -37,7 +37,7 @@
           :label="$t('vigilancies.actions.assignPending')"
           icon="pi pi-check-circle"
           @click="assignarPendents"
-          class="p-button-warning"
+          class="p-button-warn"
           :loading="assignantPendents"
           v-tooltip.bottom="$t('vigilancies.actions.assignPendingHint')"
         />
@@ -90,36 +90,39 @@
 
         <!-- Filtres -->
         <div class="filters">
-          <Dropdown
+          <Select
             v-model="filtreNivell"
-            :options="[allLabel, ...nivells]"
+            :options="opcionsFiltre(allLabel, nivells)"
+            optionLabel="label"
+            optionValue="value"
             :placeholder="$t('vigilancies.filters.level')"
             :aria-label="$t('vigilancies.filters.level')"
-            class="p-inputtext-sm"
-            style="width: 180px;"
+            class="p-inputtext-sm filtre-nivell"
           >
             <template #value="{ value }">{{ etiquetaFiltre('level', value) }}</template>
-          </Dropdown>
-          <Dropdown
+          </Select>
+          <Select
             v-model="filtreHora"
-            :options="[allLabel, ...hores]"
+            :options="opcionsFiltre(allLabel, hores)"
+            optionLabel="label"
+            optionValue="value"
             :placeholder="$t('vigilancies.filters.hour')"
             :aria-label="$t('vigilancies.filters.hour')"
-            class="p-inputtext-sm"
-            style="width: 150px;"
+            class="p-inputtext-sm filtre-curt"
           >
             <template #value="{ value }">{{ etiquetaFiltre('hour', value) }}</template>
-          </Dropdown>
-          <Dropdown
+          </Select>
+          <Select
             v-model="filtreEstat"
             :options="statusOptions"
+            optionLabel="label"
+            optionValue="value"
             :placeholder="$t('vigilancies.filters.status')"
             :aria-label="$t('vigilancies.filters.status')"
-            class="p-inputtext-sm"
-            style="width: 150px;"
+            class="p-inputtext-sm filtre-curt"
           >
             <template #value="{ value }">{{ etiquetaFiltre('status', value) }}</template>
-          </Dropdown>
+          </Select>
           <FiltreAula v-model="filtreAula" :aules="aulesDelFiltre" :etiqueta-totes="allLabel" amb-nom />
         </div>
       </div>
@@ -141,7 +144,7 @@
     </div>
 
     <!-- Sense nivells configurats (abans, una llista fixa): es creen a la configuració d'exàmens -->
-    <Message v-if="configCarregada && !nivells.length" severity="info" :closable="false" class="sense-nivells">
+    <Message v-if="configCarregada && !nivells.length" severity="info" class="sense-nivells">
       <span>{{ $t('vigilancies.noLevels') }}</span>
       <Button
         :label="$t('vigilancies.withoutOwner.openConfig')"
@@ -165,8 +168,12 @@
     <!-- Carregant: només la primera vegada; amb files ja carregades, la taula es
          queda i mostra la càrrega a sobre (tornar-la a crear costava 1,5 s) -->
     <div v-if="loading && !vigilancies.length" class="loading">
-      <i class="pi pi-spin pi-spinner" style="font-size: 2rem;"></i>
+      <i class="pi pi-spin pi-spinner" style="font-size: var(--lletra-pagina);"></i>
       <p>{{ $t('vigilancies.loading') }}</p>
+    </div>
+
+    <div v-else-if="senseXml" class="error-message">
+      <AvisSenseHorari />
     </div>
 
     <div v-else-if="error" class="error-message">
@@ -177,13 +184,12 @@
     <template v-else>
     <div class="problemes-vigilancies" aria-live="polite">
       <Message v-for="(problema, index) in problemesVisibles" :key="index"
-        :severity="{ important: 'error', avis: 'warn', informacio: 'info' }[problema.gravetat]"
-        :closable="false">
+        :severity="{ important: 'error', avis: 'warn', informacio: 'info' }[problema.gravetat]">
         {{ problema.missatge }}
       </Message>
     </div>
 
-      <Message v-if="filtresActius && vigilancies.length" severity="info" :closable="false" class="avis-ordre-filtres">
+      <Message v-if="filtresActius && vigilancies.length" severity="info" class="avis-ordre-filtres">
         {{ $t('vigilancies.table.orderDisabledByFilter') }}
       </Message>
       <TaulaVigilancies
@@ -214,32 +220,12 @@
       @desa="creaVigilancia"
     />
 
-    <PdfVigilanciesDialogs
-      v-model:confirmacioImportants="confirmacioImportants"
-      v-model:mostrarDialogValidacionsVig="mostrarDialogValidacionsVig"
-      v-model:mostrarDialogPDF="mostrarDialogPDF"
-      v-model:mostrarDialogInterval="mostrarDialogInterval"
-      v-model:pdfConfig="pdfConfig"
-      v-model:intervalConfig="intervalConfig"
-      :validacions-vig="validacionsVig"
-      :generant-p-d-f="generantPDF"
-      :opcions-nivells-pdf-dia="opcionsNivellsPdfDia"
-      :opcions-nivells-pdf-interval="opcionsNivellsPdfInterval"
-      :generant-p-d-f-interval="generantPDFInterval"
-      @cancelar-p-d-f-vig="cancelarPDFVig"
-      @continuar-p-d-f-vig="continuarPDFVig"
-      @generar-p-d-f="generarPDF"
-      @generar-p-d-f-interval="generarPDFInterval"
-    />
+    <PdfVigilanciesDialogs :pdf="pdf" />
 
     <!-- Diàleg de confirmació -->
     <ConfirmDialog></ConfirmDialog>
     <ConflicteDialog
       v-model:visible="mostrarDialogConflicte"
-      :title="$t('common.conflict.title')"
-      :message="$t('common.conflict.message')"
-      :reload-label="$t('common.conflict.reload')"
-      :overwrite-label="$t('common.conflict.overwrite')"
       @reload="gestionarConflicte"
       @overwrite="executarOverwrite"
     />
@@ -249,6 +235,7 @@
 <script setup>
 import AvisosTitularsVigilancies from '../components/vigilancies/AvisosTitularsVigilancies.vue'
 import AvisErrorCarrega from '../components/AvisErrorCarrega.vue'
+import AvisSenseHorari from '../components/AvisSenseHorari.vue'
 import { useCarregaVigilancies } from '../composables/useCarregaVigilancies'
 import { useRecarregaEnTornar } from '../composables/useRecarregaEnTornar.js'
 import { useAssignacioVigilancies } from '../composables/useAssignacioVigilancies.js'
@@ -260,12 +247,12 @@ import { usePdfVigilancies } from '../composables/usePdfVigilancies.js'
 import { ref, computed, watch, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { dataTreball } from '../dataTreball'
-import { dataIso } from '../dates'
+import { dataIso, dataLlarga } from '../dates'
 import { useToast } from 'primevue/usetoast'
 import { useConfirm } from 'primevue/useconfirm'
 import { useConfirmaEsborrar } from '../composables/useConfirmaEsborrar'
 import Button from 'primevue/button'
-import Dropdown from 'primevue/dropdown'
+import Select from 'primevue/select'
 import Message from 'primevue/message'
 import ConfirmDialog from 'primevue/confirmdialog'
 import Badge from 'primevue/badge'
@@ -277,6 +264,7 @@ import { useAjudaVigilant } from '../composables/useAjudaVigilant'
 import { useOrdreFiles } from '../composables/useOrdreFiles'
 import { useDialegsInterns } from '../dialegsInterns'
 import { ordenaAlfabeticament } from '../ordreAlfabetic'
+import { opcionsFiltre } from '../filtres'
 
 const emit = defineEmits(['anar-substitucions'])
 const toast = useToast()
@@ -293,6 +281,7 @@ const seleccionades = ref([])
 const substitucionsCount = ref(0)
 const loading = ref(false)
 const error = ref(null)
+const senseXml = ref(false)
 
 const professors = ref([])
 const hores = ref([])
@@ -307,17 +296,14 @@ const tipusPerNivell = ref({})
 const dataISO = computed(() => dataIso(dataTreball.value))
 
 const dataFormatada = computed(() => {
-  return dataTreball.value.toLocaleDateString(locale.value || 'ca-ES', {
-    weekday: 'long',
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric'
-  })
+  return dataLlarga(dataTreball.value, locale.value)
 })
 
-const { confirmacioImportants, mostrarDialogPDF, mostrarDialogInterval, generantPDF, generantPDFInterval, mostrarDialogValidacionsVig, validacionsVig, pdfConfig, intervalConfig, opcionsNivellsPdfDia, opcionsNivellsPdfInterval, mostrarDialegPDF, mostrarDialegInterval, generarPDF, continuarPDFVig, cancelarPDFVig, generarPDFInterval } = usePdfVigilancies({
+// Els diàlegs del PDF reben l'estat sencer; la vista només els obre
+const pdf = usePdfVigilancies({
   dataISO, dataTreball, nivells, toast, t
 })
+const { mostrarDialogPDF, mostrarDialogInterval, mostrarDialogValidacionsVig, mostrarDialegPDF, mostrarDialegInterval } = pdf
 
 
 const { carregarDisponibles, carregarDisponiblesPerLlista, refrescarDisponiblesHora, getDisponiblesPerHora, getVigilantLabel } = useDisponiblesVigilancies({
@@ -354,13 +340,13 @@ const getGrupsPerNivell = (nivell) => {
   return grupsPerNivell.value[nivell]
 }
 
-// Les opcions del tipus, amb l'indicació al davant
+// Els tipus d'un nivell (el marcador «-- Tipus --», el posa el camp: opcionsAmbBuit)
 const getTipusOptions = (nivell) => {
-  if (!nivell || nivell.startsWith('--') || nivell === t('vigilancies.placeholders.level')) {
-    return [t('vigilancies.placeholders.type')]
+  if (!nivell) {
+    return []
   }
   // Ja amb VIGILÀNCIA primer (vigilancies/services.py: config); un nivell que ja no és a la configuració, els ja usats
-  return [t('vigilancies.placeholders.type'), ...(tipusPerNivell.value[nivell] ?? tipusExamens.value)]
+  return tipusPerNivell.value[nivell] ?? tipusExamens.value
 }
 
 const publicaConfig = (config) => {
@@ -374,7 +360,7 @@ const publicaConfig = (config) => {
   configCarregada.value = true
 }
 const { carregarVigilancies, carregarSubstitucionsCount } = useCarregaVigilancies({
-  dataISO, loading, error, vigilancies, seleccionades, substitucionsCount, problemes,
+  dataISO, loading, error, senseXml, vigilancies, seleccionades, substitucionsCount, problemes,
   carregarDisponiblesPerLlista, publicaConfig, oblidaAjudes, t
 })
 
@@ -416,161 +402,59 @@ onMounted(async () => {
 })
 </script>
 
+<style scoped src="./capcaleraVista.css"></style>
+
+<style scoped src="../components/vigilancies/campsCompactes.css"></style>
+
 <style scoped>
 .vigilancies-view {
   width: 100%;
 }
 
-.view-header {
-  margin-bottom: 1.5rem;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.25rem;
-}
-
-.view-header h2 {
-  font-size: 2rem;
-  color: #1f2937;
-  margin-bottom: 0.5rem;
-}
-
-.subtitle {
-  color: #6b7280;
-  font-size: 0.95rem;
-  margin-bottom: 0;
-  line-height: 1.2;
-}
-
-.subtitle-row {
-  display: flex;
-  align-items: baseline;
-  gap: 1rem;
-  flex-wrap: wrap;
-}
-
-.day-stats {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  font-size: 0.85rem;
-  color: #6b7280;
-  line-height: 1;
-}
-
-.day-badge {
-  font-size: 0.8rem;
-}
-
-.day-stat-label {
-  margin-right: 0.4rem;
-  text-transform: lowercase;
-}
-
+/* La barra d'eines, l'enllaç dels recomptes i el mòbil, a capcaleraVista.css */
 .day-stat-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  cursor: pointer;
-  color: #4b5563;
-  text-decoration: none;
-  /* Un botó amb l'aspecte de l'enllaç d'abans */
-  background: none;
-  border: 0;
-  padding: 0;
-  font: inherit;
-}
-
-.day-stat-link:hover {
-  color: #2563eb;
-}
-
-/* Toolbar */
-.toolbar {
-  background: white;
-  border-radius: 8px;
-  padding: 1rem;
-  margin-bottom: 1.5rem;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-  display: flex;
-  flex-wrap: wrap; /* Allow main groups to wrap */
-  gap: 1rem;
-  align-items: center; /* Align items vertically in the middle */
-  justify-content: space-between;
+  color: var(--text-mitja);
 }
 
 .toolbar-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
+  gap: var(--espai-4);
   flex: 1 1 100%;
 }
 
 .export-actions {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--espai-2);
   flex-wrap: wrap;
 }
 
 .main-actions {
-  display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem;
 }
 
 .filters {
   display: flex;
-  gap: 0.5rem;
+  gap: var(--espai-2);
   flex-wrap: wrap;
   flex-grow: 1; /* Allow filters to take available space */
   justify-content: flex-end; /* Align filters to the right if space allows */
 }
 
+/* Amplada dels filtres (abans en línia; al mòbil, .filters .p-select hi guanya amb el 100%) */
+.filtre-nivell { width: 180px; }
+.filtre-curt { width: 150px; }
+
 /* Stat Cards */
 .stats {
   display: flex;
-  gap: 1rem;
+  gap: var(--espai-4);
   flex-wrap: wrap;
-  margin-top: 1rem; /* Add some space above stats when wrapped */
+  margin-top: var(--espai-4); /* Add some space above stats when wrapped */
   width: 100%; /* Take full width when wrapped */
   justify-content: center; /* Center stats when they wrap */
-}
-
-.stat-card {
-  background: var(--background-light);
-  color: var(--text-color-primary);
-  padding: 0.65rem 1.15rem; /* More generous padding */
-  border-radius: 8px;
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  border: 1px solid var(--border-color);
-  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-}
-
-.stat-card.assignades {
-  background: #d4edda;
-  border-color: #c3e6cb;
-  color: #155724;
-}
-
-.stat-card.pendents {
-  background: #fff3cd;
-  border-color: #ffeaa7;
-  color: #856404;
-}
-
-.stat-label {
-  font-size: 0.85rem; /* Slightly larger */
-  font-weight: 500;
-  opacity: 0.9;
-}
-
-.stat-value {
-  font-size: 1.35rem; /* Slightly larger */
-  font-weight: 700;
 }
 
 /* Loading i Error */
@@ -579,68 +463,22 @@ onMounted(async () => {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 4rem 2rem;
+  padding: 4rem var(--espai-7);
   background: white;
-  border-radius: 12px;
+  border-radius: var(--radi-panell);
   box-shadow: 0 2px 8px rgba(0,0,0,0.1);
   text-align: center;
-  gap: 1rem;
-  color: var(--primary-color);
+  gap: var(--espai-4);
+  color: var(--principal-500);
 }
 
 .error-message {
-  margin: 2rem 0;
+  margin: var(--espai-7) 0;
 }
 
-/* Mida fixa per tots els dropdowns i inputs */
-:deep(.p-inputtext-sm),
-:deep(.p-dropdown),
-:deep(.p-inputtext) {
-  height: 2.2rem !important;
-  min-height: 2.2rem !important;
-  max-height: 2.2rem !important;
-  font-size: 0.9rem !important;
-}
-
-:deep(.p-dropdown .p-dropdown-label) {
-  padding: 0.4rem 0.5rem !important;
-  line-height: 1.4rem;
-  font-size: 0.9rem !important;
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
-  white-space: nowrap !important;
-}
-
-/* Truncar text en inputs */
-:deep(.p-inputtext) {
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
-  white-space: nowrap !important;
-}
-
-:deep(.p-dropdown .p-dropdown-trigger) {
-  width: 1.5rem !important;
-  min-width: 1.5rem !important;
-}
-
-@media (max-width: 768px) {
-  .view-header h2 {
-    font-size: 1.6rem;
-  }
-
+@media (max-width: 720px) {
   .toolbar {
-    padding: 0.75rem;
-    gap: 0.75rem;
-  }
-
-  .main-actions {
-    width: 100%;
-    justify-content: flex-start;
-  }
-
-  .main-actions :deep(.p-button) {
-    flex: 1 1 160px;
-    justify-content: center;
+    gap: var(--espai-3);
   }
 
   .filters {
@@ -649,65 +487,29 @@ onMounted(async () => {
   }
 
   .stats {
-    margin-top: 0.5rem;
-    gap: 0.5rem;
-  }
-
-  .stat-card {
-    flex: 1 1 140px;
+    margin-top: var(--espai-2);
+    gap: var(--espai-2);
   }
 }
 
 @media (max-width: 520px) {
-  .main-actions :deep(.p-button) {
-    flex: 1 1 100%;
+  .filters :deep(.p-select) {
+    width: 100%;
   }
 
-  .filters :deep(.p-dropdown) {
-    width: 100% !important;
-  }
-
-  .stat-card {
-    flex: 1 1 100%;
-  }
-}
-
-/* Botó clear (X) més petit i compacte - ocult per defecte, visible en hover */
-:deep(.p-dropdown .p-dropdown-clear-icon) {
-  width: 0.9rem !important;
-  height: 0.9rem !important;
-  font-size: 0.65rem !important;
-  opacity: 0.4;
-  transition: opacity 0.2s;
-}
-
-:deep(.p-dropdown:hover .p-dropdown-clear-icon) {
-  opacity: 1;
-}
-
-:deep(.p-inputtext .p-inputtext-clear-icon) {
-  width: 0.9rem !important;
-  height: 0.9rem !important;
-  font-size: 0.65rem !important;
-  opacity: 0.4;
-  transition: opacity 0.2s;
-}
-
-:deep(.p-inputtext:hover .p-inputtext-clear-icon) {
-  opacity: 1;
-}
-
-:deep(.p-inputtext) {
-  padding: 0.4rem 0.6rem !important;
+  /* Botons d'exportar sencers; els filtres (de 40px) agafen l'espai que queda */
+  .export-actions { flex-direction: column; align-items: stretch; flex-shrink: 0; }
+  .export-actions :deep(.p-button) { white-space: nowrap; }
+  .filters { flex: 1 1 0; min-width: 0; }
 }
 
 /* Amb un filtre posat no es pot canviar l'ordre de les files */
 .avis-ordre-filtres {
-  margin: 0 0 0.75rem;
+  margin: 0 0 var(--espai-3);
 }
 
 /* Responsive */
-@media (max-width: 768px) {
+@media (max-width: 720px) {
   .toolbar {
     flex-direction: column;
     align-items: stretch;

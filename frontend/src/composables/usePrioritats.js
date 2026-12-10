@@ -1,11 +1,11 @@
-import { avisaError, detallDError } from '../api/errors.js'
+import { avisaError, avisaFallada, detallDError } from '../api/errors.js'
 import { ref, computed, onMounted, watch } from 'vue'
 import * as apiPdf from '../api/pdf'
 import { desaPdf } from '../desaPdf.js'
 import { ambDataTreball, dataTreball } from '../dataTreball'
 import { detectaAssignatures } from '../api/horari'
 import * as apiPrioritats from '../api/prioritats'
-import { dataAmbAny, dataIso } from '../dates'
+import { dataAmbAny, dataCurta, dataIso } from '../dates'
 import { novesAmbGrup } from '../noSubstituirAmbGrup'
 
 export function usePrioritats(dependents) {
@@ -13,10 +13,7 @@ export function usePrioritats(dependents) {
 
   // Data en format ISO (per l'endpoint) i text (per mostrar), + versió d'XML vigent
   const dataISO = computed(() => dataIso(dataTreball.value))
-  const dataText = computed(() =>
-    dataTreball.value.toLocaleDateString(locale.value || 'ca-ES',
-      { day: '2-digit', month: '2-digit', year: 'numeric' })
-  )
+  const dataText = computed(() => dataCurta(dataTreball.value, locale.value))
   const xmlDataInici = ref(null)
   const teBuits = ref(false)
   const xmlVersioText = computed(() => {
@@ -58,7 +55,6 @@ export function usePrioritats(dependents) {
   const prioritiesSnapshot = ref('')
   const categoriaSeleccionada = ref(null)
   const categoriaSeleccionadaIndex = ref(null)
-  const accordionActiveIndexes = ref([])  // Índexos dels accordions oberts
   const mostrarDialogAfegirCategoria = ref(false)
   const novaCategoria = ref('')
   const desantPrioritats = ref(false)
@@ -427,7 +423,7 @@ export function usePrioritats(dependents) {
 
           return {
             categories: assignaturesOrdenades,
-            activa: activa
+            activa
           }
         })
 
@@ -462,12 +458,7 @@ export function usePrioritats(dependents) {
       await carregarPrioritats()
     } catch (error) {
       console.error('Error desant prioritats:', error)
-      avisaError(error, () => toast.add({
-        severity: 'error',
-        summary: t('common.error'),
-        detail: detallDError(error) || t('config.errors.savePriorities'),
-        life: 3000
-      }))
+      avisaFallada(toast, t, error, detallDError(error) || t('config.errors.savePriorities'))
     } finally {
       desantPrioritats.value = false
     }
@@ -493,12 +484,7 @@ export function usePrioritats(dependents) {
     } catch (error) {
       console.error('Error generant PDF:', error)
       // Els errors de l'API ja els avisa l'interceptor, amb el missatge del backend
-      avisaError(error, () => toast.add({
-        severity: 'error',
-        summary: t('common.error'),
-        detail: detallDError(error) || t('config.errors.generatePDF'),
-        life: 3000
-      }))
+      avisaFallada(toast, t, error, detallDError(error) || t('config.errors.generatePDF'))
     } finally {
       generantPDFDisponibles.value = false
     }
@@ -547,12 +533,7 @@ export function usePrioritats(dependents) {
       cancelarNoSubstituir()
     } catch (error) {
       console.error('Error desant no substituir:', error)
-      avisaError(error, () => toast.add({
-        severity: 'error',
-        summary: t('common.error'),
-        detail: detallDError(error) || t('config.errors.addNoSubst'),
-        life: 3000
-      }))
+      avisaFallada(toast, t, error, detallDError(error) || t('config.errors.addNoSubst'))
       // El diàleg queda obert amb la selecció; el que ja s'ha desat passa a
       // la base i la llista de la pantalla es torna a llegir
       baseNoSubstituir.value = [...previes.filter(a => !tretes.includes(a)), ...afegides]
@@ -577,12 +558,7 @@ export function usePrioritats(dependents) {
       actualitzaNoSubstituir(await apiPrioritats.noSubstituir())
     } catch (error) {
       console.error('Error eliminant no substituir:', error)
-      avisaError(error, () => toast.add({
-        severity: 'error',
-        summary: t('common.error'),
-        detail: detallDError(error) || t('config.errors.deleteNoSubst'),
-        life: 3000
-      }))
+      avisaFallada(toast, t, error, detallDError(error) || t('config.errors.deleteNoSubst'))
     }
   }
 
@@ -598,10 +574,10 @@ export function usePrioritats(dependents) {
     if (!header) return
 
     // Si ja s'ha clicat al botó toggle directament, no fer res
-    if (event.target.closest('.p-panel-toggler')) return
+    if (event.target.closest('.p-panel-toggle-button')) return
 
     // Trobar el botó toggle i fer-hi clic
-    const toggleBtn = header.querySelector('.p-panel-toggler')
+    const toggleBtn = header.querySelector('.p-panel-toggle-button')
     if (toggleBtn) {
       toggleBtn.click()
     }
@@ -634,7 +610,6 @@ export function usePrioritats(dependents) {
     prioritiesSnapshot,
     categoriaSeleccionada,
     categoriaSeleccionadaIndex,
-    accordionActiveIndexes,
     mostrarDialogAfegirCategoria,
     novaCategoria,
     desantPrioritats,

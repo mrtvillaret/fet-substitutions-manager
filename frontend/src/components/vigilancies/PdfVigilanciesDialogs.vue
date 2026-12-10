@@ -4,19 +4,22 @@
       v-model:confirmacioImportants="confirmacioImportants"
       :validacions="validacionsVig"
       :generant="generantPDF"
-      @cancela="emit('cancelarPDFVig')"
-      @continua="emit('continuarPDFVig')"
+      @cancela="cancelarPDFVig()"
+      @continua="continuarPDFVig()"
     />
 
     <!-- Diàleg Exportar PDF -->
     <Dialog
       v-model:visible="mostrarDialogPDF"
-      :header="$t('vigilancies.dialogs.pdfTitle')"
       :modal="true"
       :style="{ width: '500px', maxWidth: 'calc(100vw - 2rem)' }"
       :closable="true"
+      aria-labelledby="titol-pdf-vigilancies"
     >
-      <div class="p-fluid">
+      <template #header>
+        <span id="titol-pdf-vigilancies" class="p-dialog-title"><i class="pi pi-file-pdf icona-text icona-titol" aria-hidden="true"></i>{{ $t('vigilancies.dialogs.pdfTitle') }}</span>
+      </template>
+      <Fluid>
         <div class="field">
           <label :for="prefixEtiquetes + '-camp-1'">{{ $t('vigilancies.dialogs.levelsLabel') }}</label>
           <MultiSelect :aria-label="$t('vigilancies.dialogs.levelsLabel')" :inputId="prefixEtiquetes + '-camp-1'"
@@ -37,14 +40,14 @@
           prefix="vig"
           :opcions-propies="[{ clau: 'includeSubstitucions', etiqueta: 'vigilancies.dialogs.includeSubstitucions' }]"
         />
-      </div>
+      </Fluid>
 
       <template #footer>
         <Button :label="$t('common.cancel')" @click="mostrarDialogPDF = false" class="p-button-text" />
         <Button
           :label="$t('vigilancies.dialogs.generatePdf')"
           icon="pi pi-file-pdf"
-          @click="emit('generarPDF')"
+          @click="generarPDF()"
           class="p-button-success"
           :disabled="opcionsNivellsPdfDia.length > 0 && !pdfConfig.nivells?.length"
           :loading="generantPDF"
@@ -55,15 +58,18 @@
     <!-- Diàleg PDF Interval -->
     <Dialog
       v-model:visible="mostrarDialogInterval"
-      :header="$t('vigilancies.dialogs.intervalTitle')"
       :modal="true"
       :style="{ width: '550px', maxWidth: 'calc(100vw - 2rem)' }"
       :closable="true"
+      aria-labelledby="titol-pdf-interval"
     >
-      <div class="p-fluid">
+      <template #header>
+        <span id="titol-pdf-interval" class="p-dialog-title"><i class="pi pi-calendar icona-text icona-titol" aria-hidden="true"></i>{{ $t('vigilancies.dialogs.intervalTitle') }}</span>
+      </template>
+      <Fluid>
         <div class="field">
           <label :for="prefixEtiquetes + '-camp-2'">{{ $t('vigilancies.dialogs.startDateLabel') }}</label>
-          <Calendar :inputId="prefixEtiquetes + '-camp-2'"
+          <DatePicker :inputId="prefixEtiquetes + '-camp-2'"
             v-model="intervalConfig.dataInici"
             dateFormat="yy-mm-dd"
             :placeholder="$t('vigilancies.dialogs.startDate')"
@@ -73,7 +79,7 @@
 
         <div class="field">
           <label :for="prefixEtiquetes + '-camp-3'">{{ $t('vigilancies.dialogs.endDateLabel') }}</label>
-          <Calendar :inputId="prefixEtiquetes + '-camp-3'"
+          <DatePicker :inputId="prefixEtiquetes + '-camp-3'"
             v-model="intervalConfig.dataFinal"
             dateFormat="yy-mm-dd"
             :placeholder="$t('vigilancies.dialogs.endDate')"
@@ -105,14 +111,14 @@
             { clau: 'includeSubstitucions', etiqueta: 'vigilancies.dialogs.includeSubstitucions' }
           ]"
         />
-      </div>
+      </Fluid>
 
       <template #footer>
         <Button :label="$t('common.cancel')" @click="mostrarDialogInterval = false" class="p-button-text" />
         <Button
           :label="$t('vigilancies.dialogs.generatePdf')"
           icon="pi pi-file-pdf"
-          @click="emit('generarPDFInterval')"
+          @click="generarPDFInterval()"
           class="p-button-success"
           :disabled="!intervalConfig.dataInici || !intervalConfig.dataFinal || (opcionsNivellsPdfInterval.length > 0 && !intervalConfig.nivells?.length)"
           :loading="generantPDFInterval"
@@ -127,84 +133,28 @@ import { useId } from 'vue'
 import Dialog from 'primevue/dialog'
 import Button from 'primevue/button'
 import MultiSelect from 'primevue/multiselect'
-import Calendar from 'primevue/calendar'
+import DatePicker from 'primevue/datepicker'
+import Fluid from 'primevue/fluid'
 import PdfOpcionsComunes from '../PdfOpcionsComunes.vue'
 import RevisioPdfDialog from '../RevisioPdfDialog.vue'
 
 const prefixEtiquetes = useId()
 
-const mostrarDialogValidacionsVig = defineModel('mostrarDialogValidacionsVig', { required: true })
-const mostrarDialogPDF = defineModel('mostrarDialogPDF', { required: true })
-const mostrarDialogInterval = defineModel('mostrarDialogInterval', { required: true })
-const confirmacioImportants = defineModel('confirmacioImportants', { required: true })
-const pdfConfig = defineModel('pdfConfig', { required: true })
-const intervalConfig = defineModel('intervalConfig', { required: true })
-defineProps({
-  validacionsVig: { type: Object, required: true },
-  generantPDF: { type: Boolean, required: true },
-  opcionsNivellsPdfDia: { type: Array, required: true },
-  opcionsNivellsPdfInterval: { type: Array, required: true },
-  generantPDFInterval: { type: Boolean, required: true }
-})
-const emit = defineEmits(['cancelarPDFVig', 'continuarPDFVig', 'generarPDF', 'generarPDFInterval'])
+// L'estat i les accions són els d'usePdfVigilancies (la vista el crea i el passa sencer)
+const props = defineProps({ pdf: { type: Object, required: true } })
+const {
+  mostrarDialogValidacionsVig, mostrarDialogPDF, mostrarDialogInterval, confirmacioImportants, pdfConfig, intervalConfig,
+  validacionsVig, generantPDF, opcionsNivellsPdfDia, opcionsNivellsPdfInterval, generantPDFInterval,
+  cancelarPDFVig, continuarPDFVig, generarPDF, generarPDFInterval
+} = props.pdf
 </script>
 
+
 <style scoped>
-/* Mida fixa per tots els dropdowns i inputs */
-:deep(.p-inputtext-sm),
-:deep(.p-dropdown),
-:deep(.p-inputtext) {
-  height: 2.2rem !important;
-  min-height: 2.2rem !important;
-  max-height: 2.2rem !important;
-  font-size: 0.9rem !important;
-}
-:deep(.p-dropdown .p-dropdown-label) {
-  padding: 0.4rem 0.5rem !important;
-  line-height: 1.4rem;
-  font-size: 0.9rem !important;
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
-  white-space: nowrap !important;
-}
-/* Truncar text en inputs */
-:deep(.p-inputtext) {
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
-  white-space: nowrap !important;
-}
-:deep(.p-dropdown .p-dropdown-trigger) {
-  width: 1.5rem !important;
-  min-width: 1.5rem !important;
-}
-/* Botó clear (X) més petit i compacte - ocult per defecte, visible en hover */
-:deep(.p-dropdown .p-dropdown-clear-icon) {
-  width: 0.9rem !important;
-  height: 0.9rem !important;
-  font-size: 0.65rem !important;
-  opacity: 0.4;
-  transition: opacity 0.2s;
-}
-:deep(.p-dropdown:hover .p-dropdown-clear-icon) {
-  opacity: 1;
-}
-:deep(.p-inputtext .p-inputtext-clear-icon) {
-  width: 0.9rem !important;
-  height: 0.9rem !important;
-  font-size: 0.65rem !important;
-  opacity: 0.4;
-  transition: opacity 0.2s;
-}
-:deep(.p-inputtext:hover .p-inputtext-clear-icon) {
-  opacity: 1;
-}
-:deep(.p-inputtext) {
-  padding: 0.4rem 0.6rem !important;
-}
 .field label {
   display: block;
-  margin-bottom: 0.5rem;
+  margin-bottom: var(--espai-2);
   font-weight: 500;
-  color: #374151;
+  color: var(--text-fort);
 }
 </style>

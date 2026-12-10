@@ -52,7 +52,7 @@ aquest projecte cobreix tot el flux en una sola aplicació, autoallotjable i gra
 
 ## Arquitectura
 
-**Stack:** FastAPI + Vue 3 + PrimeVue · SQLite · Docker + Caddy
+**Stack:** FastAPI + Vue 3 + PrimeVue 4 · SQLite · Docker + Caddy
 
 ### Topologia (runtime)
 
@@ -128,7 +128,7 @@ generació, veure [ARQUITECTURA.md](ARQUITECTURA.md).
 
 Per provar l'aplicació amb les dades d'exemple incloses, sense Docker ni domini.
 
-**Requisits:** Python 3.10+ i Node.js 22+
+**Requisits:** Python 3.13 (com a mínim 3.12) i Node.js 22 o més
 
 ### 1. Clonar
 
@@ -154,7 +154,7 @@ uvicorn main:app --reload --host 0.0.0.0 --port 8000
 ```
 
 El backend crea automàticament les BDs (`auth.db` i `data/{APP_INSTITUCIO}/gestor.db`)
-al primer arrencat i, si encara no hi ha cap usuari, un super_admin segons
+a la primera arrencada i, si encara no hi ha cap usuari, un super_admin segons
 `ADMIN_USERNAME`/`ADMIN_PASSWORD` del `.env`.
 
 API disponible a `http://localhost:8000` · Documentació a `http://localhost:8000/docs`
@@ -176,7 +176,7 @@ mitjançant el proxy de Vite.
 
 ### 4. Carregar les dades d'exemple
 
-Un cop dins, ves a **Configuració > Importar XML** i puja `data/exemple/teachers.xml`.
+Un cop dins, ves a **Configuració > Sistema i Fitxers > Fitxer XML de FET** i puja `data/exemple/teachers.xml`.
 És un horari d'exemple generat amb FET.
 
 ### 5. Proves (opcional)
@@ -184,10 +184,11 @@ Un cop dins, ves a **Configuració > Importar XML** i puja `data/exemple/teacher
 ```bash
 cd backend
 pip install -r requirements-dev.txt
+# els tests dels PDF necessiten pdftotext (Debian/Ubuntu: sudo apt-get install poppler-utils)
 pytest tests/
 ```
 
-Més de 700 tests sobre institucions temporals amb l'horari d'exemple; la
+Més de 2.600 tests sobre institucions temporals amb l'horari d'exemple; la
 majoria passen per l'API i comproven el que queda desat a la BD. Els de
 regressió del planificador fan servir també l'horari d'exemple.
 
@@ -202,8 +203,10 @@ i serveix l'app a `http://localhost:8080`.
 ```bash
 cp .env.example .env
 cp docker-compose.local.yml.example docker-compose.local.yml
+# El backend s'executa com a UID 10001 i ha d'escriure a data/
+sudo chown -R 10001:10001 data
 # Edita .env: genera SECRET_KEY (openssl rand -hex 32), posa COOKIE_SECURE=false
-# (cal per HTTP plain) i una ADMIN_PASSWORD
+# (cal per a HTTP sense xifrar) i una ADMIN_PASSWORD
 
 docker compose -f docker-compose.local.yml up --build -d
 ```
@@ -231,6 +234,8 @@ cd fet-substitutions-manager
 cp .env.example .env
 cp Caddyfile.example Caddyfile
 cp docker-compose.yml.example docker-compose.yml
+# El backend s'executa com a UID 10001 i ha d'escriure a data/
+sudo chown -R 10001:10001 data
 ```
 
 Edita el `.env`:
@@ -239,7 +244,7 @@ Edita el `.env`:
 SECRET_KEY=        # obligatòria — genera-la amb: openssl rand -hex 32
 APP_INSTITUCIO=nom_del_centre      # slug sense espais/accents
 ADMIN_INSTITUCIO=nom_del_centre    # idèntic a APP_INSTITUCIO
-ADMIN_PASSWORD=una-contrasenya-segura   # obligatòria al primer arrencada
+ADMIN_PASSWORD=una-contrasenya-segura   # obligatòria a la primera arrencada
 ```
 
 Edita el `Caddyfile` i substitueix `el-teu-domini.exemple.com` pel teu domini real
@@ -265,7 +270,7 @@ Si es perd l'accés del superadmin, es recupera amb `ADMIN_PASSWORD_RECUPERACIO`
 - Entra com a `super_admin` amb la contrasenya definida a `ADMIN_PASSWORD`
 - **Canvia la contrasenya** immediatament des de Configuració > Usuaris
 - Puja l'XML del teu centre (generat per [FET](https://lalescu.ro/liviu/fet/))
-  des de Configuració > Importar XML
+  des de Configuració > Sistema i Fitxers > Fitxer XML de FET
 
 ### Registre d'accessos
 
@@ -279,6 +284,11 @@ cd /ruta/al/projecte
 git pull
 docker compose up --build -d
 ```
+
+Si la versió nova porta una migració d'esquema, el backend no arrenca fins que
+es migren les bases de dades: feu una còpia de `data/` i feu servir
+`scripts.migra_esquemes` (`--comprova` i després `--aplica --backup-dir`; vegeu
+«Esquemes i configuració persistent» a [ARQUITECTURA.md](ARQUITECTURA.md)).
 
 ---
 
@@ -331,7 +341,7 @@ Totes les dades es troben a la carpeta `./data/`. Fes còpies periòdiques d'aqu
 
 ```bash
 # Exemple mínim amb rsync
-rsync -a /opt/gestor/data/ /backup/gestor-data/
+rsync -a /ruta/al/projecte/data/ /backup/gestor-data/
 ```
 
 ---

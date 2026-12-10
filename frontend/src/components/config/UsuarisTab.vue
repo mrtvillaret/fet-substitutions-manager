@@ -3,7 +3,7 @@
     <div class="toolbar" style="margin-bottom: 0.75rem;">
       <span>{{ $t('config.users.title') }}</span>
       <div class="user-tools">
-        <Dropdown :aria-label="$t('config.users.filterInstitution')" :inputId="prefixEtiquetes + '-camp-1'"
+        <Select :aria-label="$t('config.users.filterInstitution')" :labelId="prefixEtiquetes + '-camp-1'"
           v-if="props.currentRole === 'super_admin'"
           v-model="userInstitutionFilter"
           :options="userInstitutionOptions"
@@ -96,7 +96,7 @@
           <span>{{ usuariEditant ? $t('config.users.editTitle') : $t('config.users.addTitle') }}</span>
         </span>
       </template>
-      <div class="p-fluid">
+      <Fluid>
         <div class="field">
           <label :for="prefixEtiquetes + '-camp-2'">{{ $t('config.users.username') }}</label>
           <InputText :id="prefixEtiquetes + '-camp-2'" v-model="usuariForm.username" autocomplete="new-username" name="new-username" />
@@ -114,7 +114,7 @@
         </div>
         <div class="field">
           <label :for="prefixEtiquetes + '-camp-4'">{{ $t('config.users.role') }}</label>
-          <Dropdown :aria-label="$t('config.users.role')" :inputId="prefixEtiquetes + '-camp-4'"
+          <Select :aria-label="$t('config.users.role')" :labelId="prefixEtiquetes + '-camp-4'"
             v-model="usuariForm.role"
             :options="roleOptions"
             optionLabel="label"
@@ -124,7 +124,7 @@
         </div>
         <div v-if="props.currentRole === 'super_admin'" class="field">
           <label :for="prefixEtiquetes + '-camp-5'">{{ $t('config.users.institucio') }}</label>
-          <Dropdown :aria-label="$t('config.users.institucio')" :inputId="prefixEtiquetes + '-camp-5'"
+          <Select :aria-label="$t('config.users.institucio')" :labelId="prefixEtiquetes + '-camp-5'"
             v-model="usuariForm.institucio"
             :options="institucionsOptions"
             class="w-full"
@@ -134,7 +134,7 @@
           <Checkbox :aria-label="$t('config.users.active')" v-model="usuariForm.active" binary />
           <span>{{ $t('config.users.active') }}</span>
         </div>
-      </div>
+      </Fluid>
 
       <template #footer>
         <Button :label="$t('common.cancel')" class="p-button-text" @click="tancarDialogUsuari" />
@@ -150,7 +150,7 @@
 </template>
 
 <script setup>
-import { avisaError, detallDError } from '../../api/errors.js'
+import { avisaFallada, detallDError } from '../../api/errors.js'
 import { useId } from 'vue'
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -159,13 +159,14 @@ import * as apiUsuaris from '../../api/usuaris'
 import { useToast } from 'primevue/usetoast'
 import { useConfirmaEsborrar } from '../../composables/useConfirmaEsborrar'
 import Dialog from 'primevue/dialog'
-import Dropdown from 'primevue/dropdown'
+import Select from 'primevue/select'
 import InputText from 'primevue/inputtext'
 import Password from 'primevue/password'
 import Button from 'primevue/button'
 import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
 import Checkbox from 'primevue/checkbox'
+import Fluid from 'primevue/fluid'
 
 const prefixEtiquetes = useId()
 
@@ -254,12 +255,7 @@ const carregarUsuaris = async () => {
     users.value = response.data || []
   } catch (error) {
     console.error('Error carregant usuaris:', error)
-    avisaError(error, () => toast.add({
-      severity: 'error',
-      summary: t('common.error'),
-      detail: t('config.users.loadError'),
-      life: 3000
-    }))
+    avisaFallada(toast, t, error, t('config.users.loadError'))
   } finally {
     usersLoading.value = false
   }
@@ -355,12 +351,7 @@ const desarUsuari = async () => {
     resetUsuariForm()
   } catch (error) {
     console.error('Error desant usuari:', error)
-    avisaError(error, () => toast.add({
-      severity: 'error',
-      summary: t('common.error'),
-      detail: detallDError(error) || t('config.users.saveError'),
-      life: 3000
-    }))
+    avisaFallada(toast, t, error, detallDError(error) || t('config.users.saveError'))
   }
 }
 
@@ -383,12 +374,7 @@ const desactivarUsuari = (user) => {
         await carregarUsuaris()
       } catch (error) {
         console.error('Error desactivant usuari:', error)
-        avisaError(error, () => toast.add({
-          severity: 'error',
-          summary: t('common.error'),
-          detail: detallDError(error) || t('config.users.deleteError'),
-          life: 3000
-        }))
+        avisaFallada(toast, t, error, detallDError(error) || t('config.users.deleteError'))
       }
     }
   })
@@ -413,12 +399,7 @@ const eliminarUsuari = (user) => {
         await carregarUsuaris()
       } catch (error) {
         console.error('Error eliminant usuari:', error)
-        avisaError(error, () => toast.add({
-          severity: 'error',
-          summary: t('common.error'),
-          detail: detallDError(error) || t('config.users.deleteError'),
-          life: 3000
-        }))
+        avisaFallada(toast, t, error, detallDError(error) || t('config.users.deleteError'))
       }
     }
   })
@@ -430,99 +411,39 @@ onMounted(() => {
 })
 </script>
 
-<style scoped>
-.tab-content {
-  padding: 0.5rem 0;
-  min-height: 400px;
-}
+<style scoped src="./configComu.css"></style>
 
-.toolbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 1rem;
-  padding: 0.75rem;
-  background: #f9fafb;
-  border-radius: 6px;
-}
+<style scoped>
 
 .user-tools {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--espai-2);
 }
 
-.table-actions {
-  display: inline-flex;
-  gap: 0.25rem;
-  align-items: center;
-  justify-content: center;
+/* «Nou usuari» en una línia */
+.user-tools :deep(.p-button) {
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
-.dialog-header {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-weight: 600;
-}
-
-.field {
-  margin-bottom: 1.5rem;
-}
-
-.field label {
-  display: block;
-  margin-bottom: 0.5rem;
-  font-weight: 500;
-  color: #374151;
-  font-size: 0.95rem;
+/* Al mòbil, la taula es desplaça en lloc de deixar fora la columna d'accions */
+:deep(.p-datatable-table-container) {
+  overflow-x: auto;
 }
 
 .checkbox-field {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-}
-
-.w-full {
-  width: 100%;
+  gap: var(--espai-2);
 }
 
 .user-role-dropdown {
   width: 100%;
 }
-
-:deep(.password-with-eye) {
-  width: 100%;
-}
-
-:deep(.password-with-eye .p-password),
-:deep(.password-with-eye.p-icon-field) {
-  position: relative;
-  width: 100%;
-}
-
-:deep(.password-with-eye .p-password-input),
-:deep(.password-with-eye.p-icon-field-right > .p-inputtext) {
-  width: 100%;
-  height: 2.25rem;
-  line-height: 2.25rem;
-  padding-right: 2.75rem;
-}
-
-:deep(.password-with-eye .p-input-icon),
-:deep(.password-with-eye .p-password-show-icon),
-:deep(.password-with-eye .p-password-hide-icon) {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  right: 0.75rem;
-  line-height: 1;
-  cursor: pointer;
-}
-@media (max-width: 600px) {
-  .toolbar, .user-tools { flex-wrap: wrap; gap: 0.5rem; min-width: 0; }
+@media (max-width: 720px) {
+  .toolbar, .user-tools { flex-wrap: wrap; gap: var(--espai-2); min-width: 0; }
   .user-tools { width: 100%; }
-  .user-tools > .p-dropdown { flex: 1 1 100%; min-width: 0; }
+  .user-tools > .p-select { flex: 1 1 100%; min-width: 0; }
 }
 </style>

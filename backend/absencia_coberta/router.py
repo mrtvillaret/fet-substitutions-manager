@@ -29,9 +29,7 @@ def crea_absencia_coberta(
     db: Session = Depends(get_db),
     current_user: UsuariActual = Depends(require_admin),
 ):
-    resultat = services.crea(
-        db, current_user.institucio, absencia.professor, absencia.data_inici, absencia.data_final, absencia.motiu
-    )
+    resultat = services.crea(db, current_user.institucio, absencia.professor, absencia.data_inici, absencia.data_final)
     return {"success": True, "message": "Absència coberta afegida", **resultat}
 
 

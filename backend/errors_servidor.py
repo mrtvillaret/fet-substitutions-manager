@@ -56,7 +56,7 @@ async def _gestor_http(request: Request, exc: StarletteHTTPException):
     return await http_exception_handler(request, exc)
 
 
-STATUS_PER_CATEGORIA = {NoAutenticat: 401, NoTrobat: 404, NoPermes: 403, NoValid: 400, Conflicte: 409}
+STATUS_PER_CATEGORIA: dict[type, int] = {NoAutenticat: 401, NoTrobat: 404, NoPermes: 403, NoValid: 400, Conflicte: 409}
 
 
 async def _gestor_error_de_domini(request: Request, exc: ErrorDeDomini):

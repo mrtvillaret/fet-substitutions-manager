@@ -42,7 +42,7 @@ class AlliberamentsPeriodeRepository:
             (t, c, h): canvi
             for (t, c, _d, h), canvi in AlliberamentsPeriodeRepository.darrers(db, data, dia_setmana).items()
         }
-        result = {}
+        result: dict[str, list[dict]] = {}
         for (tipus, clau, hora), c in darrer.items():
             if c.alliberat:
                 result.setdefault(hora, []).append({"tipus": tipus, "clau": clau, "des_de": c.des_de})
@@ -142,7 +142,7 @@ class GrupsAlliberatsRepository:
         """Només el que s'ha marcat aquell dia (sense els alliberaments per període)"""
         grups = db.query(GrupAlliberat).filter(GrupAlliberat.data == data).all()
 
-        result = {}
+        result: dict[str, list[str]] = {}
         for g in grups:
             if g.hora not in result:
                 result[g.hora] = []
@@ -240,7 +240,9 @@ class AbreviaturaGrupRepository:
         return nova_abrev.id
 
     @staticmethod
-    def update(db: Session, abreviatura_id: int, grups_originals: str = None, abreviatura: str = None) -> bool:
+    def update(
+        db: Session, abreviatura_id: int, grups_originals: str | None = None, abreviatura: str | None = None
+    ) -> bool:
         """Actualitza una abreviatura"""
 
         abrev = db.query(AbreviaturaGrup).filter(AbreviaturaGrup.id == abreviatura_id).first()

@@ -1,24 +1,27 @@
 <template>
   <!-- Filtre per aula (Vigilàncies i Configuració d'exàmens). Amb «ENLLAÇ» es
        veu de seguida qui fa d'enllaç. Amb cerca: hi pot haver moltes aules. -->
-  <Dropdown :filterInputProps="{ 'aria-label': $t('common.filterOptions') }"
+  <Select :pt="{ pcFilter: { root: { 'aria-label': $t('common.filterOptions') } } }"
     v-model="aula"
-    :options="[etiquetaTotes, ...aules]"
+    :options="opcionsFiltre(etiquetaTotes, aules)"
+    optionLabel="label"
+    optionValue="value"
     :placeholder="$t('vigilancies.filters.room')"
     :aria-label="$t('vigilancies.filters.room')"
     filter
     class="p-inputtext-sm filtre-aula"
   >
     <template v-if="ambNom" #value="{ value }">
-      {{ !value || value === etiquetaTotes ? $t('vigilancies.filters.roomAll') : $t('vigilancies.filters.roomValue', { valor: value }) }}
+      {{ !value || value === TOTS ? $t('vigilancies.filters.roomAll') : $t('vigilancies.filters.roomValue', { valor: value }) }}
     </template>
-  </Dropdown>
+  </Select>
 </template>
 
 <script setup>
-import Dropdown from 'primevue/dropdown'
+import Select from 'primevue/select'
+import { TOTS, opcionsFiltre } from '../../filtres.js'
 
-// El valor és l'aula triada, o `etiquetaTotes` (sense filtre)
+// El valor és l'aula triada, o TOTS (sense filtre); `etiquetaTotes`, el text d'aquesta opció
 const aula = defineModel({ type: String, default: '' })
 defineProps({
   aules: { type: Array, default: () => [] },

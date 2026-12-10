@@ -3,24 +3,24 @@
 }
 
 .view-header {
-  margin-bottom: 1.5rem;
+  margin-bottom: var(--espai-6);
 }
 
 .view-header h2 {
-  font-size: 2rem;
-  color: #1f2937;
-  margin-bottom: 0.5rem;
+  font-size: var(--lletra-pagina);
+  color: var(--text-color-primary);
+  margin-bottom: var(--espai-2);
 }
 
 .subtitle {
-  color: #6b7280;
-  font-size: 0.95rem;
-  margin-bottom: 0.5rem;
+  color: var(--text-color-secondary);
+  font-size: var(--lletra-cos);
+  margin-bottom: var(--espai-2);
 }
 
 .instructions {
-  color: #6b7280;
-  font-size: 0.9rem;
+  color: var(--text-color-secondary);
+  font-size: var(--lletra-cos);
   font-style: italic;
   margin: 0;
 }
@@ -31,50 +31,50 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 4rem 2rem;
+  padding: 4rem var(--espai-7);
   background: white;
-  border-radius: 12px;
+  border-radius: var(--radi-panell);
   box-shadow: 0 2px 8px rgba(0,0,0,0.1);
   text-align: center;
-  gap: 1rem;
-  color: #667eea;
+  gap: var(--espai-4);
+  color: var(--principal-500);
 }
 
 .error-message {
-  margin: 2rem 0;
+  margin: var(--espai-7) 0;
 }
 
 /* Toolbar */
 .toolbar {
   background: white;
-  border-radius: 8px;
-  padding: 1rem;
-  margin-bottom: 1.5rem;
+  border-radius: var(--radi-targeta);
+  padding: var(--espai-4);
+  margin-bottom: var(--espai-6);
   box-shadow: 0 1px 3px rgba(0,0,0,0.1);
   display: flex;
   justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
-  gap: 1rem;
+  gap: var(--espai-4);
 }
 
 .actions-group {
   display: flex;
-  gap: 0.5rem;
+  gap: var(--espai-2);
 }
 
 .save-actions {
   display: flex;
   align-items: center;
-  gap: 1rem;
+  gap: var(--espai-4);
 }
 
 /* Editor */
 .content-card {
   background: white;
-  border-radius: 12px;
+  border-radius: var(--radi-panell);
   box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-  padding: 1.5rem;
+  padding: var(--espai-6);
 }
 
 /* Taula */
@@ -82,44 +82,46 @@
   overflow: auto;
   max-height: calc(100vh - 16rem);
   min-height: 12rem;
-  margin-bottom: 1rem;
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
+  margin-bottom: var(--espai-4);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radi-targeta);
 }
 
 .grups-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.9rem;
+  font-size: var(--lletra-cos);
 }
 
 .grups-table thead {
-  background: #f9fafb;
+  background: var(--fons-suau);
   position: sticky;
   top: 0;
   z-index: 10;
 }
 
 .grups-table th {
-  padding: 0.75rem 0.5rem;
+  padding: var(--espai-3) var(--espai-2);
   text-align: center;
   font-weight: 600;
-  color: #374151;
-  border-bottom: 2px solid #e5e7eb;
+  color: var(--text-fort);
+  border-bottom: 2px solid var(--border-color);
   white-space: nowrap;
 }
 
 .grups-table th.grup-col {
   text-align: left;
-  padding-left: 1rem;
+  padding-left: var(--espai-4);
   min-width: 180px;
   position: sticky;
   left: 0;
-  background: #f9fafb;
+  background: var(--fons-suau);
   z-index: 11;
 }
 
+/* width: el de sempre (venia de SchedulerView.css, que no és scoped); reparteix les columnes */
 .grups-table th.hora-col {
+  width: 55px;
   min-width: 70px;
 }
 
@@ -132,13 +134,13 @@
 }
 
 .grups-table td {
-  padding: 0.5rem;
+  padding: var(--espai-2);
   text-align: center;
 }
 
 .grups-table td.grup-name {
   text-align: left;
-  padding-left: 1rem;
+  padding-left: var(--espai-4);
   font-weight: 500;
   position: sticky;
   left: 0;
@@ -152,12 +154,12 @@
 }
 
 .grups-table td.grup-name:hover .clickable {
-  color: #667eea;
+  color: var(--principal-500);
   text-decoration: underline;
 }
 
 .checkbox-cell {
-  padding: 0.25rem;
+  padding: var(--espai-1);
 }
 
 .cell-inner {
@@ -173,63 +175,65 @@
   gap: 0.15rem;
   border: none;
   background: transparent;
-  color: #9ca3af;
+  color: var(--text-tenue);
   cursor: pointer;
-  padding: 0.15rem 0.25rem;
-  border-radius: 6px;
-  font-size: 0.75rem;
+  padding: 0.15rem var(--espai-1);
+  border-radius: var(--radi-control);
+  font-size: var(--lletra-xs);
 }
 
 .teachers-btn:hover {
-  color: #667eea;
-  background: #eef2ff;
+  color: var(--principal-500);
+  background: var(--principal-50);
 }
 
 .teachers-btn.active {
-  color: #ffffff;
-  background: #16a34a;
+  color: var(--blanc);
+  background: var(--exit-600);
 }
 
 .teachers-summary {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
-  margin-bottom: 1rem;
+  gap: var(--espai-2);
+  margin-bottom: var(--espai-4);
 }
 
 .teachers-summary-label {
   font-weight: 600;
-  color: #374151;
+  color: var(--text-fort);
 }
 
 .reforc-estat {
-  color: #6b7280;
+  color: var(--text-color-secondary);
   margin-left: auto;
-  padding-left: 0.75rem;
+  padding-left: var(--espai-3);
 }
 
-.reforc-avui-nom {
-  font-weight: 400 !important;
-  color: #4b5563;
-  font-size: 0.85rem;
-  padding-left: 1.75rem !important;
+/* més específic que .grups-table td.grup-name */
+.grups-table td.grup-name.reforc-avui-nom {
+  font-weight: 400;
+  color: var(--text-mitja);
+  font-size: var(--lletra-sm);
+  padding-left: 1.75rem;
 }
 
-.perdef-cell {
-  text-align: left !important;
-  color: #4b5563;
-  font-size: 0.85rem;
+/* més específic que .grups-table td */
+.grups-table td.perdef-cell {
+  text-align: left;
+  color: var(--text-mitja);
+  font-size: var(--lletra-sm);
 }
 
 .perdef-cell .p-button {
-  margin-left: 0.75rem;
+  margin-left: var(--espai-3);
 }
 
 .reforc-hint {
-  color: #6b7280;
-  font-size: 0.9rem;
-  margin: 0 0 1rem;
+  color: var(--text-color-secondary);
+  font-size: var(--lletra-cos);
+  margin: 0 0 var(--espai-4);
   line-height: 1.4;
 }
 
@@ -237,19 +241,19 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.75rem;
-  margin-bottom: 1rem;
+  gap: var(--espai-3);
+  margin-bottom: var(--espai-4);
 }
 
 .reforc-toolbar-filtre {
   justify-content: space-between;
-  padding-bottom: 0.75rem;
-  border-bottom: 1px solid #e5e7eb;
+  padding-bottom: var(--espai-3);
+  border-bottom: 1px solid var(--border-color);
 }
 
 .reforc-vista {
   display: inline-flex;
-  gap: 0.25rem;
+  gap: var(--espai-1);
 }
 
 .reforc-tots {
@@ -259,10 +263,10 @@
 
 .reforc-legend {
   display: flex;
-  gap: 1.5rem;
-  font-size: 0.85rem;
-  color: #4b5563;
-  margin-bottom: 0.75rem;
+  gap: var(--espai-6);
+  font-size: var(--lletra-sm);
+  color: var(--text-mitja);
+  margin-bottom: var(--espai-3);
 }
 
 .reforc-legend > span {
@@ -275,14 +279,14 @@
   display: inline-block;
   width: 0.9rem;
   height: 0.9rem;
-  border-radius: 3px;
-  border: 1px solid #16a34a;
-  background: #dcfce7;
+  border-radius: var(--radi-petit);
+  border: 1px solid var(--exit-600);
+  background: var(--exit-100);
 }
 
 .reforc-swatch.amb {
-  border-color: #2563eb;
-  background: #dbeafe;
+  border-color: var(--principal-600);
+  background: var(--principal-100);
 }
 
 .reforc-setmana-cell {
@@ -310,18 +314,18 @@
 .reforc-option {
   display: flex;
   justify-content: space-between;
-  gap: 1rem;
+  gap: var(--espai-4);
   width: 100%;
 }
 
 .reforc-count {
-  color: #6b7280;
+  color: var(--text-color-secondary);
   white-space: nowrap;
 }
 
 .reforc-summary {
-  color: #4b5563;
-  font-size: 0.9rem;
+  color: var(--text-mitja);
+  font-size: var(--lletra-cos);
 }
 
 .reforc-grid td.grup-name {
@@ -331,19 +335,19 @@
 .reforc-slot {
   width: 100%;
   min-width: 6.5rem;
-  border: 1px solid #16a34a;
-  background: #dcfce7;
+  border: 1px solid var(--exit-600);
+  background: var(--exit-100);
   color: #14532d;
-  border-radius: 6px;
+  border-radius: var(--radi-control);
   padding: 0.3rem 0.4rem;
   cursor: pointer;
-  font-size: 0.8rem;
+  font-size: var(--lletra-petita);
   line-height: 1.2;
 }
 
 .reforc-slot.amb {
-  border-color: #2563eb;
-  background: #dbeafe;
+  border-color: var(--principal-600);
+  background: var(--principal-100);
   color: #1e3a8a;
 }
 
@@ -361,11 +365,11 @@
 }
 
 .section-row td {
-  background: #f3f4f6;
+  background: var(--fons-gris);
   font-weight: 600;
-  color: #374151;
+  color: var(--text-fort);
   text-align: left;
-  padding: 0.4rem 1rem;
+  padding: 0.4rem var(--espai-4);
 }
 
 .teachers-panel {
@@ -373,51 +377,51 @@
 }
 
 .teachers-panel-hint {
-  color: #6b7280;
-  font-size: 0.85rem;
-  margin: 0.25rem 0 0.75rem;
+  color: var(--text-color-secondary);
+  font-size: var(--lletra-sm);
+  margin: var(--espai-1) 0 var(--espai-3);
   max-width: 280px;
 }
 
 .teachers-panel-row {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.25rem 0;
+  gap: var(--espai-2);
+  padding: var(--espai-1) 0;
 }
 
 /* Resum */
 .summary {
   display: flex;
   justify-content: center;
-  padding-top: 1rem;
-  border-top: 1px solid #e5e7eb;
+  padding-top: var(--espai-4);
+  border-top: 1px solid var(--border-color);
 }
 
 .unsaved-message {
   display: flex;
-  gap: 0.75rem;
+  gap: var(--espai-3);
   align-items: flex-start;
   margin: 0;
   line-height: 1.5;
 }
 
 .unsaved-message .pi {
-  color: #f59e0b;
-  font-size: 1.5rem;
+  color: var(--avis-500);
+  font-size: var(--lletra-titol);
 }
 
 .unsaved-tag {
   height: 2.4rem;
   display: inline-flex;
   align-items: center;
-  padding: 0 0.75rem;
+  padding: 0 var(--espai-3);
 }
 
 /* Responsiu */
-@media (max-width: 768px) {
+@media (max-width: 720px) {
   .grups-table {
-    font-size: 0.8rem;
+    font-size: var(--lletra-petita);
   }
 
   .grups-table th,
@@ -434,7 +438,15 @@
   }
 }
 
-@media (max-width: 600px) {
+@media (max-width: 720px) {
   .view-header { display: flex; flex-direction: column; align-items: flex-start; gap: 0.4rem; }
   .view-header > * { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+}
+
+/* Pantalla tàctil o estreta: la zona de toc del botó de professors s'allarga fins a ~40px
+   d'alt sense fer la fila més alta (amb un botó de 40px, al mòbil es veia una fila menys);
+   de costat no, que trepitjaria la casella */
+@media (hover: none), (max-width: 720px) {
+  .teachers-btn { position: relative; }
+  .teachers-btn::after { content: ''; position: absolute; left: 0; right: 0; top: -11px; bottom: -11px; }
 }

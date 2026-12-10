@@ -1,6 +1,6 @@
 <template>
   <div v-if="loading" class="loading">
-    <i class="pi pi-spin pi-spinner" style="font-size: 2rem;"></i>
+    <i class="pi pi-spin pi-spinner" style="font-size: var(--lletra-pagina);"></i>
     <p>{{ $t('common.loadingConfig') }}</p>
   </div>
 
@@ -33,7 +33,7 @@
 
     <div class="field">
       <label for="logo">{{ $t('config.system.logoLabel') }}</label>
-      <div class="p-inputgroup logo-inputgroup uniform-inputgroup">
+      <InputGroup class="logo-inputgroup uniform-inputgroup">
         <InputText
           id="logo"
           v-model="logoNom"
@@ -41,8 +41,10 @@
           readonly
           class="w-full logo-field"
         />
-        <Button icon="pi pi-upload" @click="$refs.logoInput.click()" v-tooltip.top="$t('common.upload')" :aria-label="$t('common.upload')" class="logo-upload-btn" />
-      </div>
+        <InputGroupAddon>
+          <Button icon="pi pi-upload" @click="$refs.logoInput.click()" v-tooltip.top="$t('common.upload')" :aria-label="$t('common.upload')" class="logo-upload-btn" />
+        </InputGroupAddon>
+      </InputGroup>
       <input
         :aria-label="$t('config.system.logoLabel')" ref="logoInput"
         type="file"
@@ -58,8 +60,8 @@
 
     <div class="field">
       <label for="idioma">{{ $t('config.system.language') }}</label>
-      <Dropdown :aria-label="$t('config.system.language')"
-        inputId="idioma"
+      <Select :aria-label="$t('config.system.language')"
+        labelId="idioma"
         v-model="settings.idioma"
         :options="idiomes"
         optionLabel="name"
@@ -74,7 +76,7 @@
     <!-- Fitxer XML -->
     <div class="field">
       <label for="xml_path">{{ $t('config.system.xmlLabel') }}</label>
-      <div class="p-inputgroup uniform-inputgroup">
+      <InputGroup class="uniform-inputgroup">
         <InputText
           id="xml_path"
           v-model="settings.xml_horari_path"
@@ -82,8 +84,10 @@
           readonly
           class="w-full"
         />
-        <Button icon="pi pi-upload" @click="$refs.fileInput.click()" v-tooltip.top="$t('config.system.xmlUpload')" :aria-label="$t('config.system.xmlUpload')" />
-      </div>
+        <InputGroupAddon>
+          <Button icon="pi pi-upload" @click="$refs.fileInput.click()" v-tooltip.top="$t('config.system.xmlUpload')" :aria-label="$t('config.system.xmlUpload')" />
+        </InputGroupAddon>
+      </InputGroup>
       <input
         :aria-label="$t('config.system.xmlLabel')" ref="fileInput"
         type="file"
@@ -116,7 +120,7 @@
         </div>
         <Button
           :label="$t('config.system.xmlFixDesync')"
-          class="p-button-sm p-button-warning"
+          class="p-button-sm p-button-warn"
           @click="xmlVigentDesDe = parseIsoDate(avis.curs_inici)"
         />
       </div>
@@ -124,7 +128,7 @@
       <!-- Data de vigència: permet PREPARAR l'horari d'un curs futur -->
       <div class="xml-vigencia">
         <label :for="prefixEtiquetes + '-camp-1'" class="date-inline-label">{{ $t('config.system.xmlEffectiveFrom') }}:</label>
-        <Calendar :inputId="prefixEtiquetes + '-camp-1'"
+        <DatePicker :inputId="prefixEtiquetes + '-camp-1'"
           v-model="xmlVigentDesDe"
           dateFormat="yy-mm-dd"
           :showIcon="true"
@@ -139,7 +143,7 @@
         />
       </div>
       <small class="field-hint">{{ $t('config.system.xmlEffectiveHint') }}</small>
-      <Message v-if="avisosPujada?.avisos.length" severity="info" :closable="false" class="xml-avis-pujada">
+      <Message v-if="avisosPujada?.avisos.length" severity="info" class="xml-avis-pujada">
         <p>{{ $t('config.system.xmlReviewSummary', avisosPujada.recomptes) }}</p>
         <p>{{ $t('config.system.xmlReviewInfo') }}</p>
         <details :key="avisosPujada" :open="avisosPujada.avisos.length <= 8">
@@ -157,12 +161,32 @@
           </section>
         </details>
       </Message>
+      <!-- Qui no és a l'XML nou ja no hi treballa: es proposa acabar-ne les absències cobertes (no es fa sol) -->
+      <Message v-if="avisosPujada?.absencies_a_tancar?.length" severity="warn" class="xml-avis-pujada">
+        <p>{{ $t('config.system.xmlAbsATancarTitol') }}</p>
+        <ul>
+          <li v-for="a in avisosPujada.absencies_a_tancar" :key="a.id">
+            {{ $t('config.system.xmlAbsATancar', { professor: a.professor, abans: dataAmbAny(a.data_final), data: dataAmbAny(a.data_final_nova) }) }}
+          </li>
+        </ul>
+        <p>{{ $t('config.system.xmlAbsATancarAjuda') }}</p>
+        <Button :label="$t('config.system.xmlAbsTancaBoto')" size="small" severity="warn" @click="tancaAbsencies" />
+      </Message>
+      <Message v-if="avisosPujada?.absencies_fora_de_l_horari?.length" severity="warn" class="xml-avis-pujada">
+        <p>{{ $t('config.system.xmlAbsForaTitol') }}</p>
+        <ul>
+          <li v-for="a in avisosPujada.absencies_fora_de_l_horari" :key="a.professor + a.data_inici">
+            {{ $t('config.system.xmlAbsFora', { professor: a.professor, inici: dataAmbAny(a.data_inici), final: dataAmbAny(a.data_final) }) }}
+          </li>
+        </ul>
+        <p>{{ $t('config.system.xmlAbsForaAjuda') }}</p>
+      </Message>
     </div>
 
     <!-- Versions XML -->
     <div class="field">
       <!-- Un horari pujat amb data futura encara no es fa servir: s'avisa -->
-      <Message v-if="horariFutur" severity="info" :closable="false">
+      <Message v-if="horariFutur" severity="info">
         {{ $t('config.system.futureSchedule', { data: dataAmbAny(horariFutur.data_inici) }) }}
       </Message>
       <div class="toolbar" style="margin-bottom: 0.5rem;">
@@ -198,7 +222,7 @@
             <div class="xml-version-dates">
               <div class="date-field">
                 <label :for="prefixEtiquetes + '-camp-2' + '-' + encodeURIComponent(String(version.id))" class="date-inline-label">{{ $t('config.system.xmlStart') }}:</label>
-                <Calendar :inputId="prefixEtiquetes + '-camp-2' + '-' + encodeURIComponent(String(version.id))"
+                <DatePicker :inputId="prefixEtiquetes + '-camp-2' + '-' + encodeURIComponent(String(version.id))"
                   :modelValue="parseIsoDate(version.data_inici)"
                   @update:modelValue="value => { version.data_inici = formatIsoDate(value) }"
                   dateFormat="yy-mm-dd"
@@ -208,7 +232,7 @@
               </div>
               <div class="date-field">
                 <label :for="prefixEtiquetes + '-camp-3' + '-' + encodeURIComponent(String(version.id))" class="date-inline-label">{{ $t('config.system.xmlEnd') }}:</label>
-                <Calendar :inputId="prefixEtiquetes + '-camp-3' + '-' + encodeURIComponent(String(version.id))"
+                <DatePicker :inputId="prefixEtiquetes + '-camp-3' + '-' + encodeURIComponent(String(version.id))"
                   :modelValue="parseIsoDate(version.data_fi)"
                   dateFormat="yy-mm-dd"
                   :showIcon="true"
@@ -240,8 +264,8 @@
     <!-- Últim professor -->
     <div class="field">
       <label for="ultim_professor">{{ $t('config.system.lastTeacher') }}</label>
-      <Dropdown :filterInputProps="{ 'aria-label': $t('common.filterOptions') }" :aria-label="$t('config.system.lastTeacher')"
-        inputId="ultim_professor"
+      <Select :pt="{ pcFilter: { root: { 'aria-label': $t('common.filterOptions') } } }" :aria-label="$t('config.system.lastTeacher')"
+        labelId="ultim_professor"
         v-model="settings.ultim_professor_subs"
         :options="ultimProfessorOptions"
         optionLabel="label"
@@ -257,7 +281,7 @@
     </div>
 
     <div class="config-save-actions">
-      <Tag v-if="teCanvis" severity="warning" :value="$t('common.unsavedChanges')" />
+      <Tag v-if="teCanvis" severity="warn" icon="pi pi-exclamation-triangle" :value="$t('common.unsavedChanges')" />
       <Button
         :label="$t('common.save')"
         icon="pi pi-save"
@@ -271,31 +295,36 @@
 </template>
 
 <script setup>
-import { avisaError, detallDError } from '../../api/errors.js'
+import { avisaError, avisaFallada, detallDError } from '../../api/errors.js'
 import { useId } from 'vue'
 import { ref, computed, watch, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ambDataTreball } from '../../dataTreball'
 import { professorsTots } from '../../api/horari'
 import * as apiConfiguracio from '../../api/configuracio'
-import { dataAmbAny, dataIso } from '../../dates'
+import * as apiAbsencies from '../../api/absenciesCobertes'
+import { dataAmbAny, dataIso, nomsDies } from '../../dates'
 import { useToast } from 'primevue/usetoast'
 import { useConfirmaEsborrar } from '../../composables/useConfirmaEsborrar'
-import Dropdown from 'primevue/dropdown'
+import { useConfirm } from 'primevue/useconfirm'
+import Select from 'primevue/select'
 import InputText from 'primevue/inputtext'
-import Calendar from 'primevue/calendar'
+import DatePicker from 'primevue/datepicker'
 import Message from 'primevue/message'
 import Button from 'primevue/button'
 import Divider from 'primevue/divider'
 import Tag from 'primevue/tag'
+import InputGroup from 'primevue/inputgroup'
+import InputGroupAddon from 'primevue/inputgroupaddon'
 import { useCursos } from './useCursos.js'
 import { setLocale } from '../../i18n'
 
 const prefixEtiquetes = useId()
 
 const toast = useToast()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const confirmaEsborrar = useConfirmaEsborrar()
+const confirm = useConfirm()
 
 const props = defineProps({
   currentRole: {
@@ -307,7 +336,6 @@ const props = defineProps({
 const emit = defineEmits(['update:dirty', 'xml-importat'])
 
 const loading = ref(false)
-const xmlMissingNotified = ref(false)
 const xmlVersionsLoading = ref(false)
 const xmlVersions = ref([])
 // La primera versió de l'horari que encara no és vigent (pujada amb data futura)
@@ -413,15 +441,6 @@ const carregarSettings = async () => {
     ])
 
     settings.value = settingsResp
-    if (settingsResp?.xml_missing && !xmlMissingNotified.value) {
-      toast.add({
-        severity: 'warn',
-        summary: t('common.warning'),
-        detail: t('common.xmlMissing'),
-        life: 4000
-      })
-      xmlMissingNotified.value = true
-    }
     if (!settings.value.institucio_display_name) {
       settings.value.institucio_display_name = settings.value.institucio || ''
     }
@@ -433,10 +452,8 @@ const carregarSettings = async () => {
     }
     logoNom.value = settings.value.logo_path ? settings.value.logo_path.split('/').pop() : ''
     idiomes.value = idiomesResp.idiomes
-    // Ordre XML + nom cru (per veure els espais). Fallback a la llista plana
-    // si el backend encara no retorna `professors_ordenats`.
-    professorsAll.value = professorsAllResp.professors_ordenats
-      || (professorsAllResp.professors || []).map((n) => ({ nom: n, nom_cru: n }))
+    // Ordre XML + nom cru (per veure els espais); sense XML no n'hi ha cap
+    professorsAll.value = professorsAllResp.professors_ordenats || []
     xmlVersions.value = xmlVersionsResp.versions || []
 
     if (canManageUsers.value) {
@@ -447,12 +464,7 @@ const carregarSettings = async () => {
     actualitzarSnapshot()
   } catch (error) {
     console.error('Error carregant configuració:', error)
-    avisaError(error, () => toast.add({
-      severity: 'error',
-      summary: t('common.error'),
-      detail: t('config.errors.loadConfig'),
-      life: 3000
-    }))
+    avisaFallada(toast, t, error, t('config.errors.loadConfig'))
   } finally {
     loading.value = false
   }
@@ -465,12 +477,7 @@ const carregarXmlVersions = async () => {
     xmlVersions.value = resposta.versions || []
   } catch (error) {
     console.error('Error carregant versions XML:', error)
-    avisaError(error, () => toast.add({
-      severity: 'error',
-      summary: t('common.error'),
-      detail: t('config.errors.loadXmlVersions'),
-      life: 3000
-    }))
+    avisaFallada(toast, t, error, t('config.errors.loadXmlVersions'))
   } finally {
     xmlVersionsLoading.value = false
   }
@@ -513,12 +520,7 @@ const desarXmlVersion = async (version) => {
     await carregarXmlVersions()
   } catch (error) {
     console.error('Error desant versió XML:', error)
-    avisaError(error, () => toast.add({
-      severity: 'error',
-      summary: t('common.error'),
-      detail: detallDError(error) || t('config.errors.saveXmlVersion'),
-      life: 3000
-    }))
+    avisaFallada(toast, t, error, detallDError(error) || t('config.errors.saveXmlVersion'))
   }
 }
 
@@ -541,12 +543,7 @@ const eliminarXmlVersion = async (version) => {
         await carregarXmlVersions()
       } catch (error) {
         console.error('Error eliminant versió XML:', error)
-        avisaError(error, () => toast.add({
-          severity: 'error',
-          summary: t('common.error'),
-          detail: detallDError(error) || t('config.errors.deleteXmlVersion'),
-          life: 3000
-        }))
+        avisaFallada(toast, t, error, detallDError(error) || t('config.errors.deleteXmlVersion'))
       }
     }
   })
@@ -574,12 +571,7 @@ const pujarLogo = async (event) => {
     })
   } catch (error) {
     console.error('Error pujant logo:', error)
-    avisaError(error, () => toast.add({
-      severity: 'error',
-      summary: t('common.error'),
-      detail: detallDError(error) || t('config.errors.uploadLogo'),
-      life: 3000
-    }))
+    avisaFallada(toast, t, error, detallDError(error) || t('config.errors.uploadLogo'))
   } finally {
     event.target.value = ''
   }
@@ -609,19 +601,23 @@ const desar = async () => {
     // Mantindre obert: permet continuar configurant
   } catch (error) {
     console.error('Error desant configuració:', error)
-    avisaError(error, () => toast.add({
-      severity: 'error',
-      summary: t('common.error'),
-      detail: detallDError(error) || t('config.errors.saveConfig'),
-      life: 3000
-    }))
+    avisaFallada(toast, t, error, detallDError(error) || t('config.errors.saveConfig'))
   } finally {
     desant.value = false
   }
 }
 
-const pujarXML = async (event) => {
-  const file = event.target.files[0]
+// El que el backend pregunta abans de desar l'XML (horari/services._comprova_horari):
+// el primer avís i la resta a `seguents`, tots en una sola pregunta
+const AVISOS_A_CONFIRMAR = ['xml_dies_que_falten', 'xml_dies_per_ordre', 'xml_sense_ultim_professor']
+const textAvisXml = ({ codi, params }) => t(`config.system.${codi}`, {
+  ...params,
+  dies: nomsDies(params?.dies, locale.value),
+})
+
+const enviaXml = async (event, confirma) => {
+  const input = event.target
+  const file = input.files[0]
   if (!file) return
 
   try {
@@ -631,6 +627,7 @@ const pujarXML = async (event) => {
     if (xmlVigentDesDe.value) {
       formData.append('data_inici', formatIsoDate(xmlVigentDesDe.value))
     }
+    if (confirma) formData.append('confirma', 'true')
 
     toast.add({
       severity: 'info',
@@ -662,7 +659,7 @@ const pujarXML = async (event) => {
     await carregarXmlVersions()
     await carregarAvisosXml()
     xmlVigentDesDe.value = null
-    event.target.value = ''
+    input.value = ''
 
     // Si el nou horari ja és vigent, la resta de l'aplicació (professors,
     // hores, substitucions...) s'ha de tornar a carregar amb ell.
@@ -670,14 +667,53 @@ const pujarXML = async (event) => {
       emit('xml-importat')
     }
   } catch (error) {
+    const cos = error?.response?.data
+    if (!confirma && AVISOS_A_CONFIRMAR.includes(cos?.codi)) {
+      // No s'ha desat res: es pregunta i, si l'accepten, es torna a enviar igual amb `confirma`
+      // L'event es conserva per tornar a enviar el mateix fitxer; el selector
+      // es buida en tancar el diàleg de qualsevol manera (també Esc o la creu)
+      const reenviament = { target: { files: [file], value: '' } }
+      confirm.require({
+        icon: 'pi pi-exclamation-triangle',
+        header: t('config.system.xmlRevisioTitol'),
+        message: [cos, ...(cos.params?.seguents || [])].map(textAvisXml).join(' '),
+        acceptLabel: t('config.system.xmlPujaIgualment'),
+        rejectLabel: t('common.cancel'),
+        accept: () => enviaXml(reenviament, true),
+        onHide: () => { input.value = '' }
+      })
+      return
+    }
     console.error('Error pujant XML:', error)
+    input.value = ''
     avisaError(error, () => toast.add({
       severity: 'error',
       summary: t('common.error'),
-      detail: detallDError(error) || t('config.errors.uploadXml'),
-      life: 3000
+      detail: cos?.codi === 'xml_dies_repetits'
+        ? t('errors.xml_dies_repetits', { dies: nomsDies(cos.params?.dies, locale.value) })
+        : detallDError(error) || t('config.errors.uploadXml'),
+      life: 6000
     }))
   }
+}
+
+const pujarXML = (event) => enviaXml(event, false)
+
+// Acaba, amb l'edició de sempre, les absències cobertes que l'XML nou ha deixat sense professor
+const tancaAbsencies = () => {
+  const absencies = avisosPujada.value.absencies_a_tancar
+  confirm.require({
+    icon: 'pi pi-exclamation-triangle',
+    header: t('config.system.xmlAbsTancaBoto'),
+    message: t('config.system.xmlAbsTancaConfirm'),
+    acceptLabel: t('config.system.xmlAbsTancaBoto'),
+    rejectLabel: t('common.cancel'),
+    accept: async () => {
+      for (const a of absencies) await apiAbsencies.edita(a.id, { data_final: a.data_final_nova })
+      avisosPujada.value = { ...avisosPujada.value, absencies_a_tancar: [] }
+      toast.add({ severity: 'success', summary: t('common.saved'), detail: t('config.system.xmlAbsTancades', { n: absencies.length }, absencies.length), life: 4000 })
+    }
+  })
 }
 
 onMounted(() => {
@@ -685,89 +721,56 @@ onMounted(() => {
 })
 </script>
 
+<style scoped src="./configComu.css"></style>
+
 <style scoped>
 .xml-avis-pujada { overflow-wrap: anywhere; }
 .xml-avis-pujada summary { cursor: pointer; }
-.xml-avis-pujada section { margin-top: 0.75rem; }
-.xml-avis-pujada ul { padding-left: 1.25rem; }
+.xml-avis-pujada section { margin-top: var(--espai-3); }
+.xml-avis-pujada ul { padding-left: var(--espai-5); }
 
 .loading {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 3rem 2rem;
+  padding: 3rem var(--espai-7);
   text-align: center;
-  gap: 1rem;
-  color: #667eea;
-}
-
-.tab-content {
-  padding: 0.5rem 0;
-  min-height: 400px;
-}
-
-.field {
-  margin-bottom: 1.5rem;
-}
-
-.field label {
-  display: block;
-  margin-bottom: 0.5rem;
-  font-weight: 500;
-  color: #374151;
-  font-size: 0.95rem;
-}
-
-.field-hint {
-  display: block;
-  margin-top: 0.35rem;
-  color: #6b7280;
-  font-size: 0.85rem;
-  font-style: italic;
+  gap: var(--espai-4);
+  color: var(--principal-500);
 }
 
 .loading-inline {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  color: #6b7280;
-  font-size: 0.9rem;
+  gap: var(--espai-2);
+  color: var(--text-color-secondary);
+  font-size: var(--lletra-cos);
 }
 
 .empty-inline {
-  color: #6b7280;
-  font-size: 0.9rem;
-  padding: 0.5rem 0;
-}
-
-.toolbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 1rem;
-  padding: 0.75rem;
-  background: #f9fafb;
-  border-radius: 6px;
+  color: var(--text-color-secondary);
+  font-size: var(--lletra-cos);
+  padding: var(--espai-2) 0;
 }
 
 .xml-versions {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: var(--espai-3);
 }
 
 .xml-version-card {
-  border: 1px solid #e5e7eb;
-  border-radius: 10px;
-  padding: 0.75rem;
-  background: #f9fafb;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radi-panell);
+  padding: var(--espai-3);
+  background: var(--fons-suau);
 }
 
 .xml-version-row {
   display: flex;
   align-items: flex-end;
-  gap: 0.75rem;
+  gap: var(--espai-3);
   flex-wrap: wrap;
 }
 
@@ -775,29 +778,29 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
-  margin-bottom: 0.5rem;
+  gap: var(--espai-2);
+  margin-bottom: var(--espai-2);
 }
 
 .xml-path {
-  font-size: 0.85rem;
-  color: #374151;
+  font-size: var(--lletra-sm);
+  color: var(--text-fort);
   word-break: break-all;
 }
 
 .xml-current {
-  background: #dbeafe;
-  color: #1d4ed8;
-  font-size: 0.75rem;
+  background: var(--principal-100);
+  color: var(--principal-700);
+  font-size: var(--lletra-xs);
   font-weight: 600;
-  padding: 0.15rem 0.5rem;
-  border-radius: 999px;
+  padding: 0.15rem var(--espai-2);
+  border-radius: var(--radi-capsula);
   white-space: nowrap;
 }
 
 .xml-version-dates {
   display: flex;
-  gap: 0.5rem;
+  gap: var(--espai-2);
   align-items: center;
 }
 
@@ -808,8 +811,8 @@ onMounted(() => {
 }
 
 .date-inline-label {
-  font-size: 0.75rem;
-  color: #6b7280;
+  font-size: var(--lletra-xs);
+  color: var(--text-color-secondary);
   white-space: nowrap;
   line-height: 1;
 }
@@ -822,9 +825,9 @@ onMounted(() => {
 .xml-vigencia {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--espai-2);
   flex-wrap: wrap;
-  margin-top: 0.5rem;
+  margin-top: var(--espai-2);
 }
 
 /* Avís: un curs arrencaria amb l'horari del curs anterior */
@@ -833,18 +836,18 @@ onMounted(() => {
   align-items: center;
   gap: 0.6rem;
   margin-top: 0.6rem;
-  padding: 0.6rem 0.75rem;
+  padding: 0.6rem var(--espai-3);
   border: 1px solid #fcd34d;
-  border-left: 4px solid #f59e0b;
-  border-radius: 4px;
-  background: #fffbeb;
+  border-left: 4px solid var(--avis-500);
+  border-radius: var(--radi-petit);
+  background: var(--avis-50);
   color: #78350f;
-  font-size: 0.85rem;
+  font-size: var(--lletra-sm);
 }
 
 .xml-avis-desync .pi {
-  color: #d97706;
-  font-size: 1.1rem;
+  color: var(--avis-600);
+  font-size: var(--lletra-subtitol);
 }
 
 .xml-avis-text {
@@ -854,14 +857,14 @@ onMounted(() => {
 
 .xml-version-actions {
   display: flex;
-  gap: 0.5rem;
+  gap: var(--espai-2);
   margin-left: auto;
   align-self: flex-end;
 }
 
 @media (max-width: 720px) {
   .xml-version-row {
-    gap: 0.5rem;
+    gap: var(--espai-2);
   }
   .xml-version-actions {
     width: 100%;
@@ -874,7 +877,7 @@ onMounted(() => {
   .date-field {
     flex-direction: column;
     align-items: flex-start;
-    gap: 0.25rem;
+    gap: var(--espai-1);
   }
   .date-inline-label {
     line-height: 1.2;
@@ -889,13 +892,13 @@ onMounted(() => {
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 0.75rem;
-  padding-top: 0.75rem;
-  border-top: 1px solid #e5e7eb;
+  gap: var(--espai-3);
+  padding-top: var(--espai-3);
+  border-top: 1px solid var(--border-color);
 }
 
 .logo-preview {
-  margin-top: 0.75rem;
+  margin-top: var(--espai-3);
   display: flex;
   align-items: center;
 }
@@ -903,39 +906,35 @@ onMounted(() => {
 .logo-preview img {
   max-height: 64px;
   max-width: 220px;
-  border: 1px solid #e5e7eb;
-  background: #ffffff;
-  border-radius: 6px;
-  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--border-color);
+  background: var(--blanc);
+  border-radius: var(--radi-control);
+  padding: var(--espai-1) var(--espai-2);
 }
 
 :deep(.logo-field.p-inputtext),
-:deep(.logo-field.p-dropdown) {
-  height: 2.4rem !important;
-  min-height: 2.4rem !important;
-  max-height: 2.4rem !important;
+:deep(.logo-field.p-select) {
+  height: 2.4rem;
+  min-height: 2.4rem;
+  max-height: 2.4rem;
 }
 
 :deep(.logo-field.p-inputtext) {
-  padding: 0.65rem 0.75rem !important;
+  padding: 0.65rem var(--espai-3);
 }
 
-:deep(.logo-field.p-dropdown .p-dropdown-label) {
-  padding: 0.65rem 0.75rem !important;
+:deep(.logo-field.p-select .p-select-label) {
+  padding: 0.65rem var(--espai-3);
   line-height: 1.4rem;
 }
 
 :deep(.uniform-inputgroup .p-inputtext),
 :deep(.uniform-inputgroup .p-button) {
-  height: 2.4rem !important;
+  height: 2.4rem;
 }
 
 :deep(.uniform-inputgroup .p-button) {
-  padding: 0 !important;
-  width: 2.4rem !important;
-}
-
-.w-full {
-  width: 100%;
+  padding: 0;
+  width: 2.4rem;
 }
 </style>

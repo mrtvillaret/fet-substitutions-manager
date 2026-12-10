@@ -12,14 +12,12 @@ class AbsenciaCobertaRequest(BaseModel):
     professor: NomNet
     data_inici: DataTextual  # AAAA-MM-DD; si no, 400
     data_final: DataTextual
-    motiu: str = ""
 
 
 class EdicioAbsenciaCobertaRequest(BaseModel):
     professor: NomNet | None = None
     data_inici: DataTextual | None = None
     data_final: DataTextual | None = None
-    motiu: str | None = None
 
 
 # Sortides
@@ -30,7 +28,6 @@ class AbsenciaCobertaResponse(BaseModel):
     professor: str
     data_inici: date
     data_final: date
-    motiu: str
 
 
 class AbsenciesCobertesResponse(BaseModel):

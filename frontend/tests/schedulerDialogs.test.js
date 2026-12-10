@@ -36,7 +36,7 @@ function prepara() {
   props.llistaProfessors = ['Prof 1', 'Prof 2']
   const noms = ['Durada', 'Professor', 'DiaHora', 'PreferenciaDia', 'Incompatibilitat', 'Agrupacio', 'CostProfessor']
   for (const [i, nom] of noms.entries()) {
-    props['desarDialog' + nom] = () => saved.push(JSON.parse(JSON.stringify(props[Object.keys(defaults)[i]])))
+    props[`desarDialog${nom}`] = () => saved.push(JSON.parse(JSON.stringify(props[Object.keys(defaults)[i]])))
   }
   const scope = vue.effectScope()
   const render = scope.run(() => component.setup(props, {

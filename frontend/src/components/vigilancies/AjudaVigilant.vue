@@ -16,7 +16,7 @@
     <slot />
     <!-- El panell es crea la primera vegada que cal: amb moltes files, crear-ne
          un per fila de bon principi feia més lenta la taula -->
-    <OverlayPanel v-if="usat" ref="panell" :aria-label="$t('vigilancies.help.title', { nom })">
+    <Popover v-if="usat" ref="panell" :aria-label="$t('vigilancies.help.title', { nom })">
       <div class="ajuda">
         <div class="ajuda__opcio" :style="{ backgroundColor: color || undefined }">{{ text || nom }}</div>
         <div v-if="recompteDia" class="ajuda__dia">
@@ -27,14 +27,14 @@
           </template>
         </div>
       </div>
-    </OverlayPanel>
+    </Popover>
   </div>
 </template>
 
 <script setup>
 import { avisaError } from '../../api/errors.js'
 import { nextTick, onBeforeUnmount, ref } from 'vue'
-import OverlayPanel from 'primevue/overlaypanel'
+import Popover from 'primevue/popover'
 import { useAjudaVigilant } from '../../composables/useAjudaVigilant'
 
 const props = defineProps({
@@ -99,19 +99,19 @@ onBeforeUnmount(() => clearTimeout(temporitzador))
 
 .ajuda {
   max-width: 24rem;
-  font-size: 0.9rem;
+  font-size: var(--lletra-cos);
 }
 
 /* Com l'opció del desplegable del vigilant */
 .ajuda__opcio {
-  padding: 0.5rem;
-  border-radius: 4px;
+  padding: var(--espai-2);
+  border-radius: var(--radi-petit);
   font-weight: 500;
 }
 
 .ajuda__dia {
   margin-top: 0.4rem;
-  font-size: 0.8rem;
+  font-size: var(--lletra-petita);
   color: var(--text-color-secondary, #6b7280);
 }
 </style>

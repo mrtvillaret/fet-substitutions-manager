@@ -1,8 +1,8 @@
-import { avisaError, detallDError } from '../api/errors.js'
+import { avisaError, detallDError, esSenseXml } from '../api/errors.js'
 import { ref, computed, watch, onMounted, onBeforeUnmount, reactive } from 'vue'
 import * as apiGrups from '../api/grups'
 import { dataTreball } from '../dataTreball'
-import { dataIso } from '../dates'
+import { dataIso, dataLlarga } from '../dates'
 import { avisaSubstitutsTrets } from '../substitutsTrets'
 
 export function useGrups(dependents) {
@@ -32,6 +32,7 @@ export function useGrups(dependents) {
   const loading = ref(false)
   const desant = ref(false)
   const error = ref(null)
+  const senseXml = ref(false)
 
   // Dia carregat a la pantalla: és on es desa, encara que el calendari ja
   // marqui un altre dia (p.ex. si en canviar de dia s'ha triat «Cancel·la»).
@@ -40,12 +41,7 @@ export function useGrups(dependents) {
   const isoDe = dataIso
 
   const dataFormatada = computed(() => {
-    return dataCarregada.value.toLocaleDateString(locale.value || 'ca-ES', {
-      weekday: 'long',
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric'
-    })
+    return dataLlarga(dataCarregada.value, locale.value)
   })
 
 
@@ -328,6 +324,7 @@ export function useGrups(dependents) {
   const carregarConfiguracio = async (data = dataTreball.value) => {
     loading.value = true
     error.value = null
+    senseXml.value = false
 
     try {
       const resposta = await apiGrups.llista(isoDe(data), { _silent: true })
@@ -349,7 +346,8 @@ export function useGrups(dependents) {
       inicialitzarOcupats(resposta.ocupats_per_hora || {})
     } catch (err) {
       console.error('Error carregant configuració:', err)
-      avisaError(err, () => { error.value = t('groups.errors.load') })
+      if (esSenseXml(err)) senseXml.value = true
+      else avisaError(err, () => { error.value = t('groups.errors.load') })
     } finally {
       loading.value = false
     }
@@ -516,6 +514,7 @@ export function useGrups(dependents) {
     loading,
     desant,
     error,
+    senseXml,
     dataCarregada,
     isoDe,
     dataFormatada,

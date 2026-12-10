@@ -34,6 +34,8 @@ atexit.register(shutil.rmtree, os.environ["DATA_DIR"], ignore_errors=True)
 # l'auth.db de veritat.
 os.environ["AUTH_DB_PATH"] = os.path.join(os.environ["DATA_DIR"], "auth.db")
 
+import contextlib
+
 import pytest
 
 
@@ -50,10 +52,8 @@ def db_session():
     try:
         yield session
     finally:
-        try:
+        with contextlib.suppress(StopIteration):
             next(gen)
-        except StopIteration:
-            pass
 
 
 @pytest.fixture(scope="session", autouse=True)

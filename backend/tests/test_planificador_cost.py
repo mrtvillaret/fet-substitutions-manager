@@ -206,7 +206,7 @@ def test_oracle_petit_cost_espera_pati_deduplicacio_i_registre(config_inventada,
     # Graella: 09:00, PATI, 11:00. Ha d'esperar 09:00 i PATI, un sol cop.
     assert resultat.total == 60.0
     assert resultat.recomptes["professors_abans"] == 2
-    desat, resposta = finalitza_recalcul(editable, problema, resultat, disponible, lambda: [])
+    desat, resposta = finalitza_recalcul(editable, problema, resultat, disponible, list)
     assert punts(resposta["logs"]) == 60
     assert desat["metadata"]["cost_total"] == 60.0
     assert resposta["valid"] is False  # el conflicte de nivell no suma cost

@@ -1,51 +1,34 @@
-import { ref, computed, watch } from 'vue'
+import { ref, computed } from 'vue'
+import { TOTS, passa } from '../filtres.js'
 import { ordenaAlfabeticament } from '../ordreAlfabetic.js'
 
 // Els filtres de la taula de Vigilàncies (nivell, hora, estat i aula) i els recomptes.
 export function useFiltresVigilancies({ vigilancies, aules, t }) {
   const allLabel = computed(() => t('common.all'))
 
-  const statusAssignedLabel = computed(() => t('vigilancies.stats.assigned'))
-
-  const statusPendingLabel = computed(() => t('vigilancies.stats.pending'))
-
+  // L'estat: totes, assignades o pendents (valors propis; l'etiqueta, a l'idioma de la pantalla)
+  const ESTATS = { assignades: 'vigilancies.stats.assigned', pendents: 'vigilancies.stats.pending' }
   const statusOptions = computed(() => [
-    allLabel.value,
-    statusAssignedLabel.value,
-    statusPendingLabel.value
+    { label: allLabel.value, value: TOTS },
+    ...Object.entries(ESTATS).map(([value, clau]) => ({ label: t(clau), value }))
   ])
 
-  const filtreNivell = ref(allLabel.value)
+  const filtreNivell = ref(TOTS)
 
-  const filtreHora = ref(allLabel.value)
+  const filtreHora = ref(TOTS)
 
-  const filtreEstat = ref(allLabel.value)
+  const filtreEstat = ref(TOTS)
 
-  const filtreAula = ref(allLabel.value)
+  const filtreAula = ref(TOTS)
 
   const etiquetaFiltre = (clau, valor) =>
-    !valor || valor === allLabel.value
+    !valor || valor === TOTS
       ? t(`vigilancies.filters.${clau}All`)
-      : t(`vigilancies.filters.${clau}Value`, { valor })
+      : t(`vigilancies.filters.${clau}Value`, { valor: clau === 'status' ? t(ESTATS[valor]) : valor })
 
   const filtresActius = computed(() =>
-    [filtreNivell.value, filtreHora.value, filtreEstat.value, filtreAula.value].some(f => f && f !== allLabel.value)
+    [filtreNivell.value, filtreHora.value, filtreEstat.value, filtreAula.value].some(f => f && f !== TOTS)
   )
-
-  watch(allLabel, (newVal, oldVal) => {
-    if (filtreNivell.value === oldVal) {
-      filtreNivell.value = newVal
-    }
-    if (filtreHora.value === oldVal) {
-      filtreHora.value = newVal
-    }
-    if (filtreEstat.value === oldVal) {
-      filtreEstat.value = newVal
-    }
-    if (filtreAula.value === oldVal) {
-      filtreAula.value = newVal
-    }
-  })
 
   const vigilanciesAssignades = computed(() =>
     vigilanciesFiltrades.value.filter(v => v.vigilant && v.vigilant.trim()).length
@@ -58,19 +41,11 @@ export function useFiltresVigilancies({ vigilancies, aules, t }) {
   const vigilanciesFiltrades = computed(() => {
     let result = vigilancies.value
 
-    if (filtreNivell.value && filtreNivell.value !== allLabel.value) {
-      result = result.filter(v => v.nivell === filtreNivell.value)
-    }
-    if (filtreHora.value && filtreHora.value !== allLabel.value) {
-      result = result.filter(v => v.hora === filtreHora.value)
-    }
-    if (filtreEstat.value === statusAssignedLabel.value) {
+    result = result.filter(v => passa(filtreNivell.value, v.nivell) && passa(filtreHora.value, v.hora) && passa(filtreAula.value, v.aula))
+    if (filtreEstat.value === 'assignades') {
       result = result.filter(v => v.vigilant && v.vigilant.trim())
-    } else if (filtreEstat.value === statusPendingLabel.value) {
+    } else if (filtreEstat.value === 'pendents') {
       result = result.filter(v => !v.vigilant || !v.vigilant.trim())
-    }
-    if (filtreAula.value && filtreAula.value !== allLabel.value) {
-      result = result.filter(v => v.aula === filtreAula.value)
     }
     return result
   })

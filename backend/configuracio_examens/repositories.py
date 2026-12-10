@@ -23,7 +23,7 @@ class MasterConfigRepository:
     @staticmethod
     def nivell_per_grup(db: Session) -> dict[str, str]:
         """{grup: codi del seu nivell}."""
-        return dict(db.query(Grup.codi, Nivell.codi).join(Nivell, Grup.nivell_id == Nivell.id))
+        return dict(db.query(Grup.codi, Nivell.codi).join(Nivell, Grup.nivell_id == Nivell.id).tuples())
 
     @staticmethod
     def esborra_tot(db: Session) -> None:
@@ -73,7 +73,7 @@ class MasterConfigRepository:
         return [n.codi for n in nivells]
 
     @staticmethod
-    def add_nivell(db: Session, codi: str, nom: str = None) -> bool:
+    def add_nivell(db: Session, codi: str, nom: str | None = None) -> bool:
         """Afegeix un nou nivell"""
         # Comprovar si ja existeix
         existing = db.query(Nivell).filter(Nivell.codi == codi).first()
@@ -351,7 +351,7 @@ class ConfiguracioExamenRepository:
         )
 
     @staticmethod
-    def compta(db: Session, grups=None, aula: str = None) -> int:
+    def compta(db: Session, grups=None, aula: str | None = None) -> int:
         """Quantes assignacions tenen un d'aquests grups o aquesta aula."""
 
         q = db.query(ConfiguracioExamen)
@@ -404,7 +404,9 @@ class ConfiguracioExamenRepository:
         ]
 
     @staticmethod
-    def create(db: Session, assignatura: str, grup: str, titular: str = None, aula: str = None, ordre: int = 0) -> int:
+    def create(
+        db: Session, assignatura: str, grup: str, titular: str | None = None, aula: str | None = None, ordre: int = 0
+    ) -> int:
         """Crea una nova assignació"""
 
         nova_assignacio = ConfiguracioExamen(
@@ -422,7 +424,7 @@ class ConfiguracioExamenRepository:
         return nova_assignacio.id
 
     @staticmethod
-    def update(db: Session, assignacio_id: int, titular: str = None, aula: str = None) -> bool:
+    def update(db: Session, assignacio_id: int, titular: str | None = None, aula: str | None = None) -> bool:
         """Actualitza una assignació"""
 
         assignacio = db.query(ConfiguracioExamen).filter(ConfiguracioExamen.id == assignacio_id).first()

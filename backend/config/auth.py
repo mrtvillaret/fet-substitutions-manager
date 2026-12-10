@@ -3,6 +3,16 @@
 import os
 from collections.abc import Mapping
 from dataclasses import dataclass, field
+from typing import TypedDict
+
+
+class UsuariInicial(TypedDict):
+    """Un usuari que es crea en una instal·lació nova (sense contrasenya, no es crea)."""
+
+    username: str
+    password: str | None
+    institucio: str
+    role: str
 
 
 @dataclass(frozen=True)
@@ -21,7 +31,7 @@ class ConfigAuth:
     admin_password: str | None = field(repr=False)
     admin_institucio: str
     admin_password_recuperacio: str | None = field(repr=False)
-    default_users: list[dict] = field(repr=False)
+    default_users: list[UsuariInicial] = field(repr=False)
     usuaris_protegits: frozenset[str]
 
 
@@ -124,7 +134,7 @@ def carrega_config_auth(env: Mapping[str, str]) -> ConfigAuth:
     admin_password_recuperacio = env.get("ADMIN_PASSWORD_RECUPERACIO") or None
     _comprova_valor_de_mostra("ADMIN_PASSWORD_RECUPERACIO", admin_password_recuperacio)
 
-    default_users = [
+    default_users: list[UsuariInicial] = [
         {
             "username": env.get("ADMIN_CENTRE1_USERNAME", "admin_centre1"),
             "password": env.get("ADMIN_CENTRE1_PASSWORD"),

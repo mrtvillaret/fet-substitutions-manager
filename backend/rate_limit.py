@@ -2,10 +2,12 @@ import ipaddress
 import math
 import time
 from types import SimpleNamespace
+from typing import cast
 
 from limits import parse
 from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
+from slowapi.wrappers import Limit
 from starlette.requests import Request
 from starlette.responses import Response
 
@@ -57,7 +59,8 @@ def comprova_limit_login_usuari(request: Request, username: str) -> None:
     claus = ("login_usuari", username)
     if not limiter.limiter.hit(_LIMIT_PER_USUARI, *claus):
         request.state.view_rate_limit = (_LIMIT_PER_USUARI, list(claus))  # per al Retry-After
-        raise RateLimitExceeded(SimpleNamespace(error_message=None, limit=_LIMIT_PER_USUARI))
+        # RateLimitExceeded només en llegeix error_message i limit: no cal un Limit sencer
+        raise RateLimitExceeded(cast(Limit, SimpleNamespace(error_message=None, limit=_LIMIT_PER_USUARI)))
 
 
 def limit_superat(request: Request, exc: RateLimitExceeded) -> Response:
@@ -70,6 +73,6 @@ def limit_superat(request: Request, exc: RateLimitExceeded) -> Response:
             reinici, _ = request.app.state.limiter.limiter.get_window_stats(limit, *claus)
             segons = max(1, math.ceil(reinici - time.time()))
         except Exception:
-            segons = exc.limit.limit.get_expiry()
+            segons = exc.limit.limit.get_expiry() if exc.limit else 1
         resposta.headers["Retry-After"] = str(segons)
     return resposta

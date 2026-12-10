@@ -4,13 +4,13 @@
       <Transition name="bs-overlay">
         <!-- El fons tanca amb el ratolí o el dit; amb el teclat, el botó «Tanca» del full -->
         <!-- eslint-disable-next-line vuejs-accessibility/click-events-have-key-events, vuejs-accessibility/no-static-element-interactions -->
-        <div v-if="mostrarDialogGestio" class="bs-overlay" @click="emit('tancarDialogGestio', $event)"></div>
+        <div v-if="mostrarDialogGestio" class="bs-overlay" @click="tancarDialogGestio($event)"></div>
       </Transition>
       <div class="bs-sheet" :class="{ 'bs-sheet--visible': mostrarDialogGestio }" role="dialog" aria-modal="true">
         <div class="bs-drag-handle"></div>
         <div class="bs-header">
-          <span class="p-dialog-title">{{ $t('substitutions.dialogs.absences.title') }}</span>
-          <button ref="closeBtnRef" class="bs-close-btn" @click="emit('tancarDialogGestio', $event)" :aria-label="$t('common.close')">
+          <span class="p-dialog-title"><i class="pi pi-clipboard icona-text icona-titol" aria-hidden="true"></i>{{ $t('substitutions.dialogs.absences.title') }}</span>
+          <button ref="closeBtnRef" class="bs-close-btn" @click="tancarDialogGestio($event)" :aria-label="$t('common.close')">
             <i class="pi pi-times"></i>
           </button>
         </div>
@@ -19,14 +19,14 @@
           <!-- Professor selector -->
           <div class="bs-field">
             <label :for="prefixEtiquetes + '-camp-1'" class="bs-label">{{ $t('substitutions.dialogs.absences.absentTeacherLabel') }}</label>
-            <Dropdown :filterInputProps="{ 'aria-label': $t('common.filterOptions') }" :aria-label="$t('substitutions.dialogs.absences.absentTeacherLabel')" :inputId="prefixEtiquetes + '-camp-1'"
+            <Select :pt="{ pcFilter: { root: { 'aria-label': $t('common.filterOptions') } } }" :aria-label="$t('substitutions.dialogs.absences.absentTeacherLabel')" :labelId="prefixEtiquetes + '-camp-1'"
               v-model="dropdownProfValue"
               :options="professorsAmbInfo"
               optionLabel="nom"
               optionDisabled="coberta"
               :filter="true"
               :placeholder="$t('substitutions.dialogs.absences.selectTeacher')"
-              @change="emit('seleccionarProfessorDropdown', $event)"
+              @change="seleccionarProfessorDropdown($event)"
 
             >
               <template #value="{ value, placeholder }">
@@ -34,11 +34,11 @@
               </template>
               <template #option="{ option }">
                 <div class="bs-prof-option" :class="{ 'bs-prof-option--absencies': option.teAbsencies, 'bs-prof-option--coberta': option.coberta }">
-                  <span>{{ option.nom }}<span v-if="option.coberta" class="bs-badge-coberta"> {{ option.finsA ? $t('substitutions.dialogs.absences.coveredUntil', { data: option.finsA }) : $t('substitutions.dialogs.absences.covered') }}</span></span>
+                  <span>{{ option.nom }}<span v-if="option.coberta" class="bs-badge-coberta"> <i class="pi pi-sync icona-text" aria-hidden="true"></i>{{ option.finsA ? $t('substitutions.dialogs.absences.coveredUntil', { data: option.finsA }) : $t('substitutions.dialogs.absences.covered') }}</span></span>
                   <span v-if="option.teAbsencies" class="bs-badge-hores">{{ option.numHores }}h</span>
                 </div>
               </template>
-            </Dropdown>
+            </Select>
           </div>
 
           <!-- Rang de dates -->
@@ -70,7 +70,7 @@
           <div class="bs-field">
             <div class="bs-label-row">
               <label class="bs-label">{{ $t('substitutions.dialogs.absences.normalHoursLabel') }} <span class="bs-type-badge bs-type-badge--normal">{{ $t('substitutions.dialogs.absences.normalBadge') }}</span></label>
-              <button type="button" class="bs-sel-all-btn" @click="emit('toggleTotesAbsencia', $event)">{{ totesTriadesAbsencia ? $t('substitutions.dialogs.absences.selectNone') : $t('substitutions.dialogs.absences.selectAll') }}</button>
+              <button type="button" class="bs-sel-all-btn" @click="toggleTotesAbsencia($event)">{{ totesTriadesAbsencia ? $t('substitutions.dialogs.absences.selectNone') : $t('substitutions.dialogs.absences.selectAll') }}</button>
             </div>
             <div class="bs-hours-grid">
               <button
@@ -84,7 +84,7 @@
                   'bs-hour-btn--fora': horesCarregades && !horesAmbClasse.includes(hora) && !horesAlCentre.includes(hora)
                 }"
                 :disabled="gestioAbsencies.horesServei.includes(hora)"
-                @click="emit('toggleHoraAbsencia', hora)"
+                @click="toggleHoraAbsencia(hora)"
               >{{ hora }}</button>
             </div>
           </div>
@@ -93,7 +93,7 @@
           <div class="bs-field">
             <div class="bs-label-row">
               <label class="bs-label">{{ $t('substitutions.dialogs.absences.serviceHoursLabel') }} <span class="bs-type-badge bs-type-badge--servei">{{ $t('substitutions.dialogs.absences.serviceBadge') }}</span></label>
-              <button type="button" class="bs-sel-all-btn bs-sel-all-btn--servei" @click="emit('toggleTotesServei', $event)">{{ totesTriadesServei ? $t('substitutions.dialogs.absences.selectNone') : $t('substitutions.dialogs.absences.selectAll') }}</button>
+              <button type="button" class="bs-sel-all-btn bs-sel-all-btn--servei" @click="toggleTotesServei($event)">{{ totesTriadesServei ? $t('substitutions.dialogs.absences.selectNone') : $t('substitutions.dialogs.absences.selectAll') }}</button>
             </div>
             <div class="bs-hours-grid">
               <button
@@ -107,7 +107,7 @@
                   'bs-hour-btn--fora': horesCarregades && !horesAmbClasse.includes(hora) && !horesAlCentre.includes(hora)
                 }"
                 :disabled="gestioAbsencies.horesAbsencia.includes(hora)"
-                @click="emit('toggleHoraServei', hora)"
+                @click="toggleHoraServei(hora)"
               >{{ hora }}</button>
             </div>
           </div>
@@ -122,8 +122,15 @@
             >
               <!-- El nom és el botó i cobreix tota la fitxa (::after): s'hi pot tocar
                    a qualsevol lloc, com abans, i també s'hi arriba amb el teclat -->
-              <button type="button" class="bs-card-prof" @click="emit('editarAbsenciesProfessor', { professor_absent: grup.professor })">{{ grup.professor }}</button>
-              <button type="button" class="bs-card-del" @click="emit('confirmarEliminarAbsenciesProf', grup.professor)"
+              <button type="button" class="bs-card-prof" @click="editarAbsenciesProfessor({ professor_absent: grup.professor })">
+                <span class="bs-card-nom">{{ grup.professor }}</span>
+                <!-- Les hores que té posades aquell dia, en l'ordre de l'horari -->
+                <span class="bs-card-hores">
+                  <span v-if="grup.horesAbsencia.length">{{ enOrdre(grup.horesAbsencia).join(' · ') }}</span>
+                  <span v-if="grup.horesServei.length" class="bs-card-hores-servei">{{ $t('substitutions.dialogs.absences.serviceBadge') }}: {{ enOrdre(grup.horesServei).join(' · ') }}</span>
+                </span>
+              </button>
+              <button type="button" class="bs-card-del" @click="confirmarEliminarAbsenciesProf(grup.professor)"
                 :disabled="loading" :aria-label="$t('common.delete')"><i class="pi pi-trash" aria-hidden="true"></i></button>
             </div>
           </div>
@@ -134,10 +141,10 @@
             type="button"
             class="bs-btn-primary"
             :disabled="!gestioAbsencies.professor || (gestioAbsencies.horesAbsencia.length === 0 && gestioAbsencies.horesServei.length === 0) || loading"
-            @click="emit('afegirAbsenciaImmediata', $event)"
+            @click="afegirAbsenciaImmediata($event)"
           >
             <span v-if="loading" class="bs-spinner"></span>
-            <span v-else>{{ $t('substitutions.dialogs.absences.addAbsence') }}</span>
+            <span v-else>{{ editantExistent ? $t('substitutions.dialogs.absences.saveChanges') : $t('substitutions.dialogs.absences.addAbsence') }}</span>
           </button>
         </div>
       </div>
@@ -146,54 +153,44 @@
 
 <script setup>
 import { useId } from 'vue'
-import { ref, watch, nextTick } from 'vue'
-import Dropdown from 'primevue/dropdown'
+import { computed, ref, watch, nextTick } from 'vue'
+import Select from 'primevue/select'
 
 const prefixEtiquetes = useId()
 
-const dropdownProfValue = defineModel('dropdownProfValue', { required: true })
-const modeRang = defineModel('modeRang', { required: true })
-const dataFinalRang = defineModel('dataFinalRang', { required: true })
+// L'estat i les accions del diàleg són els d'useAbsenciesSubstitucions (la vista
+// el crea i el passa sencer); del dia, només el que el diàleg ensenya.
 const props = defineProps({
-  mostrarDialogGestio: { type: Boolean, required: true },
-  gestioAbsencies: { type: Object, required: true },
-  professorsAmbInfo: { type: Array, required: true },
+  absencies: { type: Object, required: true },
   dataISOCurta: { type: String, required: true },
   dataISO: { type: String, required: true },
-  datesDelRang: { type: Array, required: true },
   horesDisponibles: { type: Array, required: true },
-  horesCarregades: { type: Boolean, required: true },
-  horesAmbClasse: { type: Array, required: true },
-  horesAlCentre: { type: Array, required: true },
-  totesTriadesAbsencia: { type: Boolean, required: true },
-  totesTriadesServei: { type: Boolean, required: true },
-  absenciesDelDiaAgrupades: { type: Array, required: true },
   loading: { type: Boolean, required: true }
 })
-const emit = defineEmits(['tancarDialogGestio', 'seleccionarProfessorDropdown', 'toggleTotesAbsencia', 'toggleHoraAbsencia', 'toggleTotesServei', 'toggleHoraServei', 'editarAbsenciesProfessor', 'confirmarEliminarAbsenciesProf', 'afegirAbsenciaImmediata'])
+const {
+  mostrarDialogGestio, gestioAbsencies, professorsAmbInfo, datesDelRang, horesCarregades, horesAmbClasse,
+  horesAlCentre, totesTriadesAbsencia, totesTriadesServei, absenciesDelDiaAgrupades,
+  dropdownProfValue, modeRang, dataFinalRang,
+  tancarDialogGestio, seleccionarProfessorDropdown, toggleTotesAbsencia, toggleHoraAbsencia, toggleTotesServei,
+  toggleHoraServei, editarAbsenciesProfessor, confirmarEliminarAbsenciesProf, afegirAbsenciaImmediata
+} = props.absencies
+
+// Les hores en l'ordre de l'horari (com els botons d'hora del full)
+const enOrdre = (hores) => [...hores].sort((a, b) => props.horesDisponibles.indexOf(a) - props.horesDisponibles.indexOf(b))
+
+// Editant un professor que ja té absències aquell dia (no un rang de dates): el botó desa canvis
+const editantExistent = computed(() => !modeRang.value &&
+  absenciesDelDiaAgrupades.value.some((g) => g.professor === gestioAbsencies.value.professor))
 
 const closeBtnRef = ref(null)
-watch(() => props.mostrarDialogGestio, (val) => {
+watch(mostrarDialogGestio, (val) => {
   if (val) nextTick(() => closeBtnRef.value?.focus())
 })
 </script>
 
+<style scoped src="./desplegablesSubstitucions.css"></style>
+
 <style scoped>
-/* Els desplegables de la vista (la taula, a TaulaSubstitucions i taules.css) */
-:deep(.p-dropdown) {
-  width: 100%;
-  font-size: 0.925rem;
-}
-
-:deep(.p-dropdown .p-dropdown-label) {
-  padding: 0.65rem 0.75rem;
-  font-weight: 500;
-}
-
-:deep(.p-dropdown-panel .p-dropdown-items .p-dropdown-item) {
-  padding: 0.65rem 1rem;
-  font-size: 0.925rem;
-}
 
 /* ================================================================
    BOTTOM SHEET — Gestionar absències
@@ -217,12 +214,13 @@ watch(() => props.mostrarDialogGestio, (val) => {
 }
 
 .bs-sheet {
+  --servei: #7c3aed; /* el violeta de les hores de servei */
   position: fixed;
   bottom: 0;
   left: 0;
   right: 0;
-  background: #fff;
-  border-radius: 12px 12px 0 0;
+  background: var(--blanc);
+  border-radius: var(--radi-panell) var(--radi-panell) 0 0;
   z-index: 1051;
   height: 100dvh;
   display: flex;
@@ -249,7 +247,7 @@ watch(() => props.mostrarDialogGestio, (val) => {
     top: 50%;
     width: 480px;
     height: min(82vh, 640px);
-    border-radius: 6px;
+    border-radius: var(--radi-control);
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
     transform: translate(-50%, -44%) scale(0.97);
     opacity: 0;
@@ -273,25 +271,25 @@ watch(() => props.mostrarDialogGestio, (val) => {
   align-items: center;
   justify-content: space-between;
   border-bottom: 0 none;
-  background: #ffffff;
-  color: #374151;
+  background: var(--blanc);
+  color: var(--text-fort);
   flex-shrink: 0;
   /* Al mòbil, a pantalla sencera, 1rem (a l'escriptori, a baix de tot) */
-  padding: 1rem;
+  padding: var(--espai-4);
 }
 
 /* Títol — rèplica de p-dialog-title */
 .bs-header .p-dialog-title {
   font-weight: 700;
-  font-size: 1.25rem;
-  color: #374151;
+  font-size: var(--lletra-gran);
+  color: var(--text-fort);
 }
 
 /* Botó tancar — rèplica de p-dialog-header-icon */
 .bs-close-btn {
   width: 2rem;
   height: 2rem;
-  color: #6b7280;
+  color: var(--text-color-secondary);
   border: 0 none;
   background: transparent;
   border-radius: 50%;
@@ -301,18 +299,18 @@ watch(() => props.mostrarDialogGestio, (val) => {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.875rem;
+  font-size: var(--lletra-sm);
   padding: 0;
   flex-shrink: 0;
 }
 .bs-close-btn:hover {
-  color: #374151;
-  background: #f3f4f6;
+  color: var(--text-fort);
+  background: var(--fons-gris);
 }
-.bs-close-btn:focus,
+/* Només amb teclat: en obrir el full amb el dit, el focus programàtic no hi pinta l'anell */
 .bs-close-btn:focus-visible {
   outline: 0 none;
-  box-shadow: 0 0 0 0.2rem #BFDBFE;
+  box-shadow: 0 0 0 0.2rem var(--principal-200);
 }
 
 /* Scrollable content */
@@ -320,22 +318,22 @@ watch(() => props.mostrarDialogGestio, (val) => {
   flex: 1;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 1rem;
+  padding: var(--espai-4);
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: var(--espai-4);
 }
 
 /* Field */
 .bs-field {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: var(--espai-2);
 }
 .bs-label {
-  font-size: 0.875rem;
+  font-size: var(--lletra-sm);
   font-weight: 600;
-  color: #374151;
+  color: var(--text-fort);
 }
 .bs-label-row {
   display: flex;
@@ -343,9 +341,9 @@ watch(() => props.mostrarDialogGestio, (val) => {
   justify-content: space-between;
 }
 .bs-sel-all-btn {
-  font-size: 0.75rem;
+  font-size: var(--lletra-xs);
   font-weight: 500;
-  color: #0369a1;
+  color: var(--info-700);
   background: none;
   border: none;
   cursor: pointer;
@@ -353,25 +351,25 @@ watch(() => props.mostrarDialogGestio, (val) => {
   text-decoration: underline;
   text-underline-offset: 2px;
 }
-.bs-sel-all-btn--servei { color: #7c3aed; }
+.bs-sel-all-btn--servei { color: var(--servei); }
 .bs-sel-all-btn:hover { opacity: 0.7; }
 
 /* date input per al rang */
 .bs-input {
   width: 100%;
   height: 48px;
-  padding: 0 1rem;
-  border: 1.5px solid #d1d5db;
-  border-radius: 10px;
-  font-size: 1rem;
-  color: #1f2937;
+  padding: 0 var(--espai-4);
+  border: 1.5px solid var(--vora-forta);
+  border-radius: var(--radi-panell);
+  font-size: var(--lletra-base);
+  color: var(--text-color-primary);
   outline: none;
   transition: border-color 0.15s;
   box-sizing: border-box;
 }
 .bs-input:focus {
-  border-color: var(--primary-color);
-  box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.12);
+  border-color: var(--principal-500);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--principal-500) 12%, transparent);
 }
 
 /* Opció professor al Dropdown */
@@ -380,15 +378,15 @@ watch(() => props.mostrarDialogGestio, (val) => {
   justify-content: space-between;
   align-items: center;
   width: 100%;
-  gap: 0.5rem;
+  gap: var(--espai-2);
 }
 .bs-prof-option--absencies {
-  background: #fffbeb;
-  border-left: 3px solid #f59e0b;
+  background: var(--avis-50);
+  border-left: 3px solid var(--avis-500);
   margin-left: -0.75rem;
   padding-left: calc(0.75rem - 3px);
   margin-right: -0.75rem;
-  padding-right: 0.75rem;
+  padding-right: var(--espai-3);
 }
 
 .bs-prof-option--coberta {
@@ -396,34 +394,34 @@ watch(() => props.mostrarDialogGestio, (val) => {
 }
 
 .bs-badge-coberta {
-  font-size: 0.78rem;
+  font-size: var(--lletra-xs);
   font-weight: 600;
-  color: #6b7280;
+  color: var(--text-color-secondary);
 }
 
 .bs-badge-hores {
-  font-size: 0.78rem;
+  font-size: var(--lletra-xs);
   font-weight: 600;
   color: #92400e;
-  background: #fef3c7;
-  padding: 0.15rem 0.5rem;
-  border-radius: 99px;
+  background: var(--avis-100);
+  padding: 0.15rem var(--espai-2);
+  border-radius: var(--radi-capsula);
   flex-shrink: 0;
 }
 
 /* Badges de tipus al label */
 .bs-type-badge {
   display: inline-block;
-  font-size: 0.72rem;
+  font-size: var(--lletra-mini);
   font-weight: 600;
-  padding: 0.1rem 0.5rem;
-  border-radius: 99px;
+  padding: 0.1rem var(--espai-2);
+  border-radius: var(--radi-capsula);
   vertical-align: middle;
   margin-left: 0.3rem;
 }
 .bs-type-badge--normal {
   background: #e0e3f8;
-  color: var(--primary-color-dark);
+  color: var(--principal-600);
 }
 .bs-type-badge--servei {
   background: #ede9fe;
@@ -434,17 +432,17 @@ watch(() => props.mostrarDialogGestio, (val) => {
 .bs-hours-grid {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: var(--espai-2);
 }
 .bs-hour-btn {
   min-height: 36px;
   min-width: 68px;
   padding: 0 0.9rem;
-  border: 1.5px solid #d1d5db;
-  border-radius: 8px;
-  background: #f9fafb;
-  color: #374151;
-  font-size: 0.9rem;
+  border: 1.5px solid var(--vora-forta);
+  border-radius: var(--radi-targeta);
+  background: var(--fons-suau);
+  color: var(--text-fort);
+  font-size: var(--lletra-cos);
   font-weight: 500;
   cursor: pointer;
   transition: all 0.12s;
@@ -455,9 +453,9 @@ watch(() => props.mostrarDialogGestio, (val) => {
   cursor: not-allowed;
 }
 .bs-hour-btn:not(:disabled):hover {
-  border-color: var(--primary-color);
-  background: #eef0fd;
-  color: var(--primary-color-dark);
+  border-color: var(--principal-500);
+  background: var(--principal-50);
+  color: var(--principal-600);
 }
 
 /* Botons Servei */
@@ -467,47 +465,47 @@ watch(() => props.mostrarDialogGestio, (val) => {
   color: #4c1d95;
 }
 .bs-hour-btn--servei-base:not(:disabled):hover {
-  border-color: #7c3aed;
+  border-color: var(--servei);
   background: #ede9fe;
   color: #5b21b6;
 }
 
 /* Colors d'horari (al centre / fora) — després de servei-base per sobreescriure'l */
 .bs-hour-btn--al-centre {
-  background: #ffffff;
+  background: var(--blanc);
   border-color: #fed7aa;
   color: #c2410c;
 }
 .bs-hour-btn--al-centre:not(:disabled):hover {
-  border-color: var(--primary-color);
-  background: #eef0fd;
-  color: var(--primary-color-dark);
+  border-color: var(--principal-500);
+  background: var(--principal-50);
+  color: var(--principal-600);
 }
 .bs-hour-btn--fora {
-  background: #f3f4f6;
-  border-color: #e5e7eb;
-  color: #9ca3af;
+  background: var(--fons-gris);
+  border-color: var(--border-color);
+  color: var(--text-tenue);
 }
 .bs-hour-btn--fora:not(:disabled):hover {
-  border-color: var(--primary-color);
-  background: #eef0fd;
-  color: var(--primary-color-dark);
+  border-color: var(--principal-500);
+  background: var(--principal-50);
+  color: var(--principal-600);
 }
 
 /* Seleccionats — han d'anar AL FINAL per guanyar sempre */
 .bs-hour-btn--selected {
-  background: var(--primary-color);
-  border-color: var(--primary-color);
+  background: var(--principal-500);
+  border-color: var(--principal-500);
   color: white;
   font-weight: 600;
 }
 .bs-hour-btn--selected:not(:disabled):hover {
-  background: var(--primary-color-dark);
-  border-color: var(--primary-color-dark);
+  background: var(--principal-600);
+  border-color: var(--principal-600);
 }
 .bs-hour-btn--servei-selected {
-  background: #7c3aed;
-  border-color: #7c3aed;
+  background: var(--servei);
+  border-color: var(--servei);
   color: white;
   font-weight: 600;
 }
@@ -520,100 +518,115 @@ watch(() => props.mostrarDialogGestio, (val) => {
 .bs-absencies-section {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: var(--espai-2);
 }
 .bs-section-title {
-  font-size: 0.875rem;
+  font-size: var(--lletra-sm);
   font-weight: 600;
-  color: #374151;
+  color: var(--text-fort);
   margin: 0;
 }
 .bs-card {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: #f9fafb;
-  border: 1px solid #e5e7eb;
-  border-radius: 10px;
+  background: var(--fons-suau);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radi-panell);
   padding: 0.65rem 0.9rem;
-  gap: 0.75rem;
+  gap: var(--espai-3);
 }
 .bs-card--clickable {
   position: relative;
   cursor: pointer;
   transition: background 0.12s, border-color 0.12s;
 }
-.bs-card--clickable:hover { background: #f0f9ff; border-color: #bae6fd; }
+.bs-card--clickable:hover { background: var(--info-50); border-color: var(--info-200); }
 .bs-card-prof {
   font-weight: 600;
-  font-size: 0.875rem;
-  color: #1f2937;
+  font-size: var(--lletra-sm);
+  color: var(--text-color-primary);
   background: none;
   border: 0;
   padding: 0;
   text-align: start;
   cursor: pointer;
 }
+.bs-card-prof {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+.bs-card-hores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--espai-3);
+  font-weight: 400;
+  font-size: var(--lletra-xs);
+  color: var(--text-color-secondary);
+}
+.bs-card-hores-servei { color: var(--servei); }
 .bs-card-prof::after {
   content: '';
   position: absolute;
   inset: 0;
   border-radius: inherit;
 }
-.bs-card--clickable:focus-within { border-color: #60a5fa; }
+.bs-card--clickable:focus-within { border-color: var(--principal-400); }
 .bs-card-del {
   position: relative;
   z-index: 1;
   width: 34px;
   height: 34px;
-  border: 1px solid #fee2e2;
+  border: 1px solid var(--perill-100);
   background: #fff5f5;
-  border-radius: 8px;
+  border-radius: var(--radi-targeta);
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.85rem;
-  color: var(--color-perill);
+  font-size: var(--lletra-sm);
+  color: var(--perill-500);
   transition: all 0.12s;
   flex-shrink: 0;
 }
-.bs-card-del:hover { background: #fee2e2; border-color: #fca5a5; }
+.bs-card-del:hover { background: var(--perill-100); border-color: var(--perill-300); }
 .bs-card-del:disabled { opacity: 0.45; cursor: not-allowed; }
 
 /* Footer sticky */
 .bs-footer {
-  padding: 0.75rem 1rem;
-  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
-  border-top: 1px solid #f1f5f9;
+  padding: var(--espai-3) var(--espai-4);
+  padding-bottom: max(var(--espai-3), env(safe-area-inset-bottom));
+  border-top: 1px solid #f3f4f6;
   flex-shrink: 0;
   background: white;
   border-radius: 0;
 }
-@media (min-width: 640px) {
-  .bs-footer { border-radius: 0 0 16px 16px; }
+@media (min-width: 720px) {
+  .bs-footer { border-radius: 0 0 var(--radi-panell) var(--radi-panell); }
 }
 
 .bs-btn-primary {
   width: 100%;
   height: 52px;
-  background: #16a34a;
+  background: var(--exit-600);
   color: white;
   border: none;
-  border-radius: 12px;
-  font-size: 1rem;
+  border-radius: var(--radi-panell);
+  font-size: var(--lletra-base);
   font-weight: 600;
   cursor: pointer;
   transition: all 0.15s;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
+  gap: var(--espai-2);
 }
-.bs-btn-primary:hover:not(:disabled) { background: #15803d; }
+.bs-btn-primary:hover:not(:disabled) { background: var(--exit-700); }
 .bs-btn-primary:disabled {
   background: #d1d5db;
-  color: #9ca3af;
+  color: var(--text-tenue);
   cursor: not-allowed;
 }
 
@@ -631,34 +644,34 @@ watch(() => props.mostrarDialogGestio, (val) => {
 }
 
 /* Rang de dates */
-.bs-field--rang { gap: 0.5rem; }
+.bs-field--rang { gap: var(--espai-2); }
 .bs-rang-toggle {
   display: flex;
   gap: 3px;
-  background: #f3f4f6;
-  border-radius: 8px;
+  background: var(--fons-gris);
+  border-radius: var(--radi-targeta);
   padding: 3px;
 }
 .bs-rang-opt {
-  flex: 1; padding: 0.4rem 0.75rem;
-  border: none; border-radius: 6px;
-  font-size: 0.875rem; cursor: pointer;
-  background: transparent; color: #6b7280;
+  flex: 1; padding: 0.4rem var(--espai-3);
+  border: none; border-radius: var(--radi-control);
+  font-size: var(--lletra-sm); cursor: pointer;
+  background: transparent; color: var(--text-color-secondary);
   transition: all 0.15s;
 }
 .bs-rang-opt--active {
-  background: white; color: var(--primary-color);
+  background: white; color: var(--principal-500);
   font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,0.1);
 }
 .bs-rang-dates {
   display: flex; align-items: center;
-  gap: 0.5rem; margin-top: 0.25rem;
+  gap: var(--espai-2); margin-top: var(--espai-1);
 }
-.bs-rang-inici { font-size: 0.875rem; color: #6b7280; font-weight: 500; }
-.bs-rang-arrow { color: #9ca3af; }
-.bs-rang-fi { flex: 1; height: 36px; font-size: 0.875rem; }
+.bs-rang-inici { font-size: var(--lletra-sm); color: var(--text-color-secondary); font-weight: 500; }
+.bs-rang-arrow { color: var(--text-tenue); }
+.bs-rang-fi { flex: 1; height: 36px; font-size: var(--lletra-sm); }
 .bs-rang-resum {
-  font-size: 0.8rem; color: var(--primary-color);
+  font-size: var(--lletra-petita); color: var(--principal-500);
   font-weight: 600; text-align: center;
 }
 
@@ -666,10 +679,16 @@ watch(() => props.mostrarDialogGestio, (val) => {
    amb el títol. Al final: ha de passar per davant de les regles generals de dalt. */
 @media (min-width: 720px) {
   .bs-header {
-    padding: 1rem 1.25rem;
+    padding: var(--espai-4) var(--espai-5);
   }
   .bs-content {
-    padding: 0 1.25rem 1.25rem;
+    padding: 0 var(--espai-5) var(--espai-5);
   }
+}
+
+/* Pantalla tàctil o estreta: botons d'hora i paperera de 40px (mida tàctil) */
+@media (hover: none), (max-width: 720px) {
+  .bs-hour-btn { min-height: 40px; }
+  .bs-card-del { width: 40px; height: 40px; }
 }
 </style>

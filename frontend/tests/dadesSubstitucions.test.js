@@ -54,6 +54,14 @@ test('dades: publica els avisos del backend i els retira en recarregar', async (
   await p.carregarSubstitucions()
   assert.deepEqual(p.avisosEncadenades.value, [])
 })
+test('dades: sense XML no és cap error ni cap avís: la pantalla diu què cal fer', async () => {
+  const senseXml = Object.assign(new Error('400'), { response: { status: 400, data: { detail: { xml_missing: true } } } })
+  const p = prepara({ llista: async () => { throw senseXml } })
+  await p.carregarSubstitucions()
+  assert.equal(p.senseXml.value, true)
+  assert.equal(p.errorCarregaSubstitucions.value, false)
+  assert.deepEqual(p.avisos, [])
+})
 test('dades: les hores i els professors d’un dia que ja no és a la pantalla no es publiquen',async()=>{
   const pendents=[]
   const espera=valor=>new Promise(resolve=>pendents.push(()=>resolve(valor)))

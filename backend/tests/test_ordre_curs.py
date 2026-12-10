@@ -46,10 +46,10 @@ def test_el_nivell_de_la_fila_mana_sobre_el_del_grup():
 
 def test_substitucions_dins_de_cada_hora_per_curs_i_professor():
     files = [
-        FilaSubstitucio(**{"hora": "10:00", "professor_absent": "Prof 9", "grup": "2-ESO-A"}),
-        FilaSubstitucio(**{"hora": "10:00", "professor_absent": "Prof 3", "grup": "1-ESO-A"}),
-        FilaSubstitucio(**{"hora": "10:00", "professor_absent": "Prof 1", "grup": "2-BATX-A"}),
-        FilaSubstitucio(**{"hora": "10:00", "professor_absent": "Prof 2", "grup": "1-ESO-A"}),
+        FilaSubstitucio(hora="10:00", professor_absent="Prof 9", grup="2-ESO-A"),
+        FilaSubstitucio(hora="10:00", professor_absent="Prof 3", grup="1-ESO-A"),
+        FilaSubstitucio(hora="10:00", professor_absent="Prof 1", grup="2-BATX-A"),
+        FilaSubstitucio(hora="10:00", professor_absent="Prof 2", grup="1-ESO-A"),
     ]
     ordre = [(f.grup, f.professor_absent) for f in ordena_per_mostrar(files, ["10:00"])]
     assert ordre == [("2-BATX-A", "Prof 1"), ("1-ESO-A", "Prof 2"), ("1-ESO-A", "Prof 3"), ("2-ESO-A", "Prof 9")]
@@ -68,9 +68,7 @@ def test_vigilancies_per_curs_aula_i_creacio():
 
 
 def _fila(hora, absent, grup, substitut="", tipus="ABSENCIA"):
-    return FilaSubstitucio(
-        **{"hora": hora, "professor_absent": absent, "grup": grup, "substitut": substitut, "tipus_absencia": tipus}
-    )
+    return FilaSubstitucio(hora=hora, professor_absent=absent, grup=grup, substitut=substitut, tipus_absencia=tipus)
 
 
 # Prof 7 fa una guàrdia i substitueix Prof 3: la seva encadenada (pendent) va

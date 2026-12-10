@@ -37,10 +37,7 @@ class VigilanciaCore:
         if categoria >= len(constants.ORDRE_PRIORITATS):
             return False
 
-        if categoria < len(constants.CATEGORIES_ACTIVES) and not constants.CATEGORIES_ACTIVES[categoria]:
-            return False
-
-        return True
+        return categoria >= len(constants.CATEGORIES_ACTIVES) or constants.CATEGORIES_ACTIVES[categoria]
 
 
 def get_vigilancia_core(data: date, db: Session, institucio: str | None = None) -> VigilanciaCore:

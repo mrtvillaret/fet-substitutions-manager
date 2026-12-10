@@ -1,18 +1,17 @@
-import { avisaError, detallDError } from '../api/errors.js'
-import { ref, computed, watch } from 'vue'
+import { avisaFallada, detallDError } from '../api/errors.js'
+import { ref, computed } from 'vue'
+import { TOTS } from '../filtres.js'
 import * as apiExamens from '../api/configuracioExamens.js'
 
 // Extret de la vista: es preserven estat, efectes i ordre de les operacions.
-export function useAssignacionsExamens({ assignacions, aules, toast, t, confirmaEsborrar }) {
+export function useAssignacionsExamens({ assignacions, aules, grupsPerNivell, toast, t, confirmaEsborrar }) {
   const assignacionsFiltrades = ref([])
 
-  const allLabel = computed(() => t('common.all'))
+  const filtreNivellAssignacions = ref(TOTS)
 
-  const filtreNivellAssignacions = ref(allLabel.value)
+  const filtreAssignaturaAssignacions = ref(TOTS)
 
-  const filtreAssignaturaAssignacions = ref(allLabel.value)
-
-  const filtreAulaAssignacions = ref(allLabel.value)
+  const filtreAulaAssignacions = ref(TOTS)
 
   const aulesDelFiltre = computed(() =>
     [...new Set([...aules.value, ...assignacions.value.map(a => a.aula)].filter(Boolean))].sort((a, b) => a.localeCompare(b))
@@ -21,18 +20,6 @@ export function useAssignacionsExamens({ assignacions, aules, toast, t, confirma
   const assignaturesUniques = ref([])
 
   const nextTempId = ref(-1)
-
-  watch(allLabel, (newVal, oldVal) => {
-    if (filtreNivellAssignacions.value === oldVal) {
-      filtreNivellAssignacions.value = newVal
-    }
-    if (filtreAssignaturaAssignacions.value === oldVal) {
-      filtreAssignaturaAssignacions.value = newVal
-    }
-    if (filtreAulaAssignacions.value === oldVal) {
-      filtreAulaAssignacions.value = newVal
-    }
-  })
 
   const assignacionsObsoletes = ref([])
 
@@ -59,7 +46,7 @@ export function useAssignacionsExamens({ assignacions, aules, toast, t, confirma
           toast.add({ severity: 'success', summary: t('examConfig.assignments.obsolete.removed', { count: data.eliminades }, data.eliminades), life: 3000 })
           await carregarAssignacions()
         } catch (errorCapturat) {
-          avisaError(errorCapturat, () => toast.add({ severity: 'error', summary: t('common.error'), detail: t('examConfig.errors.deleteAssignment'), life: 3000 }))
+          avisaFallada(toast, t, errorCapturat, t('examConfig.errors.deleteAssignment'))
         }
       }
     })
@@ -85,21 +72,19 @@ export function useAssignacionsExamens({ assignacions, aules, toast, t, confirma
   const filtrarAssignacions = () => {
     let filtrades = [...assignacions.value]
 
-    // Filtrar per nivell (hem de buscar quins grups pertanyen al nivell)
-    if (filtreNivellAssignacions.value && filtreNivellAssignacions.value !== allLabel.value) {
-      filtrades = filtrades.filter(a => {
-        // Comprovar si el grup comença amb el nivell
-        return a.grup.startsWith(filtreNivellAssignacions.value)
-      })
+    // Filtrar per nivell: els grups que la configuració d'exàmens hi té
+    if (filtreNivellAssignacions.value && filtreNivellAssignacions.value !== TOTS) {
+      const grupsDelNivell = new Set(grupsPerNivell.value[filtreNivellAssignacions.value] || [])
+      filtrades = filtrades.filter(a => grupsDelNivell.has(a.grup))
     }
 
     // Filtrar per assignatura
-    if (filtreAssignaturaAssignacions.value && filtreAssignaturaAssignacions.value !== allLabel.value) {
+    if (filtreAssignaturaAssignacions.value && filtreAssignaturaAssignacions.value !== TOTS) {
       filtrades = filtrades.filter(a => a.assignatura === filtreAssignaturaAssignacions.value)
     }
 
     // Filtrar per aula
-    if (filtreAulaAssignacions.value && filtreAulaAssignacions.value !== allLabel.value) {
+    if (filtreAulaAssignacions.value && filtreAulaAssignacions.value !== TOTS) {
       filtrades = filtrades.filter(a => a.aula === filtreAulaAssignacions.value)
     }
 
@@ -151,12 +136,7 @@ export function useAssignacionsExamens({ assignacions, aules, toast, t, confirma
         filtrarAssignacions()
       } catch (error) {
         console.error('Error creant assignació:', error)
-        avisaError(error, () => toast.add({
-          severity: 'error',
-          summary: t('common.error'),
-          detail: detallDError(error) || t('examConfig.errors.createAssignment'),
-          life: 3000
-        }))
+        avisaFallada(toast, t, error, detallDError(error) || t('examConfig.errors.createAssignment'))
       }
     }
     // Si és una fila existent, actualitzar-la
@@ -175,12 +155,7 @@ export function useAssignacionsExamens({ assignacions, aules, toast, t, confirma
         })
       } catch (error) {
         console.error('Error actualitzant assignació:', error)
-        avisaError(error, () => toast.add({
-          severity: 'error',
-          summary: t('common.error'),
-          detail: t('examConfig.errors.updateAssignment'),
-          life: 3000
-        }))
+        avisaFallada(toast, t, error, t('examConfig.errors.updateAssignment'))
       }
     }
   }
@@ -213,12 +188,7 @@ export function useAssignacionsExamens({ assignacions, aules, toast, t, confirma
           await carregarAssignacions()
         } catch (error) {
           console.error('Error eliminant assignació:', error)
-          avisaError(error, () => toast.add({
-            severity: 'error',
-            summary: t('common.error'),
-            detail: t('examConfig.errors.deleteAssignment'),
-            life: 3000
-          }))
+          avisaFallada(toast, t, error, t('examConfig.errors.deleteAssignment'))
         }
       }
     })
@@ -241,7 +211,7 @@ export function useAssignacionsExamens({ assignacions, aules, toast, t, confirma
           await carregarAssignacions()
         } catch (error) {
           console.error('Error eliminant assignacions:', error)
-          avisaError(error, () => toast.add({ severity: 'error', summary: t('common.error'), detail: t('examConfig.errors.deleteAssignment'), life: 3000 }))
+          avisaFallada(toast, t, error, t('examConfig.errors.deleteAssignment'))
         }
       }
     })
@@ -263,11 +233,11 @@ export function useAssignacionsExamens({ assignacions, aules, toast, t, confirma
           await carregarAssignacions()
         } catch (error) {
           console.error('Error eliminant totes les assignacions:', error)
-          avisaError(error, () => toast.add({ severity: 'error', summary: t('common.error'), detail: t('examConfig.errors.deleteAssignment'), life: 3000 }))
+          avisaFallada(toast, t, error, t('examConfig.errors.deleteAssignment'))
         }
       }
     })
   }
 
-  return { assignacionsFiltrades, allLabel, filtreNivellAssignacions, filtreAssignaturaAssignacions, filtreAulaAssignacions, aulesDelFiltre, assignaturesUniques, assignacionsObsoletes, treureAssignacionsObsoletes, carregarAssignacions, filtrarAssignacions, afegirFilaAssignacio, onCellEditComplete, eliminarAssignacio, eliminarAssignacionsFiltrades, eliminarTotesAssignacions, assignacions }
+  return { assignacionsFiltrades, filtreNivellAssignacions, filtreAssignaturaAssignacions, filtreAulaAssignacions, aulesDelFiltre, assignaturesUniques, assignacionsObsoletes, treureAssignacionsObsoletes, carregarAssignacions, filtrarAssignacions, afegirFilaAssignacio, onCellEditComplete, eliminarAssignacio, eliminarAssignacionsFiltrades, eliminarTotesAssignacions, assignacions }
 }

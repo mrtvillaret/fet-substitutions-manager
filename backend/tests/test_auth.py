@@ -166,9 +166,23 @@ def test_el_login_sempre_comprova_una_contrasenya(client, escenari, monkeypatch,
     assert len(comprovacions) == 1
 
 
-def test_login_d_usuari_desactivat_es_rebutja(client, escenari):
-    crea_usuari("desactivat_" + escenari["a"], escenari["a"], active=False)
-    assert _login(client, "desactivat_" + escenari["a"]).status_code == 401
+@pytest.mark.parametrize(
+    "dades",
+    [{"active": False}, {"role": None}, {"role": "convidat"}],
+    ids=["desactivat", "sense_rol", "rol_desconegut"],
+)
+def test_login_d_usuari_desactivat_o_sense_rol_valid_es_rebutja(client, escenari, dades):
+    # En crear-lo, un rol None pren el valor per defecte: es buida després
+    crea_usuari("rebutjat_" + escenari["a"], escenari["a"])
+    with AuthSessionLocal() as db:
+        usuari = UserRepository.get_by_username(db, "rebutjat_" + escenari["a"])
+        UserRepository.update(db, usuari, **dades)
+        db.commit()
+        try:
+            assert _login(client, "rebutjat_" + escenari["a"]).status_code == 401
+        finally:  # un usuari sense rol vàlid trencaria la llista d'usuaris dels altres tests
+            db.delete(usuari)
+            db.commit()
 
 
 def test_login_limitat_a_5_intents_per_minut_i_usuari(client, escenari):
@@ -307,13 +321,23 @@ def test_decode_exigeix_els_camps_de_la_sessio(camp):
         decode_access_token(_signat(payload))
 
 
-def test_usuari_desactivat_despres_del_login_perd_l_acces(client, escenari):
+@pytest.mark.parametrize(
+    "canvi",
+    [{"active": False}, {"role": None}, {"role": "convidat"}],
+    ids=["desactivat", "sense_rol", "rol_desconegut"],
+)
+def test_usuari_desactivat_o_sense_rol_valid_despres_del_login_perd_l_acces(client, escenari, canvi):
     _entra(client, escenari, "user_a")
     with AuthSessionLocal() as db:
         u = UserRepository.get_by_username(db, escenari["noms"]["user_a"])
-        UserRepository.update(db, u, active=False)
+        UserRepository.update(db, u, **canvi)
         db.commit()
-    assert client.get("/prova/user").status_code == 401
+        try:
+            resp = client.get("/prova/user")
+            assert (resp.status_code, resp.json()["codi"]) == (401, "usuari_inactiu")
+        finally:  # un usuari sense rol vàlid trencaria la llista d'usuaris dels altres tests
+            UserRepository.update(db, u, active=True, role="user")
+            db.commit()
 
 
 def test_el_rol_surt_de_la_bd_i_no_del_token(client, escenari):

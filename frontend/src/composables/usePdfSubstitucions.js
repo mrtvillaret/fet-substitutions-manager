@@ -1,4 +1,4 @@
-import { avisaError, detallDError } from '../api/errors.js'
+import { avisaFallada, detallDError } from '../api/errors.js'
 import { ref } from 'vue'
 import * as apiPdf from '../api/pdf.js'
 import * as apiSubstitucions from '../api/substitucions.js'
@@ -118,12 +118,7 @@ export function usePdfSubstitucions({ dataISO, ordreFiles, horesDisponibles, toa
     } catch (error) {
       console.error('Error validant PDF:', error)
       // Els errors de l'API ja els avisa l'interceptor, amb el missatge del backend
-      avisaError(error, () => toast.add({
-        severity: 'error',
-        summary: t('common.error'),
-        detail: detallDError(error) || t('substitutions.errors.validatePdf'),
-        life: 3000
-      }))
+      avisaFallada(toast, t, error, detallDError(error) || t('substitutions.errors.validatePdf'))
       generantPDF.value = false
     }
   }
@@ -156,12 +151,7 @@ export function usePdfSubstitucions({ dataISO, ordreFiles, horesDisponibles, toa
     } catch (error) {
       console.error('Error generant PDF:', error)
       // Els errors de l'API ja els avisa l'interceptor, amb el missatge del backend
-      avisaError(error, () => toast.add({
-        severity: 'error',
-        summary: t('common.error'),
-        detail: detallDError(error) || t('substitutions.errors.generatePdf'),
-        life: 3000
-      }))
+      avisaFallada(toast, t, error, detallDError(error) || t('substitutions.errors.generatePdf'))
     } finally {
       generantPDF.value = false
     }
@@ -236,12 +226,7 @@ export function usePdfSubstitucions({ dataISO, ordreFiles, horesDisponibles, toa
       })
     } catch (error) {
       console.error('Error reassignant problemàtics:', error)
-      avisaError(error, () => toast.add({
-        severity: 'error',
-        summary: t('common.error'),
-        detail: detallDError(error) || t('substitutions.errors.reassignProblematics'),
-        life: 3000
-      }))
+      avisaFallada(toast, t, error, detallDError(error) || t('substitutions.errors.reassignProblematics'))
     } finally {
       reassignantProblematics.value = false
     }

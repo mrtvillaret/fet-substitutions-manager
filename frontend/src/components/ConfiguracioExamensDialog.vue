@@ -3,162 +3,169 @@
     class="dialog-stable-height"
     :visible="visible"
     @update:visible="canviaVisible"
-    :header="$t('examConfig.title')"
     :modal="true"
     :style="{ width: '900px', maxHeight: '90vh' }"
     :closable="true"
+    aria-labelledby="titol-configuracio-examens"
   >
+    <template #header>
+      <span id="titol-configuracio-examens" class="p-dialog-title"><i class="pi pi-bolt icona-text icona-titol" aria-hidden="true"></i>{{ $t('examConfig.title') }}</span>
+    </template>
     <div v-if="loading" class="loading">
-      <i class="pi pi-spin pi-spinner" style="font-size: 2rem;"></i>
+      <i class="pi pi-spin pi-spinner" style="font-size: var(--lletra-pagina);"></i>
       <p>{{ $t('common.loadingConfig') }}</p>
     </div>
 
     <div v-else class="config-container">
       <!-- Horari d'on surten professors i propostes: el de la primera data planificada -->
-      <Message v-if="horariPlanificacio?.versio_des_de && !horariPlanificacio.sense_dates" severity="info" :closable="false">
+      <Message v-if="horariPlanificacio?.versio_des_de && !horariPlanificacio.sense_dates" severity="info">
         {{ $t('scheduler.view.scheduleUsed', { data: dataAmbAny(horariPlanificacio.data_referencia), desDe: dataAmbAny(horariPlanificacio.versio_des_de) }) }}
       </Message>
-      <TabView class="app-tabview app-tabview--dialog">
-        <!-- TAB 0: IMPORTACIÓ / EXPORTACIÓ -->
-        <TabPanel :header="$t('examConfig.tabs.import')">
-          <div class="tab-content">
-            <Message severity="info" :closable="false">
-              {{ $t('examConfig.import.tabIntro') }}
-            </Message>
+      <Tabs :value="0" class="app-tabview app-tabview--dialog">
+        <TabList>
+          <Tab :value="0"><i class="pi pi-file-import icona-text" aria-hidden="true"></i>{{ $t('examConfig.tabs.import') }}</Tab>
+          <Tab :value="1"><i class="pi pi-chart-bar icona-text" aria-hidden="true"></i>{{ $t('examConfig.tabs.levels') }}</Tab>
+          <Tab :value="2"><i class="pi pi-users icona-text" aria-hidden="true"></i>{{ $t('examConfig.tabs.groups') }}</Tab>
+          <Tab :value="3"><i class="pi pi-book icona-text" aria-hidden="true"></i>{{ $t('examConfig.tabs.subjects') }}</Tab>
+          <Tab :value="4"><i class="pi pi-building icona-text" aria-hidden="true"></i>{{ $t('examConfig.tabs.rooms') }}</Tab>
+          <Tab :value="5"><i class="pi pi-pen-to-square icona-text" aria-hidden="true"></i>{{ $t('examConfig.tabs.assignments') }}</Tab>
+          <Tab :value="6"><i class="pi pi-compass icona-text" aria-hidden="true"></i>{{ $t('examConfig.tabs.affinities') }}</Tab>
+        </TabList>
+        <TabPanels>
+          <!-- TAB 0: IMPORTACIÓ / EXPORTACIÓ -->
+          <TabPanel :value="0">
+            <div class="tab-content">
+              <Message severity="info">
+                {{ $t('examConfig.import.tabIntro') }}
+              </Message>
 
-            <div class="import-section">
-              <h4>{{ $t('examConfig.import.mainTitle') }}</h4>
-              <p class="import-section-desc">{{ $t('examConfig.import.mainDesc') }}</p>
-              <div class="import-buttons-row">
-                <Button
-                  :label="$t('examConfig.import.button')"
-                  icon="pi pi-download"
-                  @click="obrirImportacio"
-                  class="p-button-help"
-                />
-                <Button
-                  :label="$t('examConfig.import.exportCsv')"
-                  icon="pi pi-file-export"
-                  @click="exportarAssignacionsCsv"
-                  class="p-button-secondary"
-                  :disabled="assignacions.length === 0"
-                />
-                <Button
-                  :label="$t('examConfig.import.importCsv')"
-                  icon="pi pi-file-import"
-                  @click="triarFitxerCsv"
-                  class="p-button-secondary"
-                />
-                <input
-                  :aria-label="$t('examConfig.import.importCsv')" ref="inputCsvRef"
-                  type="file"
-                  accept=".csv"
-                  style="display: none"
-                  @change="onFitxerCsvSeleccionat"
-                />
+              <div class="import-section">
+                <h4>{{ $t('examConfig.import.mainTitle') }}</h4>
+                <p class="import-section-desc">{{ $t('examConfig.import.mainDesc') }}</p>
+                <div class="import-buttons-row">
+                  <Button
+                    :label="$t('examConfig.import.button')"
+                    icon="pi pi-download"
+                    @click="obrirImportacio"
+                    class="p-button-help"
+                  />
+                  <Button
+                    :label="$t('examConfig.import.exportCsv')"
+                    icon="pi pi-file-export"
+                    @click="exportarAssignacionsCsv"
+                    class="p-button-secondary"
+                    :disabled="assignacions.length === 0"
+                  />
+                  <Button
+                    :label="$t('examConfig.import.importCsv')"
+                    icon="pi pi-file-import"
+                    @click="triarFitxerCsv"
+                    class="p-button-secondary"
+                  />
+                  <input
+                    :aria-label="$t('examConfig.import.importCsv')" ref="inputCsvRef"
+                    type="file"
+                    accept=".csv"
+                    style="display: none"
+                    @change="onFitxerCsvSeleccionat"
+                  />
+                </div>
               </div>
             </div>
-          </div>
-        </TabPanel>
-
-        <!-- TAB 1: NIVELLS -->
-        <TabPanel :header="$t('examConfig.tabs.levels')">
-          <NivellsExamens
-            v-model:mostrarDialogAfegirNivell="mostrarDialogAfegirNivell"
-            v-model:nouNivell="nouNivell"
-            :nivells="nivells"
-            :afegir-nivell="afegirNivell"
-            :eliminar-nivell="eliminarNivell"
-            :mou-nivell="mouNivell"
-          />
-        </TabPanel>
-
-        <!-- TAB 2: GRUPS -->
-        <TabPanel :header="$t('examConfig.tabs.groups')">
-          <GrupsExamens
-            v-model:nivellSeleccionatGrups="nivellSeleccionatGrups"
-            v-model:mostrarDialogAfegirGrup="mostrarDialogAfegirGrup"
-            v-model:nouGrup="nouGrup"
-            :nivells="nivells"
-            :grups="grups"
-            :carregar-grups="carregarGrups"
-            :afegir-grup="afegirGrup"
-            :preparar-renom-grup="prepararRenomGrup"
-            :eliminar-grup="eliminarGrup"
-          />
-        </TabPanel>
-
-        <!-- TAB 3: ASSIGNATURES -->
-        <TabPanel :header="$t('examConfig.tabs.subjects')">
-          <AssignaturesExamens
-            v-model:nivellSeleccionat="nivellSeleccionat"
-            v-model:mostrarDialogAfegirAssignatura="mostrarDialogAfegirAssignatura"
-            v-model:novaAssignatura="novaAssignatura"
-            :nivells="nivells"
-            :assignatures="assignatures"
-            :carregar-assignatures="carregarAssignatures"
-            :afegir-assignatura="afegirAssignatura"
-            :preparar-renom-assignatura="prepararRenomAssignatura"
-            :eliminar-assignatura="eliminarAssignatura"
-          />
-        </TabPanel>
-
-        <!-- TAB 4: AULES -->
-        <TabPanel :header="$t('examConfig.tabs.rooms')">
-          <AulesExamens
-            v-model:mostrarDialogAfegirAula="mostrarDialogAfegirAula"
-            v-model:novaAula="novaAula"
-            :aules="aules"
-            :afegir-aula="afegirAula"
-            :preparar-renom-aula="prepararRenomAula"
-            :eliminar-aula="eliminarAula"
-          />
-        </TabPanel>
-
-        <!-- TAB 5: ASSIGNACIONS PROFESSOR-TITULAR -->
-        <TabPanel :header="$t('examConfig.tabs.assignments')">
-          <AssignacionsExamens
-            v-model:filtreNivellAssignacions="filtreNivellAssignacions"
-            v-model:filtreAssignaturaAssignacions="filtreAssignaturaAssignacions"
-            v-model:filtreAulaAssignacions="filtreAulaAssignacions"
-            :assignacions-obsoletes="assignacionsObsoletes"
-            :assignacions="assignacions"
-            :assignacions-filtrades="assignacionsFiltrades"
-            :nivells="nivells"
-            :assignatures-uniques="assignaturesUniques"
-            :aules-del-filtre="aulesDelFiltre"
-            :totes-assignatures="totesAssignatures"
-            :tots-grups="totsGrups"
-            :professors="professors"
-            :aules="aules"
-            :filtrar-assignacions="filtrarAssignacions"
-            :treure-assignacions-obsoletes="treureAssignacionsObsoletes"
-            :afegir-fila-assignacio="afegirFilaAssignacio"
-            :eliminar-assignacions-filtrades="eliminarAssignacionsFiltrades"
-            :eliminar-totes-assignacions="eliminarTotesAssignacions"
-            :eliminar-assignacio="eliminarAssignacio"
-            :on-cell-edit-complete="onCellEditComplete"
-          />
-        </TabPanel>
-
-        <!-- TAB 6: AFINITATS -->
-        <TabPanel :header="$t('examConfig.tabs.affinities')">
-          <AfinitatsExamens
-            v-model:afinitats="afinitats"
-            :afegir-fila-afinitat="afegirFilaAfinitat"
-            :eliminar-fila-afinitat="eliminarFilaAfinitat"
-            :desar-afinitats="desarAfinitats"
-          />
-        </TabPanel>
-
-      </TabView>
+          </TabPanel>
+          <!-- TAB 1: NIVELLS -->
+          <TabPanel :value="1">
+            <NivellsExamens
+              v-model:mostrarDialogAfegirNivell="mostrarDialogAfegirNivell"
+              v-model:nouNivell="nouNivell"
+              :nivells="nivells"
+              :afegir-nivell="afegirNivell"
+              :eliminar-nivell="eliminarNivell"
+              :mou-nivell="mouNivell"
+            />
+          </TabPanel>
+          <!-- TAB 2: GRUPS -->
+          <TabPanel :value="2">
+            <GrupsExamens
+              v-model:nivellSeleccionatGrups="nivellSeleccionatGrups"
+              v-model:mostrarDialogAfegirGrup="mostrarDialogAfegirGrup"
+              v-model:nouGrup="nouGrup"
+              :nivells="nivells"
+              :grups="grups"
+              :carregar-grups="carregarGrups"
+              :afegir-grup="afegirGrup"
+              :preparar-renom-grup="prepararRenomGrup"
+              :eliminar-grup="eliminarGrup"
+            />
+          </TabPanel>
+          <!-- TAB 3: ASSIGNATURES -->
+          <TabPanel :value="3">
+            <AssignaturesExamens
+              v-model:nivellSeleccionat="nivellSeleccionat"
+              v-model:mostrarDialogAfegirAssignatura="mostrarDialogAfegirAssignatura"
+              v-model:novaAssignatura="novaAssignatura"
+              :nivells="nivells"
+              :assignatures="assignatures"
+              :carregar-assignatures="carregarAssignatures"
+              :afegir-assignatura="afegirAssignatura"
+              :preparar-renom-assignatura="prepararRenomAssignatura"
+              :eliminar-assignatura="eliminarAssignatura"
+            />
+          </TabPanel>
+          <!-- TAB 4: AULES -->
+          <TabPanel :value="4">
+            <AulesExamens
+              v-model:mostrarDialogAfegirAula="mostrarDialogAfegirAula"
+              v-model:novaAula="novaAula"
+              :aules="aules"
+              :afegir-aula="afegirAula"
+              :preparar-renom-aula="prepararRenomAula"
+              :eliminar-aula="eliminarAula"
+            />
+          </TabPanel>
+          <!-- TAB 5: ASSIGNACIONS PROFESSOR-TITULAR -->
+          <TabPanel :value="5">
+            <AssignacionsExamens
+              v-model:filtreNivellAssignacions="filtreNivellAssignacions"
+              v-model:filtreAssignaturaAssignacions="filtreAssignaturaAssignacions"
+              v-model:filtreAulaAssignacions="filtreAulaAssignacions"
+              :assignacions-obsoletes="assignacionsObsoletes"
+              :assignacions="assignacions"
+              :assignacions-filtrades="assignacionsFiltrades"
+              :nivells="nivells"
+              :assignatures-uniques="assignaturesUniques"
+              :aules-del-filtre="aulesDelFiltre"
+              :totes-assignatures="totesAssignatures"
+              :tots-grups="totsGrups"
+              :professors="professors"
+              :aules="aules"
+              :filtrar-assignacions="filtrarAssignacions"
+              :treure-assignacions-obsoletes="treureAssignacionsObsoletes"
+              :afegir-fila-assignacio="afegirFilaAssignacio"
+              :eliminar-assignacions-filtrades="eliminarAssignacionsFiltrades"
+              :eliminar-totes-assignacions="eliminarTotesAssignacions"
+              :eliminar-assignacio="eliminarAssignacio"
+              :on-cell-edit-complete="onCellEditComplete"
+            />
+          </TabPanel>
+          <!-- TAB 6: AFINITATS -->
+          <TabPanel :value="6">
+            <AfinitatsExamens
+              v-model:afinitats="afinitats"
+              :afegir-fila-afinitat="afegirFilaAfinitat"
+              :eliminar-fila-afinitat="eliminarFilaAfinitat"
+              :desar-afinitats="desarAfinitats"
+            />
+          </TabPanel>
+        </TabPanels>
+      </Tabs>
     </div>
 
     <EdicioCatalegsExamensDialogs
       v-model:esborrantAmbAssignacions="esborrantAmbAssignacions"
       v-model:mostrarDialogRenomItem="mostrarDialogRenomItem"
       v-model:renomValor="renomValor"
-      :ELIMINAR="ELIMINAR"
+      :eliminar="ELIMINAR"
       :item-editant="itemEditant"
       :esborra="esborra"
       :reanomenar-item="reanomenarItem"
@@ -220,7 +227,10 @@ import { useConfirm } from 'primevue/useconfirm'
 import { useConfirmaEsborrar } from '../composables/useConfirmaEsborrar'
 import { useConfirmaSortida, useAvisTancarPestanya } from '../composables/useConfirmaSortida'
 import Dialog from 'primevue/dialog'
-import TabView from 'primevue/tabview'
+import Tabs from 'primevue/tabs'
+import TabList from 'primevue/tablist'
+import Tab from 'primevue/tab'
+import TabPanels from 'primevue/tabpanels'
 import TabPanel from 'primevue/tabpanel'
 import Button from 'primevue/button'
 import Message from 'primevue/message'
@@ -264,6 +274,7 @@ const {
   novaAula,
   totesAssignatures,
   totsGrups,
+  grupsPerNivell,
   professors,
   carregarNivells,
   carregarAssignatures,
@@ -312,7 +323,7 @@ const {
   eliminarAssignacionsFiltrades,
   eliminarTotesAssignacions,
 } = useAssignacionsExamens({
-  assignacions, aules, toast, t, confirmaEsborrar
+  assignacions, aules, grupsPerNivell, toast, t, confirmaEsborrar
 })
 
 const {

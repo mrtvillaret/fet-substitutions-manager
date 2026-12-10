@@ -15,7 +15,7 @@
     >
       <i class="pi pi-info-circle" aria-hidden="true"></i>
     </button>
-    <OverlayPanel ref="panell" :aria-label="t('scheduler.steps.results.costBreakdown.title')" @show="obert = true" @hide="obert = false">
+    <Popover ref="panell" :aria-label="t('scheduler.steps.results.costBreakdown.title')" @show="obert = true" @hide="obert = false">
       <div class="cost-desglossament__panell">
         <div class="cost-desglossament__titol">{{ t('scheduler.steps.results.costBreakdown.title') }}</div>
         <table class="cost-desglossament__taula">
@@ -35,14 +35,14 @@
           </tfoot>
         </table>
       </div>
-    </OverlayPanel>
+    </Popover>
   </span>
 </template>
 
 <script setup>
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import OverlayPanel from 'primevue/overlaypanel'
+import Popover from 'primevue/popover'
 import { filesDesglossament } from '../views/scheduler/costDesglossament.js'
 
 const props = defineProps({
@@ -86,18 +86,18 @@ const amagaAmbRatoli = () => {
 <style scoped>
 .cost-desglossament { display: inline-flex; align-items: center; margin-left: 0.35rem; }
 .cost-desglossament__boto {
-  border: none; background: transparent; color: #4f46e5; cursor: pointer;
+  border: none; background: transparent; color: var(--principal-600); cursor: pointer;
   /* Prou gran per tocar-la amb el dit */
-  min-width: 32px; min-height: 32px; padding: 0.25rem; border-radius: 50%;
+  min-width: 32px; min-height: 32px; padding: var(--espai-1); border-radius: 50%;
   display: inline-flex; align-items: center; justify-content: center;
 }
-.cost-desglossament__boto:focus-visible { outline: 2px solid #4f46e5; outline-offset: 1px; }
+.cost-desglossament__boto:focus-visible { outline: 2px solid var(--principal-600); outline-offset: 1px; }
 .cost-desglossament__panell { max-width: min(90vw, 360px); }
 .cost-desglossament__titol { font-weight: 700; margin-bottom: 0.4rem; }
-.cost-desglossament__taula { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+.cost-desglossament__taula { border-collapse: collapse; width: 100%; font-size: var(--lletra-cos); }
 .cost-desglossament__taula th { text-align: left; font-weight: 500; padding: 0.15rem 0.6rem 0.15rem 0; }
 .cost-desglossament__taula td { padding: 0.15rem 0 0.15rem 0.6rem; white-space: nowrap; }
-.cost-desglossament__taula td.calcul { color: #475569; }
+.cost-desglossament__taula td.calcul { color: var(--text-mitja); }
 .cost-desglossament__taula td.punts { text-align: right; font-variant-numeric: tabular-nums; }
-.cost-desglossament__taula tfoot th, .cost-desglossament__taula tfoot td { border-top: 1px solid #cbd5e1; font-weight: 700; padding-top: 0.3rem; }
+.cost-desglossament__taula tfoot th, .cost-desglossament__taula tfoot td { border-top: 1px solid var(--vora-forta); font-weight: 700; padding-top: 0.3rem; }
 </style>

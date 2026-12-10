@@ -65,10 +65,10 @@ def obtenir_config_vigilancies(db: Session = Depends(get_db), dia: Dia = Depends
 @router.get("/{data}/{hora}/disponibles", response_model=list[ProfessorDisponible])
 def obtenir_disponibles_vigilancia(
     hora: str,
-    tipus: str = None,
-    grups: str = None,
-    aula: NomNet = None,
-    vigilancia_id: str = None,
+    tipus: str | None = None,
+    grups: str | None = None,
+    aula: NomNet | None = None,
+    vigilancia_id: str | None = None,
     db: Session = Depends(get_db),
     dia: Dia = Depends(dia_de_la_peticio),
 ):
@@ -152,7 +152,7 @@ def actualitzar_vigilancia(data: Data, vig_id: int, update: EdicioVigilanciaRequ
 
 @router.delete("/{data}/{vig_id}", response_model=MissatgeResponse)
 def eliminar_vigilancia(
-    data: Data, vig_id: int, updated_at: str = None, force: bool = False, db: Session = Depends(get_db)
+    data: Data, vig_id: int, updated_at: str | None = None, force: bool = False, db: Session = Depends(get_db)
 ):
     """Elimina una vigilància (per l'id de la BD)."""
     try:

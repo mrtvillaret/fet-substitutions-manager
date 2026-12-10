@@ -22,9 +22,13 @@
       v-model:collapsed="panelsPrioritatsCollapsed.ordre"
       @toggle="guardarEstatPanels"
     >
+      <template #header="{ id, class: classe }">
+        <span :id="id" :class="classe"><i class="pi pi-clipboard icona-text" aria-hidden="true"></i>{{ $t('config.priorities.orderTitle') }}</span>
+      </template>
       <div class="toolbar" style="margin-bottom: 0.5rem;">
         <Button
           :label="$t('config.priorities.moveUp')"
+          icon="pi pi-arrow-up"
           @click="moureCategoriaAmunt"
           size="small"
           :disabled="categoriaSeleccionadaIndex === null || categoriaSeleccionadaIndex === 0"
@@ -32,6 +36,7 @@
         />
         <Button
           :label="$t('config.priorities.moveDown')"
+          icon="pi pi-arrow-down"
           @click="moureCategoriaAvall"
           size="small"
           :disabled="categoriaSeleccionadaIndex === null || categoriaSeleccionadaIndex >= ordreCategories.length - 1"
@@ -39,6 +44,7 @@
         />
         <Button
           :label="$t('config.priorities.addCategory')"
+          icon="pi pi-plus"
           @click="mostrarDialogAfegirCategoria = true"
           size="small"
           class="p-button-success"
@@ -91,53 +97,56 @@
       v-model:collapsed="panelsPrioritatsCollapsed.pesos"
       @toggle="guardarEstatPanels"
     >
+      <template #header="{ id, class: classe }">
+        <span :id="id" :class="classe"><i class="pi pi-sliders-h icona-text" aria-hidden="true"></i>{{ $t('config.priorities.weightsTitle') }}</span>
+      </template>
       <p class="info-text" style="margin-bottom: 1rem;">
         <i class="pi pi-info-circle"></i>
         {{ $t('config.priorities.weightsHint') }}
       </p>
 
-      <Accordion :multiple="true" :activeIndex="accordionActiveIndexes">
-        <AccordionTab
-          v-for="(cat, idx) in ordreCategories"
-          :key="idx"
-          :header="$t('config.priorities.categoryHeader', { index: idx + 1, items: cat.categories.join(', ') })"
-        >
-          <div class="categoria-pesos">
-            <div v-for="(assignatura, aIdx) in cat.categories" :key="aIdx" class="assignatura-row">
-              <div class="assignatura-header">
-                <label>{{ assignatura || $t('common.empty') }}</label>
+      <Accordion :multiple="true">
+        <AccordionPanel v-for="(cat, idx) in ordreCategories" :key="idx" :value="idx">
+          <AccordionHeader>{{ $t('config.priorities.categoryHeader', { index: idx + 1, items: cat.categories.join(', ') }) }}</AccordionHeader>
+          <AccordionContent>
+            <div class="categoria-pesos">
+              <div v-for="(assignatura, aIdx) in cat.categories" :key="aIdx" class="assignatura-row">
+                <div class="assignatura-header">
+                  <label>{{ assignatura || $t('common.empty') }}</label>
+                </div>
+                <div class="assignatura-controls">
+                  <InputNumber
+                    :aria-label="assignatura" v-model="pesos[assignatura]"
+                    :min="1"
+                    :max="10"
+                    suffix=" pes"
+                    showButtons
+                    buttonLayout="horizontal"
+                    :step="1"
+                  />
+                  <Button
+                    icon="pi pi-trash"
+                    class="p-button-rounded p-button-text p-button-danger p-button-sm"
+                    @click="eliminarAssignaturaCategoria(assignatura, idx)"
+                    v-tooltip.top="$t('config.priorities.deleteSubject')" :aria-label="$t('config.priorities.deleteSubject')"
+                  />
+                </div>
+                <small v-if="assignatura.toLowerCase() === 'alliberat'" class="field-hint">
+                  {{ $t('config.priorities.freeHint') }}
+                </small>
               </div>
-              <div class="assignatura-controls">
-                <InputNumber
-                  :aria-label="assignatura" v-model="pesos[assignatura]"
-                  :min="1"
-                  :max="10"
-                  suffix=" pes"
-                  showButtons
-                  buttonLayout="horizontal"
-                  :step="1"
-                />
-                <Button
-                  icon="pi pi-trash"
-                  class="p-button-rounded p-button-text p-button-danger p-button-sm"
-                  @click="eliminarAssignaturaCategoria(assignatura, idx)"
-                  v-tooltip.top="$t('config.priorities.deleteSubject')" :aria-label="$t('config.priorities.deleteSubject')"
-                />
-              </div>
-              <small v-if="assignatura.toLowerCase() === 'alliberat'" class="field-hint">
-                {{ $t('config.priorities.freeHint') }}
-              </small>
-            </div>
 
-            <Button
-              :label="$t('config.priorities.addSubjectToCategory', { index: idx + 1 })"
-              @click="afegirAssignaturaCategoria(idx)"
-              size="small"
-              class="p-button-text"
-              style="margin-top: 0.5rem;"
-            />
-          </div>
-        </AccordionTab>
+              <Button
+                :label="$t('config.priorities.addSubjectToCategory', { index: idx + 1 })"
+                icon="pi pi-plus"
+                @click="afegirAssignaturaCategoria(idx)"
+                size="small"
+                class="p-button-text"
+                style="margin-top: 0.5rem;"
+              />
+            </div>
+          </AccordionContent>
+        </AccordionPanel>
       </Accordion>
     </Panel>
 
@@ -150,6 +159,9 @@
       v-model:collapsed="panelsPrioritatsCollapsed.noSubst"
       @toggle="guardarEstatPanels"
     >
+      <template #header="{ id, class: classe }">
+        <span :id="id" :class="classe"><i class="pi pi-ban icona-text" aria-hidden="true"></i>{{ $t('config.priorities.noSubstTitle') }}</span>
+      </template>
       <p class="info-text" style="margin-bottom: 1rem;">
         <i class="pi pi-info-circle"></i>
         {{ $t('config.priorities.noSubstHint') }}
@@ -184,7 +196,7 @@
         <Tag
           v-for="entrada in futuresNoSubstituir"
           :key="'futura-' + entrada.assignatura + entrada.vigent_des_de"
-          severity="warning"
+          severity="warn"
         >
           <template #default>
             {{ entrada.assignatura || $t('common.empty') }}
@@ -244,6 +256,9 @@
       v-model:collapsed="panelsPrioritatsCollapsed.disponibles"
       @toggle="guardarEstatPanels"
     >
+      <template #header="{ id, class: classe }">
+        <span :id="id" :class="classe"><i class="pi pi-pen-to-square icona-text" aria-hidden="true"></i>{{ $t('config.priorities.availableListTitle') }}</span>
+      </template>
       <p class="info-text" style="margin-bottom: 1rem;">
         <i class="pi pi-info-circle"></i>
         {{ $t('config.priorities.availableListHint') }}
@@ -251,15 +266,15 @@
 
       <div style="display: flex; flex-direction: column; align-items: center; gap: 0.75rem; padding: 2rem 0;">
         <div style="display: flex; align-items: center; gap: 0.75rem;">
-          <label :for="prefixEtiquetes + '-camp-1'" style="font-size: 0.875rem; font-weight: 600; color: #374151; white-space: nowrap;">
+          <label :for="prefixEtiquetes + '-camp-1'" style="font-size: var(--lletra-sm); font-weight: 600; color: #374151; white-space: nowrap;">
             {{ $t('config.priorities.startDate') }}
           </label>
           <input :id="prefixEtiquetes + '-camp-1'"
             type="date"
             v-model="dataInicialPDF"
-            style="height: 36px; padding: 0 0.75rem; border: 1.5px solid #d1d5db; border-radius: 8px; font-size: 0.875rem; outline: none;"
+            style="height: 36px; padding: 0 0.75rem; border: 1.5px solid #d1d5db; border-radius: var(--radi-targeta); font-size: var(--lletra-sm); outline: none;"
           />
-          <span style="font-size: 0.8rem; color: #9ca3af;">
+          <span style="font-size: var(--lletra-petita); color: #9ca3af;">
             {{ $t('config.priorities.startDateHint') }}
           </span>
         </div>
@@ -278,6 +293,7 @@
     <div style="display: flex; justify-content: center; margin-top: 1.5rem;">
       <Button
         :label="$t('config.priorities.saveAll')"
+        icon="pi pi-save"
         @click="desarPrioitats"
         class="p-button-lg p-button-success"
         :loading="desantPrioritats"
@@ -291,12 +307,12 @@
       :header="$t('config.priorities.addNoSubstTitle')"
       :modal="true"
       :style="{ width: '500px' }"
-      :breakpoints="{ '720px': '95vw' }"
+      :breakpoints="dialegFinsA(TALL_MOBIL, '95vw')"
     >
-      <div class="p-fluid">
+      <Fluid>
         <div class="field">
           <label :for="prefixEtiquetes + '-camp-2'">{{ $t('config.priorities.selectSubjectXml') }}</label>
-          <MultiSelect :filterInputProps="{ 'aria-label': $t('common.filterOptions') }" :aria-label="$t('config.priorities.selectSubjectXml')" :inputId="prefixEtiquetes + '-camp-2'"
+          <MultiSelect :pt="{ pcFilter: { root: { 'aria-label': $t('common.filterOptions') } } }" :aria-label="$t('config.priorities.selectSubjectXml')" :inputId="prefixEtiquetes + '-camp-2'"
             v-model="novesNoSubstituir"
             :options="opcionsNoSubst"
             optionLabel="label"
@@ -321,7 +337,7 @@
         </div>
         <div class="field">
           <label :for="prefixEtiquetes + '-camp-data-no-subst'">{{ $t('config.priorities.noSubstChangeDate') }}</label>
-          <Calendar :inputId="prefixEtiquetes + '-camp-data-no-subst'"
+          <DatePicker :inputId="prefixEtiquetes + '-camp-data-no-subst'"
             v-model="dataCanvisNoSubst"
             dateFormat="dd/mm/yy"
             :showIcon="true"
@@ -333,7 +349,7 @@
             {{ $t('config.priorities.noSubstPastDateWarning') }}
           </p>
         </div>
-      </div>
+      </Fluid>
 
       <template #footer>
         <Button
@@ -352,11 +368,14 @@
     <!-- Diàleg afegir categoria -->
     <Dialog
       v-model:visible="mostrarDialogAfegirCategoria"
-      :header="$t('config.priorities.addCategoryTitle')"
       :modal="true"
       :style="{ width: '500px' }"
+      aria-labelledby="titol-nova-categoria"
     >
-      <div class="p-fluid">
+      <template #header>
+        <span id="titol-nova-categoria" class="p-dialog-title"><i class="pi pi-plus icona-text icona-titol" aria-hidden="true"></i>{{ $t('config.priorities.addCategoryTitle') }}</span>
+      </template>
+      <Fluid>
         <div class="field">
           <label :for="prefixEtiquetes + '-camp-3'">{{ $t('config.priorities.subjectsComma') }}</label>
           <InputText :id="prefixEtiquetes + '-camp-3'"
@@ -366,7 +385,7 @@
           />
           <small class="field-hint">{{ $t('config.priorities.subjectsCommaHint') }}</small>
         </div>
-      </div>
+      </Fluid>
 
       <template #footer>
         <Button
@@ -390,10 +409,10 @@
       :modal="true"
       :style="{ width: '500px' }"
     >
-      <div class="p-fluid">
+      <Fluid>
         <div class="field">
           <label :for="prefixEtiquetes + '-camp-4'">{{ $t('config.priorities.selectSubjectXml') }}</label>
-          <MultiSelect :filterInputProps="{ 'aria-label': $t('common.filterOptions') }" :aria-label="$t('config.priorities.selectSubjectXml')" :inputId="prefixEtiquetes + '-camp-4'"
+          <MultiSelect :pt="{ pcFilter: { root: { 'aria-label': $t('common.filterOptions') } } }" :aria-label="$t('config.priorities.selectSubjectXml')" :inputId="prefixEtiquetes + '-camp-4'"
             v-model="assignaturesSeleccionades"
             :options="opcionsCategoria"
             :placeholder="$t('config.priorities.selectSubjectPlaceholder')"
@@ -403,7 +422,7 @@
           />
           <small class="field-hint">{{ $t('config.priorities.synthHint') }}</small>
         </div>
-      </div>
+      </Fluid>
 
       <template #footer>
         <Button
@@ -422,6 +441,7 @@
 </template>
 
 <script setup>
+import { TALL_MOBIL, dialegFinsA } from '../../puntsDeTall'
 import { useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useToast } from 'primevue/usetoast'
@@ -435,11 +455,14 @@ import Divider from 'primevue/divider'
 import Tag from 'primevue/tag'
 import Panel from 'primevue/panel'
 import Accordion from 'primevue/accordion'
-import AccordionTab from 'primevue/accordiontab'
+import AccordionPanel from 'primevue/accordionpanel'
+import AccordionHeader from 'primevue/accordionheader'
+import AccordionContent from 'primevue/accordioncontent'
 import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
 import Checkbox from 'primevue/checkbox'
-import Calendar from 'primevue/calendar'
+import DatePicker from 'primevue/datepicker'
+import Fluid from 'primevue/fluid'
 import { dataAmbAny } from '../../dates'
 import { usePrioritats } from '../../composables/usePrioritats'
 
@@ -464,7 +487,6 @@ const {
   pesos,
   categoriaSeleccionada,
   categoriaSeleccionadaIndex,
-  accordionActiveIndexes,
   mostrarDialogAfegirCategoria,
   novaCategoria,
   desantPrioritats,
@@ -503,5 +525,7 @@ const {
   handlePanelHeaderClick,
 } = usePrioritats({ t, locale, toast, confirmaEsborrar })
 </script>
+
+<style scoped src="./configComu.css"></style>
 
 <style scoped src="./prioritatsTab.css"></style>

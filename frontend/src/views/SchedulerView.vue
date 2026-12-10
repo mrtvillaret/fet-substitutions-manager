@@ -4,7 +4,7 @@
       <div class="header-left">
         <Button id="btn-home" icon="pi pi-home" :aria-label="t('app.tabs.substitucions')" class="p-button-rounded p-button-text p-button-lg" @click="tornarGestor" />
         <div>
-          <h1>🚀 {{ t('scheduler.view.title') }}</h1>
+          <h1><i class="pi pi-send icona-text" aria-hidden="true"></i>{{ t('scheduler.view.title') }}</h1>
         </div>
       </div>
       <div class="header-actions">
@@ -18,28 +18,28 @@
       <Steps :model="passos" :activeStep="pasActiu" @update:activeStep="pasActiu = $event" :readonly="false" />
     </div>
 
-    <Message v-if="carregaFallida" severity="error" :closable="false" class="carrega-fallida">
+    <Message v-if="carregaFallida" severity="error" class="carrega-fallida">
       {{ t('scheduler.view.loadFailed') }}
       <Button :label="t('scheduler.view.actions.reload')" icon="pi pi-refresh" size="small" outlined :loading="loading" @click="carrega" />
     </Message>
 
     <div class="step-content" v-if="config">
       <!-- Dates d'un curs anterior -->
-      <Message v-if="(pasActiu === 0 || pasActiu === 4) && cursAnterior" severity="warn" :closable="false">
+      <Message v-if="(pasActiu === 0 || pasActiu === 4) && cursAnterior" severity="warn">
         {{ t('scheduler.view.previousCourse', { cursos: cursAnterior.cursos.join(', '), actual: cursAnterior.curs_actual }) }}
       </Message>
 
       <!-- Quin horari (XML) es fa servir: el de la primera data planificada -->
       <Message v-if="(pasActiu === 0 || pasActiu === 4) && horariPlanificacio?.versio_des_de && !horariPlanificacio.sense_dates"
-               severity="info" :closable="false">
+               severity="info">
         {{ t('scheduler.view.scheduleUsed', { data: dataAmbAny(horariPlanificacio.data_referencia), desDe: dataAmbAny(horariPlanificacio.versio_des_de) }) }}
       </Message>
-      <Message v-if="(pasActiu === 0 || pasActiu === 4) && horariPlanificacio?.canvi_horari" severity="warn" :closable="false">
+      <Message v-if="(pasActiu === 0 || pasActiu === 4) && horariPlanificacio?.canvi_horari" severity="warn">
         {{ t('scheduler.view.scheduleChanges', { canvi: dataAmbAny(horariPlanificacio.canvi_horari), data: dataAmbAny(horariPlanificacio.data_referencia) }) }}
       </Message>
 
       <!-- Horari recuperat (l'últim generat o editat) -->
-      <Message v-if="pasActiu === 4 && result && result === resultatRecuperat" severity="info" :closable="false">
+      <Message v-if="pasActiu === 4 && result && result === resultatRecuperat" severity="info">
         {{ t('scheduler.view.lastResult', { data: ultimResultatDesat }) }}
       </Message>
 
@@ -53,6 +53,7 @@
         :on-dates-change="onDatesChange"
         :get-dates-per-nivell-ordenades="getDatesPerNivellOrdenades"
         :format-data-curta="formatDataCurta"
+        :format-data-sencera="formatDataSencera"
         :is-alliberat="isAlliberat"
         :toggle-alliberat="toggleAlliberat"
         :is-inici-examen="isIniciExamen"
@@ -69,9 +70,9 @@
       <ConfirmDialog />
 
       <!-- Restriccions amb assignatures que ja no existeixen (curs anterior) -->
-      <Message v-if="(pasActiu === 1 || pasActiu === 2) && assignaturesInexistents.length" severity="warn" :closable="false">
+      <Message v-if="(pasActiu === 1 || pasActiu === 2) && assignaturesInexistents.length" severity="warn">
         <div>{{ t('scheduler.view.staleSubjects.text') }} <strong>{{ assignaturesInexistents.join(', ') }}</strong></div>
-        <Button :label="t('scheduler.view.staleSubjects.remove')" icon="pi pi-trash" size="small" severity="warning"  @click="treureAssignaturesInexistents" />
+        <Button :label="t('scheduler.view.staleSubjects.remove')" icon="pi pi-trash" size="small" severity="warn"  @click="treureAssignaturesInexistents" />
       </Message>
 
       <!-- PAS 1: AGRUPACIONS -->
@@ -678,6 +679,7 @@ const {
   onDatesChange,
   getDatesPerNivellOrdenades,
   formatDataCurta,
+  formatDataSencera,
   isAlliberat,
   isIniciExamen,
   toggleAlliberat,
@@ -1136,7 +1138,7 @@ const pasAnterior = () => pasActiu.value--
 const centerActiveStep = (behavior = 'smooth') => {
   const container = stepperContainerRef.value
   if (!container) return
-  const activeItem = container.querySelector('.p-steps-item.p-highlight')
+  const activeItem = container.querySelector('.p-steps-item.p-steps-item-active')
   if (!activeItem) return
   const maxScroll = container.scrollWidth - container.clientWidth
   if (maxScroll <= 0) return

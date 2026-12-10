@@ -39,7 +39,7 @@ def idioma_actual() -> str:
     return _idioma_peticio.get() or IDIOMA_PER_DEFECTE
 
 
-def setup_translation(language: str = "ca"):
+def setup_translation(language: str | None = "ca"):
     """Fixa l'idioma de la petició en curs (o del context on es cridi) i en
     carrega les traduccions si cal.
 

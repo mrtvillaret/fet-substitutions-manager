@@ -25,7 +25,7 @@
                   <Button
                     icon="pi pi-pencil"
                     @click="prepararRenomAula(aula)"
-                    class="p-button-rounded p-button-text p-button-warning p-button-sm"
+                    class="p-button-rounded p-button-text p-button-warn p-button-sm"
                     v-tooltip.top="$t('common.edit')" :aria-label="$t('common.edit')"
                   />
                   <Button
@@ -42,45 +42,22 @@
             </div>
           </div>
 
-    <!-- Diàleg afegir aula -->
-    <Dialog
+    <DialegAfegirCatalegExamens
       v-model:visible="mostrarDialogAfegirAula"
-      :header="$t('examConfig.rooms.addTitle')"
-      :modal="true"
-      :style="{ width: '400px' }"
-    >
-      <div class="p-fluid">
-        <div class="field">
-          <label :for="prefixEtiquetes + '-camp-1'">{{ $t('examConfig.rooms.codeLabel') }}</label>
-          <InputText :id="prefixEtiquetes + '-camp-1'"
-            v-model="novaAula"
-            :placeholder="$t('examConfig.rooms.codePlaceholder')"
-            @keyup.enter="afegirAula"
-          />
-        </div>
-      </div>
-
-      <template #footer>
-        <Button :label="$t('common.cancel')" @click="mostrarDialogAfegirAula = false" class="p-button-text" />
-        <Button
-          :label="$t('common.add')"
-          @click="afegirAula"
-          class="p-button-success"
-          :disabled="!novaAula"
-        />
-      </template>
-    </Dialog>
+      v-model:valor="novaAula"
+      id-titol="titol-nova-aula"
+      :titol="$t('examConfig.rooms.addTitle')"
+      :etiqueta="$t('examConfig.rooms.codeLabel')"
+      :placeholder="$t('examConfig.rooms.codePlaceholder')"
+      :afegeix="afegirAula"
+    />
 
 </template>
 
 <script setup>
-import { useId } from 'vue'
 import Button from 'primevue/button'
-import Dialog from 'primevue/dialog'
-import InputText from 'primevue/inputtext'
+import DialegAfegirCatalegExamens from './DialegAfegirCatalegExamens.vue'
 import Tag from 'primevue/tag'
-
-const prefixEtiquetes = useId()
 
 const mostrarDialogAfegirAula = defineModel('mostrarDialogAfegirAula', { required: true })
 const novaAula = defineModel('novaAula', { required: true })

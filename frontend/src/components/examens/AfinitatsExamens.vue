@@ -24,7 +24,7 @@
               </div>
             </div>
 
-            <Message severity="info" :closable="false">
+            <Message severity="info">
               {{ $t('examConfig.affinities.flowInfo') }}
             </Message>
 
@@ -32,7 +32,6 @@
               :value="afinitats"
               stripedRows
               showGridlines
-              responsiveLayout="scroll"
               class="assignacions-table p-datatable-sm"
             >
               <Column field="base" :header="$t('examConfig.affinities.base')" style="min-width: 180px">

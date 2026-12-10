@@ -30,6 +30,9 @@ def _origen_permes(environment, tmp_path):
         DATA_DIR=str(tmp_path),
         AUTH_DB_PATH=str(tmp_path / "auth.db"),
         ADMIN_PASSWORD="contrasenya-del-test-cors",
+        # Sense el backend/.env de desenvolupament de qui passa els tests: amb els
+        # valors de mostra, en producció l'aplicació es nega a arrencar.
+        PYTHON_DOTENV_DISABLED="1",
     )
     sortida = subprocess.run(
         [sys.executable, "-c", _COMPROVA], cwd=BACKEND_DIR, env=entorn, capture_output=True, text=True, timeout=60

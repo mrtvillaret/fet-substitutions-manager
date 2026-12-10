@@ -219,7 +219,7 @@ const nivellColors = {
 }
 
 const getNivellColor = (curs) => {
-  return nivellColors[curs] || '#94a3b8'
+  return nivellColors[curs] || '#9ca3af'
 }
 
 // Extreure dia i hora del slotKey («2027-03-01_09:00» o «Dimarts_09:00»: l'hora és l'últim tros)
@@ -361,7 +361,7 @@ const onChangeAgrupacions = (evt) => {
     emit('move-grup', {
       type: 'added',
       slotKey: props.slotKey,
-      grup: grup
+      grup
     })
   }
   if (evt.removed) {
@@ -375,7 +375,7 @@ const onChangeAgrupacions = (evt) => {
     emit('move-grup', {
       type: 'removed',
       slotKey: props.slotKey,
-      grup: grup
+      grup
     })
   }
 }
@@ -416,17 +416,17 @@ const onChangeItemsSolts = (evt) => {
 <style scoped>
 .slot-dropzone {
   min-height: 60px;
-  border: 2px dashed #e2e8f0;
-  border-radius: 8px;
+  border: 2px dashed var(--border-color);
+  border-radius: var(--radi-targeta);
   padding: 6px;
   transition: all 0.2s;
   position: relative;
-  background: #f8fafc;
+  background: var(--fons-suau);
 }
 
 .slot-dropzone.slot-error {
-  border-color: #ef4444;
-  background: #fef2f2;
+  border-color: var(--perill-500);
+  background: var(--perill-50);
 }
 
 .slot-dropzone.slot-warning {
@@ -453,12 +453,12 @@ const onChangeItemsSolts = (evt) => {
 }
 
 .slot-cost {
-  font-size: 0.7rem;
+  font-size: var(--lletra-mini);
   font-weight: bold;
   padding: 2px 6px;
-  border-radius: 4px;
+  border-radius: var(--radi-petit);
   background: rgba(0, 0, 0, 0.08);
-  color: #475569;
+  color: var(--text-mitja);
 }
 
 .slot-cost.cost-high {
@@ -467,7 +467,7 @@ const onChangeItemsSolts = (evt) => {
 }
 
 .slot-conflict-badge {
-  background: #ef4444;
+  background: var(--perill-500);
   color: white;
   width: 18px;
   height: 18px;
@@ -475,15 +475,15 @@ const onChangeItemsSolts = (evt) => {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.75rem;
+  font-size: var(--lletra-xs);
   font-weight: bold;
 }
 
 .item-card {
   background: white;
-  border: 1px solid #e2e8f0;
-  border-left: 3px solid #94a3b8;
-  border-radius: 6px;
+  border: 1px solid var(--border-color);
+  border-left: 3px solid #9ca3af;
+  border-radius: var(--radi-control);
   padding: 6px 8px;
   margin-bottom: 4px;
   cursor: grab;
@@ -500,8 +500,8 @@ const onChangeItemsSolts = (evt) => {
 }
 
 .item-card.item-error {
-  border-color: #ef4444;
-  background: #fef2f2;
+  border-color: var(--perill-500);
+  background: var(--perill-50);
 }
 
 .item-card.item-pinned {
@@ -511,7 +511,7 @@ const onChangeItemsSolts = (evt) => {
 }
 
 .item-pin-icon {
-  font-size: 0.75rem;
+  font-size: var(--lletra-xs);
   cursor: pointer;
   opacity: 0.4;
   transition: opacity 0.15s;
@@ -528,9 +528,9 @@ const onChangeItemsSolts = (evt) => {
 
 /* Caixa d'agrupació */
 .agrupacio-box {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 6px;
+  background: var(--fons-suau);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radi-control);
   padding: 4px;
   margin-bottom: 4px;
 }
@@ -547,8 +547,8 @@ const onChangeItemsSolts = (evt) => {
   align-items: center;
   padding: 2px 4px;
   margin-bottom: 4px;
-  background: #eef2ff;
-  border-radius: 4px;
+  background: var(--principal-50);
+  border-radius: var(--radi-petit);
   cursor: grab;
   transition: background 0.15s;
 }
@@ -562,26 +562,26 @@ const onChangeItemsSolts = (evt) => {
 }
 
 .agrupacio-drag-hint {
-  font-size: 0.8rem;
+  font-size: var(--lletra-petita);
   color: #a5b4fc;
   margin-left: 4px;
 }
 
 .agrupacio-nom {
-  font-size: 0.65rem;
+  font-size: var(--lletra-mini);
   font-weight: 600;
-  color: #4f46e5;
+  color: var(--principal-600);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .agrupacio-count {
-  font-size: 0.6rem;
-  background: #4f46e5;
+  font-size: var(--lletra-mini);
+  background: var(--principal-600);
   color: white;
   padding: 1px 5px;
-  border-radius: 10px;
+  border-radius: var(--radi-panell);
   font-weight: 600;
 }
 
@@ -594,7 +594,7 @@ const onChangeItemsSolts = (evt) => {
 
 .item-ghost {
   opacity: 0.4;
-  background: #f1f5f9;
+  background: var(--fons-gris);
 }
 
 .item-drag {
@@ -607,7 +607,7 @@ const onChangeItemsSolts = (evt) => {
 .grup-ghost {
   opacity: 0.5;
   background: #e0e7ff;
-  border: 2px dashed #6366f1;
+  border: 2px dashed var(--principal-500);
 }
 
 .agrupacio-drag-handle {
@@ -626,25 +626,25 @@ const onChangeItemsSolts = (evt) => {
 .slot-items-receiver {
   min-height: 32px;
   border: 2px dashed transparent;
-  border-radius: 6px;
+  border-radius: var(--radi-control);
   padding: 4px;
   margin-top: 4px;
   transition: all 0.2s;
 }
 
 .slot-items-receiver:empty {
-  border-color: #cbd5e1;
+  border-color: var(--vora-forta);
   background: rgba(148, 163, 184, 0.1);
 }
 
 .slot-items-receiver-empty {
   min-height: 40px;
-  border-color: #94a3b8;
+  border-color: #9ca3af;
   background: rgba(148, 163, 184, 0.08);
 }
 
 .slot-items-receiver:hover {
-  border-color: #3b82f6;
+  border-color: var(--principal-500);
   background: rgba(59, 130, 246, 0.05);
 }
 
@@ -655,9 +655,9 @@ const onChangeItemsSolts = (evt) => {
 }
 
 .item-title {
-  font-size: 0.8rem;
+  font-size: var(--lletra-petita);
   font-weight: 600;
-  color: #1e293b;
+  color: var(--text-color-primary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -666,16 +666,16 @@ const onChangeItemsSolts = (evt) => {
 }
 
 .slot-empty {
-  color: #94a3b8;
+  color: var(--text-tenue);
   font-style: italic;
   text-align: center;
   padding: 12px 4px;
-  font-size: 0.75rem;
+  font-size: var(--lletra-xs);
 }
 
 .item-warnings-inline {
   margin-left: auto;
-  font-size: 0.8rem;
+  font-size: var(--lletra-petita);
   line-height: 1;
   cursor: help;
   display: inline-flex;
@@ -696,12 +696,12 @@ const onChangeItemsSolts = (evt) => {
 }
 
 :deep(.warn-emoji) {
-  font-size: 0.85rem;
+  font-size: var(--lletra-sm);
   line-height: 1;
   padding: 2px 4px;
-  border-radius: 4px;
-  background: #e2e8f0;
-  color: #0f172a;
+  border-radius: var(--radi-petit);
+  background: #e5e7eb;
+  color: var(--text-titol);
   flex: 0 0 auto;
 }
 
@@ -716,7 +716,7 @@ const onChangeItemsSolts = (evt) => {
 }
 
 :deep(.warn-emoji--link) {
-  background: #dbeafe;
+  background: var(--principal-100);
   color: #1d4ed8;
 }
 
@@ -727,24 +727,24 @@ const onChangeItemsSolts = (evt) => {
 
 :deep(.warn-emoji--no) {
   background: #e5e7eb;
-  color: #374151;
+  color: var(--text-fort);
 }
 
 :deep(.warn-text) {
-  font-size: 0.75rem;
-  color: #0f172a;
+  font-size: var(--lletra-xs);
+  color: var(--text-titol);
   line-height: 1.2;
   white-space: normal;
 }
 
 /* Missatge de rebuig */
 .reject-message {
-  background: #fef2f2;
-  border: 1px solid #ef4444;
-  color: #dc2626;
-  font-size: 0.7rem;
+  background: var(--perill-50);
+  border: 1px solid var(--perill-500);
+  color: var(--perill-600);
+  font-size: var(--lletra-mini);
   padding: 4px 8px;
-  border-radius: 4px;
+  border-radius: var(--radi-petit);
   margin-bottom: 6px;
   text-align: center;
   animation: shake 0.3s ease-in-out;

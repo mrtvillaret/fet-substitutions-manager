@@ -213,7 +213,6 @@ def test_data_obligatoria_al_cos_json(client, modul, data, estat):
                         "professor": "Prof 1",
                         "data_inici": DATA,
                         "data_final": "2026-03-02",
-                        "motiu": "",
                     }
                 ]
             },

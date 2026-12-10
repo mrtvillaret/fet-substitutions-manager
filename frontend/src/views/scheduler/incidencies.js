@@ -81,8 +81,9 @@ export const textIncidencia = (m, t) => ambCost(t(prefix + m.codi, parametresInc
 
 // El text curt de la llista d'incidències, amb la icona
 export const textCurtIncidencia = (m, t) => {
-  const clau = prefix + 'curt.' + m.codi
-  const curt = t(clau, parametresIncidencia(m, t))
+  const clau = `${prefix}curt.${m.codi}`
+  // Només alguns codis tenen text curt: els altres agafen el sencer sense avisar per consola
+  const curt = t(clau, parametresIncidencia(m, t), { missingWarn: false, fallbackWarn: false })
   const text = curt && curt !== clau ? curt : t(prefix + m.codi, parametresIncidencia(m, t))
   return `${iconaIncidencia(m)} ${ambCost(text, m, t)}`
 }

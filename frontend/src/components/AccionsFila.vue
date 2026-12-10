@@ -108,9 +108,9 @@ const fes = (accio) => {
   display: flex;
   gap: 0.125rem;
   padding: 0.125rem;
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
-  background: #fff;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radi-targeta);
+  background: var(--blanc);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
 }
 
@@ -122,10 +122,10 @@ const fes = (accio) => {
   width: 2.25rem;
   height: 2.25rem;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--radi-control);
   background: transparent;
-  color: #4b5563;
-  font-size: 0.95rem;
+  color: var(--text-mitja);
+  font-size: var(--lletra-cos);
 }
 
 .accions-fila__boto:active {
@@ -133,10 +133,15 @@ const fes = (accio) => {
 }
 
 .accions-fila__boto--perill {
-  color: var(--color-perill); /* perill.css */
+  color: var(--perill-500); /* perill.css */
 }
 
 .accions-fila__boto:disabled {
   opacity: 0.35;
+}
+
+/* Pantalla tàctil o estreta: 40px (mida tàctil) */
+@media (hover: none), (max-width: 720px) {
+  .accions-fila__boto { width: 2.5rem; height: 2.5rem; }
 }
 </style>

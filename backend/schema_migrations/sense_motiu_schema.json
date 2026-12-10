@@ -1,0 +1,7 @@
+{
+  "data": [
+    "CREATE TABLE professors_baixa (\n\tid INTEGER NOT NULL, \n\tprofessor VARCHAR NOT NULL, \n\tdata_inici DATE NOT NULL, \n\tdata_final DATE NOT NULL, \n\tcreated_at DATETIME, \n\tupdated_at DATETIME, \n\tPRIMARY KEY (id)\n)",
+    "CREATE INDEX idx_baixa_dates ON professors_baixa (data_inici, data_final)",
+    "CREATE INDEX idx_professor_baixa ON professors_baixa (professor)"
+  ]
+}

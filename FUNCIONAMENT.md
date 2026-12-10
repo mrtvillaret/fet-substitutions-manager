@@ -8,12 +8,12 @@ compta cada pantalla, PDF i informe. Les regles detallades són a
 
 | Dada | Qui la posa | On és |
 |---|---|---|
-| Horari (XML de FET, per versions amb data d'inici) | admin | `xml_versions`, `Dia` en tria la vigent de cada data |
+| Horari (XML de FET, per versions amb data d'inici; cada dia de l'XML es reconeix pel nom i un dia de la setmana que l'XML no té és un dia sense classes; per posició, només si no se'n reconeix cap nom) | admin | `xml_versions`, `Dia` en tria la vigent de cada data |
 | Absències del dia (professor, hores, absència o servei) | user | files de `substitucions` |
-| Absència coberta (abans «baixa»): període amb el substitut ja a l'XML | user | `professors_baixa` |
+| Absència coberta (abans «baixa»): professor i període amb el substitut ja a l'XML, sense cap motiu | user | `professors_baixa` |
 | Grups i professors alliberats d'un dia; activitats alliberables | user | `grups_alliberats`, `alliberaments_periode` |
 | «No substituir»: activitats que no cal cobrir (buit = hora sense activitat), cadascuna amb el seu període de vigència | admin | `no_substituir` |
-| Prioritats: activitats de qui pot anar a substituir, per categoria i pes | admin | `prioritats` |
+| Prioritats: activitats de qui pot anar a substituir, per categoria i pes | admin | `categories_prioritat` (ordre i activa) i `assignatures_prioritat` (activitat, categoria i pes) |
 | Vigilàncies d'examen del dia (a mà o publicades pel planificador) | user | `vigilancies` |
 
 ## 2. El dia: qui hi és i qui té classe

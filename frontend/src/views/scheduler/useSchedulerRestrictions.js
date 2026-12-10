@@ -39,9 +39,9 @@ export const useSchedulerRestrictions = ({
   const preferenciaEditantId = ref(null)
   const formulariPreferencia = ref({ assignatures: [], tipus: 'mateix_dia', pes: 50 })
   const tipusPreferenciaDia = computed(() => ([
-    { label: `📅 ${t('scheduler.steps.restrictions.dayPreferences.type.sameDay')}`, value: 'mateix_dia' },
+    { label: t('scheduler.steps.restrictions.dayPreferences.type.sameDay'), value: 'mateix_dia' },
     { label: `↔️ ${t('scheduler.steps.restrictions.dayPreferences.type.differentDays')}`, value: 'dies_diferents' },
-    { label: `🔗 ${t('scheduler.steps.restrictions.dayPreferences.type.sameSlot')}`, value: 'mateix_slot' }
+    { label: t('scheduler.steps.restrictions.dayPreferences.type.sameSlot'), value: 'mateix_slot' }
   ]))
 
   const mostrarDialogIncompatibilitat = ref(false)

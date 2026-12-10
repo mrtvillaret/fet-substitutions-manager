@@ -19,18 +19,6 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "Generated-By: Babel 2.17.0\n"
 
-#: core/vigilancia_core.py:161
-msgid "ABSENT"
-msgstr "ASSENTE"
-
-#: core/vigilancia_core.py:167
-msgid "OCUPAT VIGILÀNCIA"
-msgstr "OCCUPATO VIGILANZA"
-
-#: core/vigilancia_core.py:171
-msgid "JA ASSIGNAT"
-msgstr "GIÀ ASSEGNATO"
-
 #: core/substitucions.py:124
 msgid "   📋 get_substitucions_necessaries retorna {} substitucions"
 msgstr "   📋 get_substitucions_necessaries restituisce {} sostituzioni"
@@ -123,11 +111,11 @@ msgstr "SOSTITUZIONI"
 
 #: pdf/engine.py:241 pdf/engine.py:243 pdf/engine.py:253
 msgid "VIGILÀNCIES"
-msgstr "SORVEGLIANZE"
+msgstr "VIGILANZE"
 
 #: pdf/engine.py:245 pdf/engine.py:249
 msgid "SUBSTITUCIONS I VIGILÀNCIES"
-msgstr "SOSTITUZIONI E SORVEGLIANZE"
+msgstr "SOSTITUZIONI E VIGILANZE"
 
 #: pdf/taula.py:363
 #, python-brace-format
@@ -141,12 +129,12 @@ msgstr "RIEPILOGO: {num} sostituzioni"
 #: pdf/engine.py:328
 #, python-brace-format
 msgid "RESUM: {num} vigilàncies"
-msgstr "RIEPILOGO: {num} sorveglianze"
+msgstr "RIEPILOGO: {num} vigilanze"
 
 #: pdf/engine.py:330 pdf/engine.py:335
 #, python-brace-format
 msgid "RESUM: {subs} substitucions, {vig} vigilàncies"
-msgstr "RIEPILOGO: {subs} sostituzioni, {vig} sorveglianze"
+msgstr "RIEPILOGO: {subs} sostituzioni, {vig} vigilanze"
 
 #: pdf/engine.py:346
 msgid "<b>CONFLICTES DETECTATS:</b>"
@@ -218,7 +206,7 @@ msgstr "Tipo"
 
 #: pdf/engine.py:783 pdf/engine.py:795
 msgid "VIGILÀNCIA"
-msgstr "SORVEGLIANZA"
+msgstr "VIGILANZA"
 
 #: pdf/router.py:709
 msgid "📋 Llistat de Professors Substituts"
@@ -243,8 +231,8 @@ msgid "🔄 {hora}: {substitut} té una absència coberta però és assignat com
 msgstr "🔄 {hora}: {substitut} ha un'assenza coperta ma è assegnato come supplente"
 
 #: pdf/taula.py:138
-msgid "Les files en cursiva amb fons de color són vigilàncies d'examen."
-msgstr "Le righe in corsivo con sfondo colorato sono sorveglianze d'esame."
+msgid "En cursiva i amb fons de color: exàmens, activitats especials…"
+msgstr "In corsivo e con sfondo colorato: esami, attività speciali…"
 
 #: pdf/informe_direccio.py:380
 msgid "Abs"
@@ -386,10 +374,6 @@ msgstr "Intensità: proporzione rispetto al massimo dell'anno"
 msgid "Mes"
 msgstr "Mese"
 
-#: pdf/informe_direccio.py:675
-msgid "Nivell"
-msgstr "Livello"
-
 #: pdf/informe_professors.py:427
 msgid "Pendent"
 msgstr "In sospeso"
@@ -425,10 +409,6 @@ msgstr "Servizi / commissioni"
 #: pdf/informe_professors.py:249
 msgid "Subs. fetes"
 msgstr "Sost. fatte"
-
-#: pdf/informe_direccio.py:225 pdf/informe_direccio.py:255
-msgid "Substitucions"
-msgstr "Sostituzioni"
 
 #: pdf/informe_professors.py:475 pdf/informe_professors.py:487
 msgid "Substitucions fetes"
@@ -524,7 +504,7 @@ msgstr "Concatenata"
 
 #: pdf/informe_professors.py
 msgid "Vigilància"
-msgstr "Sorveglianza"
+msgstr "Vigilanza"
 
 #: pdf/informe_direccio.py pdf/informe_professors.py
 msgid "Hores"
@@ -535,15 +515,15 @@ msgstr "⚠️ Non è stato possibile completare la verifica dell’orario"
 
 
 msgid "❌ Vigilància sense hora ({tipus}, {grup})"
-msgstr "❌ Sorveglianza senza orario ({tipus}, {grup})"
+msgstr "❌ Vigilanza senza orario ({tipus}, {grup})"
 
 
 msgid "ℹ️ {hora}: {vigilant} vigila; {assignatura} de {grup} coberta per {substitut}"
-msgstr "ℹ️ {hora}: {vigilant} sorveglia; {assignatura} di {grup} coperta da {substitut}"
+msgstr "ℹ️ {hora}: {vigilant} vigila; {assignatura} di {grup} coperta da {substitut}"
 
 
 msgid "❌ {hora}: {vigilant} vigila; {assignatura} de {grup} queda sense substitut"
-msgstr "❌ {hora}: {vigilant} sorveglia; {assignatura} di {grup} resta senza sostituto"
+msgstr "❌ {hora}: {vigilant} vigila; {assignatura} di {grup} resta senza sostituto"
 
 
 msgid "ℹ️ {hora}: Vigilant {vigilant} té una activitat sense grup ({assignatura})"
@@ -571,19 +551,23 @@ msgstr "sostituisce"
 
 #: pdf/disponibles.py
 msgid "vigila"
-msgstr "sorveglia"
+msgstr "vigila"
 
-msgid "Dilluns"
-msgstr "Lunedì"
+#: horari/services.py
+msgid "Aquest horari té més d'un dia per a: {dies}. No està admès: a FET, posa el mateix nom als dos dies o ajunta'ls."
+msgstr "Questo orario ha più di un giorno per: {dies}. Non è supportato: in FET, dai lo stesso nome ai due giorni o uniscili."
 
-msgid "Dimarts"
-msgstr "Martedì"
+#: horari/services.py
+msgid "Aquest horari té més de set dies i no se'n reconeixen els noms (per exemple, matí i tarda separats). No està admès."
+msgstr "Questo orario ha più di sette giorni e i loro nomi non vengono riconosciuti (per esempio, mattina e pomeriggio separati). Non è supportato."
 
-msgid "Dimecres"
-msgstr "Mercoledì"
+#: horari/services.py
+msgid "No es reconeixen els noms dels dies d'aquest horari: es llegiran per ordre"
+msgstr "I nomi dei giorni di questo orario non vengono riconosciuti: saranno letti in ordine"
 
-msgid "Dijous"
-msgstr "Giovedì"
+#: horari/services.py
+msgid "Aquest horari no té aquests dies: {dies}. Aquells dies no hi haurà classes ni substitucions."
+msgstr "Questo orario non ha questi giorni: {dies}. In quei giorni non ci saranno lezioni né sostituzioni."
 
-msgid "Divendres"
-msgstr "Venerdì"
+msgid "L'últim professor configurat ({professor}) no és en aquest horari: es carregaran tots els professors."
+msgstr "L'ultimo docente configurato ({professor}) non è in questo orario: verranno caricati tutti i docenti."

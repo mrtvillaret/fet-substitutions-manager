@@ -86,6 +86,23 @@ class RecomptesAvisosXml(BaseModel):
     vigilancies: int
 
 
+class AbsenciaATancar(BaseModel):
+    """Una absència coberta d'un professor que no és a l'XML nou: es proposa acabar-la el dia abans de la vigència."""
+
+    id: int
+    professor: str
+    data_final: date
+    data_final_nova: date
+
+
+class AbsenciaForaDeLHorari(BaseModel):
+    """Una que comença el dia de la vigència o després: no es pot tancar, només se n'avisa."""
+
+    professor: str
+    data_inici: date
+    data_final: date
+
+
 class XmlPujatResponse(BaseModel):
     success: bool
     filename: str
@@ -95,6 +112,9 @@ class XmlPujatResponse(BaseModel):
     vigent_avui: bool | None = None
     avisos: list[AvisXml]
     recomptes: RecomptesAvisosXml
+    # Només amb una versió nova i si n'hi ha alguna (absencia_coberta.services.de_fora_de_l_horari)
+    absencies_a_tancar: list[AbsenciaATancar] = []
+    absencies_fora_de_l_horari: list[AbsenciaForaDeLHorari] = []
 
 
 class VersioXml(BaseModel):

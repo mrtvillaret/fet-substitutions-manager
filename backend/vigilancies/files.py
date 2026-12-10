@@ -9,8 +9,8 @@ class FilaVigilancia:
     """Instantània immutable; l'ordre i les assignacions es desen a l'ORM.
 
     L’id és el de BD en text, també per conservar els empats del motor.
-    La lectura diària normalitza vigilant i comentaris. La projecció dels
-    recomptes conserva el vigilant NULL.
+    Un vigilant o uns comentaris NULL a la taula són "" (la lectura diària
+    i la projecció dels recomptes).
     """
 
     id: str | None = None
@@ -18,7 +18,7 @@ class FilaVigilancia:
     tipus: str = ""
     grups: str = ""
     aula: str = ""
-    vigilant: str | None = ""
+    vigilant: str = ""
     comentaris: str = ""
     nivell: str = ""
     ordre: int | None = None

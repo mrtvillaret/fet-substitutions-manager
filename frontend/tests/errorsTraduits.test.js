@@ -6,6 +6,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { missatgeDError, detallDError, registraTraductorErrors } from '../src/api/errors.js'
+import { localeDeLIdioma, nomsDies } from '../src/dates.js'
 
 const require = createRequire(import.meta.url)
 const { createI18n } = require('vue-i18n')
@@ -53,4 +54,11 @@ test('en català, cada errors.<codi> es mostra tal com el text del servidor', ()
     const params = Object.fromEntries([...text.matchAll(/\{(\w+)\}/g)].map(m => [m[1], `«${m[1]}»`]))
     assert.equal(t(`errors.${codi}`, params), text.replace(/\{(\w+)\}/g, (_, p) => `«${p}»`), codi)
   }
+})
+
+test('els dies dels errors de l\'XML surten a l\'idioma de la pantalla i units com toca', () => {
+  assert.equal(nomsDies('wednesday,friday', 'ca'), 'dimecres i divendres')
+  assert.equal(nomsDies('wednesday,friday', 'en'), 'Wednesday and Friday')
+  // Les dates del planificador, als quatre idiomes (l'italià no ha de caure al català)
+  assert.deepEqual(['ca', 'es', 'en', 'it', undefined].map(localeDeLIdioma), ['ca-ES', 'es-ES', 'en-GB', 'it-IT', 'ca-ES'])
 })

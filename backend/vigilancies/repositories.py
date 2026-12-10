@@ -6,7 +6,7 @@ després (refresca_cobertures) ha de veure el canvi."""
 
 from datetime import date, datetime
 
-from sqlalchemy import and_, func
+from sqlalchemy import and_, false, func
 from sqlalchemy.orm import Session
 
 from models import Vigilancia
@@ -25,7 +25,7 @@ class VigilanciaRepository:
         vigilancies = db.query(Vigilancia).filter(Vigilancia.data == data).order_by(Vigilancia.id).all()
 
         # Agrupar per nivell
-        result = {}
+        result: dict[str, list[FilaVigilancia]] = {}
         for vig in vigilancies:
             if vig.nivell not in result:
                 result[vig.nivell] = []
@@ -83,7 +83,7 @@ class VigilanciaRepository:
 
     @staticmethod
     def update_by_id(
-        db: Session, data: date, vig_id: int | str, updates: dict, *, updated_at_esperat: str = None
+        db: Session, data: date, vig_id: int | str, updates: dict, *, updated_at_esperat: str | None = None
     ) -> Vigilancia | None:
         """Actualitza la vigilància `vig_id` del dia `data` amb els camps
         editables d'`updates` que canvien (vigilant buit: sense vigilant; una
@@ -126,7 +126,7 @@ class VigilanciaRepository:
         return db.query(Vigilancia).filter(and_(Vigilancia.id == vig_id, Vigilancia.data == data)).first()
 
     @staticmethod
-    def delete_by_id(db: Session, data: date, vig_id: int, *, updated_at_esperat: str = None) -> bool:
+    def delete_by_id(db: Session, data: date, vig_id: int, *, updated_at_esperat: str | None = None) -> bool:
         """Esborra la vigilància `vig_id` del dia `data`."""
         vig = VigilanciaRepository.get_by_id(db, data, vig_id)
         if not vig:
@@ -164,7 +164,7 @@ class VigilanciaRepository:
             .all()
         )
 
-        return [v.vigilant for v in vigilancies]
+        return [v.vigilant for v in vigilancies if v.vigilant]  # la consulta ja els filtra
 
     @staticmethod
     def dates_entre(db: Session, inici: date, final: date) -> set[date]:
@@ -222,7 +222,7 @@ class VigilanciaRepository:
     @staticmethod
     def del_dia_dels_nivells(db: Session, data: date, nivells) -> list[Vigilancia]:
         """Les vigilàncies del dia d'aquests nivells (cap, sense nivells)."""
-        filtre = Vigilancia.nivell.in_(list(nivells)) if nivells else False
+        filtre = Vigilancia.nivell.in_(list(nivells)) if nivells else false()
         return db.query(Vigilancia).filter(Vigilancia.data == data, filtre).all()
 
     @staticmethod

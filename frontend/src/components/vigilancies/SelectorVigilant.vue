@@ -54,8 +54,8 @@ const emit = defineEmits(['update:modelValue', 'change'])
 }
 
 .selector-vigilant__opcio {
-  padding: 0.5rem;
-  border-radius: 4px;
+  padding: var(--espai-2);
+  border-radius: var(--radi-petit);
   font-weight: 500;
 }
 

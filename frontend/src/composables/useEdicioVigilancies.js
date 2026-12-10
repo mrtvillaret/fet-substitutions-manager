@@ -1,4 +1,4 @@
-import { avisaError, filaJaNoExisteix } from '../api/errors.js'
+import { avisaError, avisaFallada, filaJaNoExisteix } from '../api/errors.js'
 import { ref } from 'vue'
 import * as apiVigilancies from '../api/vigilancies.js'
 import { adaptaVigilanciaAlNivell } from '../vigilanciesNivell.js'
@@ -43,13 +43,11 @@ export function useEdicioVigilancies({ dataISO, vigilancies, seleccionades, vigi
   }
 
   const actualitzarVigilancia = async (vigilancia, { horaAbans = vigilancia.hora } = {}) => {
-    const esPlaceholder = (value, fallback) =>
-      !value || value.startsWith('--') || value === fallback
-
-    const tipusNormalitzat = esPlaceholder(vigilancia.tipus, t('vigilancies.placeholders.type')) ? '' : vigilancia.tipus
-    const grupsNormalitzat = esPlaceholder(vigilancia.grups, t('vigilancies.placeholders.groups')) ? '' : vigilancia.grups
-    const aulaNormalitzada = esPlaceholder(vigilancia.aula, t('vigilancies.placeholders.room')) ? '' : vigilancia.aula
-    const nivellNormalitzat = esPlaceholder(vigilancia.nivell, t('vigilancies.placeholders.level')) ? '' : vigilancia.nivell
+    // Un camp buit és '' (la primera opció dels desplegables: opcionsAmbBuit)
+    const tipusNormalitzat = vigilancia.tipus || ''
+    const grupsNormalitzat = vigilancia.grups || ''
+    const aulaNormalitzada = vigilancia.aula || ''
+    const nivellNormalitzat = vigilancia.nivell || ''
 
     try {
       const resposta = await apiVigilancies.edita(dataISO.value, vigilancia.id, {
@@ -101,12 +99,7 @@ export function useEdicioVigilancies({ dataISO, vigilancies, seleccionades, vigi
         force: true
       }))) return
       if (await siJaNoExisteix(err)) return
-      avisaError(err, () => toast.add({
-        severity: 'error',
-        summary: t('common.error'),
-        detail: t('vigilancies.errors.update'),
-        life: 3000
-      }))
+      avisaFallada(toast, t, err, t('vigilancies.errors.update'))
       // Recarregar per restaurar estat original
       await carregarVigilancies()
     }
@@ -182,12 +175,7 @@ export function useEdicioVigilancies({ dataISO, vigilancies, seleccionades, vigi
         updatedAt: actual.updated_at, force: true
       }))) return
       if (await siJaNoExisteix(err)) return
-      avisaError(err, () => toast.add({
-        severity: 'error',
-        summary: t('common.error'),
-        detail: t('vigilancies.errors.delete'),
-        life: 3000
-      }))
+      avisaFallada(toast, t, err, t('vigilancies.errors.delete'))
     }
   }
 
@@ -222,7 +210,7 @@ export function useEdicioVigilancies({ dataISO, vigilancies, seleccionades, vigi
       if (nova?.id) ressalta(nova.id)
     } catch (err) {
       console.error('Error creant vigilància:', err)
-      avisaError(err, () => toast.add({ severity: 'error', summary: t('common.error'), detail: t('vigilancies.errors.create'), life: 3000 }))
+      avisaFallada(toast, t, err, t('vigilancies.errors.create'))
     } finally {
       creantVigilancia.value = false
     }
@@ -230,9 +218,6 @@ export function useEdicioVigilancies({ dataISO, vigilancies, seleccionades, vigi
 
   const afegirVigilanciaDesprés = async (vigilancia) => {
     try {
-      const esPlaceholder = (value, fallback) =>
-        !value || value.startsWith('--') || value === fallback
-
       const novaVig = {
         hora: vigilancia.hora,
         nivell: vigilancia.nivell || null,
@@ -244,8 +229,8 @@ export function useEdicioVigilancies({ dataISO, vigilancies, seleccionades, vigi
       }
       const payload = {
         ...novaVig,
-        nivell: esPlaceholder(novaVig.nivell, t('vigilancies.placeholders.level')) ? '' : (novaVig.nivell || ''),
-        tipus: esPlaceholder(novaVig.tipus, t('vigilancies.placeholders.type')) ? '' : (novaVig.tipus || ''),
+        nivell: novaVig.nivell || '',
+        tipus: novaVig.tipus || '',
         despres_de: String(vigilancia.id)
       }
 
@@ -263,12 +248,7 @@ export function useEdicioVigilancies({ dataISO, vigilancies, seleccionades, vigi
       if (nova?.id) ressalta(nova.id)
     } catch (err) {
       console.error('Error creant vigilància:', err)
-      avisaError(err, () => toast.add({
-        severity: 'error',
-        summary: t('common.error'),
-        detail: t('vigilancies.errors.create'),
-        life: 3000
-      }))
+      avisaFallada(toast, t, err, t('vigilancies.errors.create'))
     }
   }
 

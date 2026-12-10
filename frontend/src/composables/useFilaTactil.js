@@ -7,7 +7,7 @@ import { onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 // el ratolí (taules.css).
 
 // El que es toca per editar, no per triar la fila
-const CAMPS = 'input, textarea, select, button, a, label, .p-dropdown, .p-checkbox, .camp-desplegable, [contenteditable]'
+const CAMPS = 'input, textarea, select, button, a, label, .p-select, .p-checkbox, .camp-desplegable, [contenteditable]'
 
 export function useFilaTactil() {
   const tactil = ref(false)

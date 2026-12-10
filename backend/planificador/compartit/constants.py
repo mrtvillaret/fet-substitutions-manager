@@ -18,7 +18,7 @@ DEFAULT_COST_PROFESSORS = {
 # Temps màxim de la cerca dels tres motors, en segons: el per defecte i el
 # màxim que admet el servidor (es tria a la pantalla, als paràmetres del motor).
 # El màxim ha de cabre amb marge als temps límit de la cadena de producció
-# (nginx del frontend, Caddy, client de la pantalla): vegeu DESPLEGAMENT.md.
+# (nginx del frontend 180 s, Caddy sense límit, client de la pantalla 300 s).
 SEGONS_MAXIMS_PER_DEFECTE = 20
 SEGONS_MAXIMS_LIMIT = 120
 

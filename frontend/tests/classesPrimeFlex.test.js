@@ -26,7 +26,7 @@ test('cap classe utilitària depèn de PrimeFlex sense tenir definició pròpia'
   for (const f of fitxers.filter(f => f.endsWith('.vue') || f.endsWith('.template.html'))) {
     const source = readFileSync(new URL(f, arrel), 'utf8')
     const css = f.endsWith('.vue') ? estils(f, parse(source).descriptor.styles) : ''
-    for (const c of inactives(source, globals + '\n' + css)) errors.push(`${f}: ${c}`)
+    for (const c of inactives(source, `${globals}\n${css}`)) errors.push(`${f}: ${c}`)
   }
   assert.deepEqual(errors, [])
 })

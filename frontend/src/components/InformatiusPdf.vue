@@ -18,7 +18,7 @@ watch(() => props.missatges, () => {
 </script>
 
 <style scoped>
-.informatius-pdf { margin: 1rem 0; }
+.informatius-pdf { margin: var(--espai-4) 0; }
 summary { cursor: pointer; }
-li { margin-bottom: 0.25rem; }
+li { margin-bottom: var(--espai-1); }
 </style>

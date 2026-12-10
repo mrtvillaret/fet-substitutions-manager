@@ -131,7 +131,7 @@ def _violacions(text, inventari=None):
     inventari = inventari or {}
     errors = []
     for funcio in (n for n in ast.walk(arbre) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))):
-        noms = {n: 1 for n in inventari.get("*", set()) | inventari.get(funcio.name, set())}
+        noms = dict.fromkeys(inventari.get("*", set()) | inventari.get(funcio.name, set()), 1)
         for arg in [*funcio.args.posonlyargs, *funcio.args.args, *funcio.args.kwonlyargs]:
             ann = ast.unparse(arg.annotation) if arg.annotation else ""
             if any(t in ann for t in ("FilaSubstitucio", "PropostaSubstitucio", "FilaVigilancia")):

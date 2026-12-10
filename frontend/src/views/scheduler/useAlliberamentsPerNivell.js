@@ -1,5 +1,6 @@
 import { ref, computed, watch } from 'vue'
 import { useConfirmaEsborrar } from '../../composables/useConfirmaEsborrar'
+import { localeDeLIdioma } from '../../dates'
 
 export const useAlliberamentsPerNivell = ({
   t,
@@ -15,12 +16,7 @@ export const useAlliberamentsPerNivell = ({
 }) => {
   const alliberamentsPerNivell = ref({})
 
-  const resolveLocale = () => {
-    const code = locale?.value || locale || 'ca'
-    if (code === 'es') return 'es-ES'
-    if (code === 'en') return 'en-GB'
-    return 'ca-ES'
-  }
+  const resolveLocale = () => localeDeLIdioma(locale?.value || locale)
 
   const datesPerNivellModel = computed(() => {
     const result = {}
@@ -60,6 +56,12 @@ export const useAlliberamentsPerNivell = ({
       .format(date)
       .replace('.', '')
     return `${date.getDate()} ${weekdayShort}`
+  }
+
+  // La data sencera, amb l'any (p. ex. «dijous, 19 de febrer de 2026»): l'etiqueta curta no diu el mes
+  const formatDataSencera = (dataStr) => {
+    const [any, mes, dia] = dataStr.split('-').map((x) => parseInt(x, 10))
+    return new Intl.DateTimeFormat(resolveLocale(), { dateStyle: 'full' }).format(new Date(any, mes - 1, dia))
   }
 
   const cloneAlliberaments = (obj) => {
@@ -302,6 +304,7 @@ export const useAlliberamentsPerNivell = ({
     onDatesChange,
     getDatesPerNivellOrdenades,
     formatDataCurta,
+    formatDataSencera,
     isAlliberat,
     isIniciExamen,
     toggleAlliberat,

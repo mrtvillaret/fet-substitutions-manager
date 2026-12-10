@@ -2,11 +2,13 @@
 
 import hashlib
 import json
+import re
 from datetime import date, timedelta
 
 import pytest
 from sqlalchemy import event
-from suport_api import nova_institucio
+from suport_api import client_per, crea_app, crea_usuari, entra, nova_institucio
+from suport_noms import unic
 
 from config.context import fixa_institucio_peticio
 from configuracio.repositories import ConfiguracioRepository
@@ -14,6 +16,8 @@ from database import get_data_db_session, get_data_dir_for_institucio
 from grups.lectures import AlliberatsDelDia
 from horari.repositories import XMLVersionRepository
 from models import AbsenciaCoberta, AlliberamentPeriode, GrupAlliberat
+from rate_limit import limiter
+from vigilancies.router import router as vigilancies_router
 
 
 @pytest.fixture
@@ -110,3 +114,36 @@ def test_les_consultes_no_creixen_amb_els_dies(escenari):
     consultes(dates[40:41])  # escalfa només la lectura i el processament de l’XML
     assert consultes(dates[40:41]) == consultes(dates[40:115])
     assert consultes(dates) < 40
+
+
+def test_un_dia_que_l_xml_no_te_nomes_porta_les_marques_manuals():
+    """Un XML incomplet (aquí, només el dilluns): els dies que no hi són es
+    llegeixen com sense horari, i la pantalla de Vigilàncies no falla."""
+    centre = nova_institucio(amb_xml=True)
+    fitxer = get_data_dir_for_institucio(centre) / "teachers.xml"
+    fitxer.write_text(re.sub(r'<Day name="(?!Dilluns")[^"]*">.*?</Day>', "", fitxer.read_text(), flags=re.S))
+    dilluns, dimarts = date(2026, 3, 2), date(2026, 3, 3)
+    fixa_institucio_peticio(centre)
+    try:
+        with get_data_db_session(centre) as db:
+            ConfiguracioRepository.set(db, "activitats_alliberades_per_defecte", json.dumps(["Reforç"]))
+            for d in (dilluns, dimarts):
+                db.add(GrupAlliberat(data=d, hora="09:00", grups="1-ESO-A"))
+                db.add(GrupAlliberat(data=d, hora="09:00", grups="activitat:Reforç"))
+            db.commit()
+            # El dimarts, l'activitat no es resol a professors: queden les marques tal qual.
+            assert AlliberatsDelDia.get_by_date(db, dimarts) == {"09:00": ["1-ESO-A", "activitat:Reforç"]}
+            # El dilluns sí que hi és: es resol com sempre.
+            assert AlliberatsDelDia.get_by_date(db, dilluns) != AlliberatsDelDia.get_by_date(db, dimarts)
+            assert AlliberatsDelDia.get_entre_dates(db, [dilluns, dimarts]) == {
+                d: AlliberatsDelDia.get_by_date(db, d) for d in (dilluns, dimarts)
+            }
+    finally:
+        fixa_institucio_peticio(None)
+    limiter.reset()
+    usuari = f"user_{unic()}"
+    crea_usuari(usuari, centre, "user")
+    client = entra(client_per(crea_app(vigilancies_router)), usuari)
+    for d in (dilluns, dimarts):
+        resposta = client.get(f"/api/vigilancies/{d.isoformat()}")
+        assert (resposta.status_code, resposta.json()) == (200, [])

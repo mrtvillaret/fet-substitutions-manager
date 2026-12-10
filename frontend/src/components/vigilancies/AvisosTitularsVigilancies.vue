@@ -58,7 +58,7 @@ defineProps({ loading: Boolean, error: String, posantTitular: [String, Number], 
 
 <style scoped>
 .titulars-hora-lliure ul {
-  margin: 0.25rem 0 0;
-  padding-left: 1.25rem;
+  margin: var(--espai-1) 0 0;
+  padding-left: var(--espai-5);
 }
 </style>

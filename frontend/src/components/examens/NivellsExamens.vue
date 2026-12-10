@@ -59,45 +59,22 @@
             </p>
           </div>
 
-    <!-- Diàleg afegir nivell -->
-    <Dialog
+    <DialegAfegirCatalegExamens
       v-model:visible="mostrarDialogAfegirNivell"
-      :header="$t('examConfig.levels.addTitle')"
-      :modal="true"
-      :style="{ width: '400px' }"
-    >
-      <div class="p-fluid">
-        <div class="field">
-          <label :for="prefixEtiquetes + '-camp-1'">{{ $t('examConfig.levels.codeLabel') }}</label>
-          <InputText :id="prefixEtiquetes + '-camp-1'"
-            v-model="nouNivell"
-            :placeholder="$t('examConfig.levels.codePlaceholder')"
-            @keyup.enter="afegirNivell"
-          />
-        </div>
-      </div>
-
-      <template #footer>
-        <Button :label="$t('common.cancel')" @click="mostrarDialogAfegirNivell = false" class="p-button-text" />
-        <Button
-          :label="$t('common.add')"
-          @click="afegirNivell"
-          class="p-button-success"
-          :disabled="!nouNivell"
-        />
-      </template>
-    </Dialog>
+      v-model:valor="nouNivell"
+      id-titol="titol-nou-nivell"
+      :titol="$t('examConfig.levels.addTitle')"
+      :etiqueta="$t('examConfig.levels.codeLabel')"
+      :placeholder="$t('examConfig.levels.codePlaceholder')"
+      :afegeix="afegirNivell"
+    />
 
 </template>
 
 <script setup>
-import { useId } from 'vue'
 import Button from 'primevue/button'
-import Dialog from 'primevue/dialog'
-import InputText from 'primevue/inputtext'
+import DialegAfegirCatalegExamens from './DialegAfegirCatalegExamens.vue'
 import Tag from 'primevue/tag'
-
-const prefixEtiquetes = useId()
 
 const mostrarDialogAfegirNivell = defineModel('mostrarDialogAfegirNivell', { required: true })
 const nouNivell = defineModel('nouNivell', { required: true })

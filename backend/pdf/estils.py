@@ -16,6 +16,11 @@ from pdf.taula import PER_DEFECTE
 log = logging.getLogger(__name__)
 
 
+def estil(nom: str, **propietats) -> ParagraphStyle:
+    """Un estil de paràgraf dels informes, amb el nom i les propietats donades."""
+    return ParagraphStyle(nom, **propietats)
+
+
 class PDFStyleFactory:
     """Factory per generar estils PDF estandarditzats"""
 
@@ -76,7 +81,7 @@ class PDFStyleFactory:
         profile_colors = PDFStyleFactory.get_current_profile_colors()
 
         # Estils personalitzats comuns
-        custom_styles = {
+        return {
             "title": ParagraphStyle(
                 "CustomTitle",
                 parent=base_styles["Heading1"],
@@ -96,5 +101,3 @@ class PDFStyleFactory:
                 fontName="Helvetica-Bold",
             ),
         }
-
-        return custom_styles

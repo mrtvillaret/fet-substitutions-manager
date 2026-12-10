@@ -43,7 +43,12 @@ def _versio(centre, path):
 def test_pujar_xml_sincronitza_abans_de_la_resposta():
     centre = nova_institucio()
     client = _client(centre)
-    resposta = client.post("/api/files/upload-xml", files={"file": ("nou.xml", io.BytesIO(XML), "application/xml")})
+    # L'XML de prova només té el dilluns: es confirma (els dies, a test_xml_estructura)
+    resposta = client.post(
+        "/api/files/upload-xml",
+        files={"file": ("nou.xml", io.BytesIO(XML), "application/xml")},
+        data={"confirma": "true"},
+    )
     assert resposta.status_code == 200, resposta.text
     assert _estat(centre) == {"Prof nou": (True, dia(0))}
 

@@ -1,0 +1,173 @@
+/* Capçalera del dia, barra d'eines i recomptes de Substitucions i Vigilàncies */
+
+.view-header {
+  margin-bottom: var(--espai-6);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--espai-1);
+}
+
+.view-header h2 {
+  font-size: var(--lletra-pagina);
+  color: var(--text-color-primary);
+  margin-bottom: var(--espai-2);
+}
+
+.subtitle {
+  color: var(--text-color-secondary);
+  font-size: var(--lletra-cos);
+  margin-bottom: 0;
+  line-height: 1.2;
+}
+
+.subtitle-row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--espai-4);
+  flex-wrap: wrap;
+}
+
+.day-stats {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: var(--lletra-sm);
+  color: var(--text-color-secondary);
+  line-height: 1;
+}
+
+.day-badge {
+  font-size: var(--lletra-petita);
+}
+
+/* Recompte de l'altra pantalla: un botó amb l'aspecte de l'enllaç d'abans */
+.day-stat-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  cursor: pointer;
+  color: inherit;
+  text-decoration: none;
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+}
+
+.day-stat-link:hover {
+  color: var(--principal-600);
+}
+
+.day-stat-label {
+  margin-right: 0.4rem;
+  text-transform: lowercase;
+}
+
+/* Barra d'eines: els botons d'acció (.actions a Substitucions, .main-actions a
+   Vigilàncies) i els comptadors */
+.toolbar {
+  background: white;
+  border-radius: var(--radi-targeta);
+  padding: var(--espai-4);
+  margin-bottom: var(--espai-6);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--espai-4);
+}
+
+.actions,
+.main-actions {
+  display: flex;
+  gap: var(--espai-3);
+}
+
+.stat-card {
+  background: var(--background-light);
+  color: var(--text-color-primary);
+  padding: 0.65rem 1.15rem; /* More generous padding */
+  border-radius: var(--radi-targeta);
+  display: flex;
+  align-items: center;
+  gap: var(--espai-3);
+  border: 1px solid var(--border-color);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+}
+
+.stat-card.assignades {
+  background: var(--estat-assignat-fons);
+  border-color: var(--estat-assignat-vora);
+  color: var(--estat-assignat-text);
+}
+
+.stat-card.pendents {
+  background: var(--estat-pendent-fons);
+  border-color: var(--estat-pendent-vora);
+  color: var(--estat-pendent-text);
+}
+
+.stat-label {
+  font-size: var(--lletra-sm); /* Slightly larger */
+  font-weight: 500;
+  opacity: 0.9;
+}
+
+.stat-value {
+  font-size: var(--lletra-gran); /* Slightly larger */
+  font-weight: 700;
+}
+
+@media (max-width: 720px) {
+  .view-header h2 {
+    font-size: var(--lletra-titol);
+  }
+
+  .toolbar {
+    padding: var(--espai-3);
+  }
+
+  .actions,
+  .main-actions {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .actions :deep(.p-button),
+  .main-actions :deep(.p-button) {
+    flex: 1 1 160px;
+    justify-content: center;
+  }
+
+  .stat-card {
+    flex: 1 1 140px;
+  }
+}
+
+/* Mòbil: els botons en dues columnes i els tres comptadors en una franja, amb el
+   número sobre el nom (amb .toolbar per guanyar al .stats de cada vista, que va després) */
+@media (max-width: 520px) {
+  .actions,
+  .main-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--espai-2);
+  }
+
+  .toolbar .stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--espai-2);
+  }
+
+  .toolbar .stat-card {
+    flex-direction: column;
+    justify-content: center;
+    gap: 0;
+    padding: var(--espai-2);
+    min-width: 0;
+    text-align: center;
+  }
+}

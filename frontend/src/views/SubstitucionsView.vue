@@ -1,7 +1,7 @@
 <template>
   <div class="substitucions-view">
     <div class="view-header">
-      <h2>{{ $t('substitutions.title') }}</h2>
+      <h2><i class="pi pi-clipboard icona-text icona-titol" aria-hidden="true"></i>{{ $t('substitutions.title') }}</h2>
       <div class="subtitle-row">
         <p class="subtitle">{{ dataFormatada }}</p>
         <div class="day-stats">
@@ -30,7 +30,7 @@
           icon="pi pi-refresh"
           @click="regenerarTot"
           :loading="loading"
-          class="p-button-warning"
+          class="p-button-warn"
           v-tooltip.bottom="$t('substitutions.actions.regenerateAllHint')"
         />
         <Button
@@ -66,8 +66,9 @@
     </div>
 
     <div class="content-card">
-      <AvisErrorCarrega v-if="errorCarregaSubstitucions" :missatge="$t('substitutions.errors.loadAvailable')" @reintenta="carregarSubstitucions()" />
-      <Message v-for="avis in avisosEncadenades" :key="avis" severity="warn" :closable="false">{{ avis }}</Message>
+      <AvisSenseHorari v-if="senseXml" />
+      <AvisErrorCarrega v-else-if="errorCarregaSubstitucions" :missatge="$t('substitutions.errors.loadAvailable')" @reintenta="carregarSubstitucions()" />
+      <Message v-for="avis in avisosEncadenades" :key="avis" severity="warn">{{ avis }}</Message>
       <TaulaSubstitucions
         :files="substitucions"
         :data="dataISO"
@@ -82,66 +83,29 @@
     </div>
 
     <GestioAbsenciesSubstitucions
-      v-model:dropdownProfValue="dropdownProfValue"
-      v-model:modeRang="modeRang"
-      v-model:dataFinalRang="dataFinalRang"
-      :mostrarDialogGestio="mostrarDialogGestio"
-      :gestioAbsencies="gestioAbsencies"
-      :professorsAmbInfo="professorsAmbInfo"
+      :absencies="absencies"
       :dataISOCurta="dataISOCurta"
       :dataISO="dataISO"
-      :datesDelRang="datesDelRang"
       :horesDisponibles="horesDisponibles"
-      :horesCarregades="horesCarregades"
-      :horesAmbClasse="horesAmbClasse"
-      :horesAlCentre="horesAlCentre"
-      :totesTriadesAbsencia="totesTriadesAbsencia"
-      :totesTriadesServei="totesTriadesServei"
-      :absenciesDelDiaAgrupades="absenciesDelDiaAgrupades"
       :loading="loading"
-      @tancarDialogGestio="tancarDialogGestio"
-      @seleccionarProfessorDropdown="seleccionarProfessorDropdown"
-      @toggleTotesAbsencia="toggleTotesAbsencia"
-      @toggleHoraAbsencia="toggleHoraAbsencia"
-      @toggleTotesServei="toggleTotesServei"
-      @toggleHoraServei="toggleHoraServei"
-      @editarAbsenciesProfessor="editarAbsenciesProfessor"
-      @confirmarEliminarAbsenciesProf="confirmarEliminarAbsenciesProf"
-      @afegirAbsenciaImmediata="afegirAbsenciaImmediata"
     />
 
     <!-- Diàleg de confirmació per eliminar -->
     <ConfirmDialog></ConfirmDialog>
     <ConflicteDialog
       v-model:visible="mostrarDialogConflicte"
-      :title="$t('common.conflict.title')"
-      :message="$t('common.conflict.message')"
-      :reload-label="$t('common.conflict.reload')"
-      :overwrite-label="$t('common.conflict.overwrite')"
       @reload="gestionarConflicte"
       @overwrite="executarOverwrite"
     />
 
-    <PdfSubstitucionsDialogs
-      v-model:confirmacioImportants="confirmacioImportants"
-      v-model:mostrarDialogValidacions="mostrarDialogValidacions"
-      v-model:mostrarDialogPDF="mostrarDialogPDF"
-      v-model:pdfConfig="pdfConfig"
-      :validacions="validacions"
-      :reassignChanges="reassignChanges"
-      :reassignantProblematics="reassignantProblematics"
-      :generantPDF="generantPDF"
-      @cancelarPDF="cancelarPDF"
-      @reassignarProblematics="reassignarProblematics"
-      @continuarPDF="continuarPDF"
-      @generarPDFComplet="generarPDFComplet"
-    />
+    <PdfSubstitucionsDialogs :pdf="pdf" />
   </div>
 </template>
 
 <script setup>
-import { avisaError } from '../api/errors.js'
+import { avisaFallada } from '../api/errors.js'
 import AvisErrorCarrega from '../components/AvisErrorCarrega.vue'
+import AvisSenseHorari from '../components/AvisSenseHorari.vue'
 import { onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useEdicioSubstitucions } from '../composables/useEdicioSubstitucions.js'
@@ -183,6 +147,7 @@ const {
   horesDisponibles,
   loading,
   errorCarregaSubstitucions,
+  senseXml,
   dataISO,
   dataFormatada,
   dataISOCurta,
@@ -194,7 +159,7 @@ const {
   carregarTotesAbsencies,
   carregarProfessors,
   carregarHores
-} = useDadesSubstitucions({ dataTreball, locale, toast, t })
+} = useDadesSubstitucions({ dataTreball, locale })
 
 const anarAVigilancies = () => {
   emit('anar-vigilancies')
@@ -223,7 +188,7 @@ const mostrarResultatGeneracio = (data, summary = null) => {
     life: pendents > 0 ? 8000 : 3000
   })
   if (pendents > 0 && pendents_detall?.length) {
-    const lines = pendents_detall.map(p => `${p.hora} — ${p.professor} (${p.assignatura}${p.grup ? ' ' + p.grup : ''})`).join('\n')
+    const lines = pendents_detall.map(p => `${p.hora} — ${p.professor} (${p.assignatura}${p.grup ? ` ${p.grup}` : ''})`).join('\n')
     toast.add({
       severity: 'warn',
       summary: t('substitutions.senseCobertura'),
@@ -243,12 +208,7 @@ const generarPendents = async () => {
     mostrarResultatGeneracio(resposta)
   } catch (error) {
     console.error('Error generant substitucions:', error)
-    avisaError(error, () => toast.add({
-      severity: 'error',
-      summary: t('common.error'),
-      detail: t('substitutions.errors.generatePending'),
-      life: 3000
-    }))
+    avisaFallada(toast, t, error, t('substitutions.errors.generatePending'))
   } finally {
     loading.value = false
   }
@@ -272,12 +232,7 @@ const regenerarTot = async () => {
         mostrarResultatGeneracio(resposta, t('common.regenerated'))
       } catch (error) {
         console.error('Error regenerant substitucions:', error)
-        avisaError(error, () => toast.add({
-          severity: 'error',
-          summary: t('common.error'),
-          detail: t('substitutions.errors.regenerateAll'),
-          life: 3000
-        }))
+        avisaFallada(toast, t, error, t('substitutions.errors.regenerateAll'))
       } finally {
         loading.value = false
       }
@@ -294,47 +249,20 @@ const { disponiblesDe, canviaCamp } = useEdicioSubstitucions({
 // (una sola hora es treu a «Gestionar absències»)
 const esborraAbsenciesDeFila = (fila) => confirmarEliminarAbsenciesProf(fila.professor_absent)
 
+// El diàleg de «Gestionar absències» rep l'estat sencer; la vista només l'obre,
+// el tanca i edita o esborra des de les files
+const absencies = useAbsenciesSubstitucions({ dataISO, professors, absenciesCobertes, totesAbsencies, horesDisponibles, loading, toast, t, confirmaEsborrar, obreSiConflicte, carregarSubstitucions, carregarTotesAbsencies })
 const {
   mostrarDialogGestio,
-  dropdownProfValue,
-  gestioAbsencies,
-  horesAmbClasse,
-  horesAlCentre,
-  horesCarregades,
-  modeRang,
-  dataFinalRang,
-  professorsAmbInfo,
-  absenciesDelDiaAgrupades,
-  seleccionarProfessorDropdown,
-  datesDelRang,
   obrirDialogNou,
   confirmarEliminarAbsenciesProf,
   editarAbsenciesProfessor,
-  tancarDialogGestio,
-  toggleHoraAbsencia,
-  toggleHoraServei,
-  totesTriadesAbsencia,
-  totesTriadesServei,
-  toggleTotesAbsencia,
-  toggleTotesServei,
-  afegirAbsenciaImmediata
-} = useAbsenciesSubstitucions({ dataISO, professors, absenciesCobertes, totesAbsencies, horesDisponibles, loading, toast, t, confirmaEsborrar, obreSiConflicte, carregarSubstitucions, carregarTotesAbsencies })
+  tancarDialogGestio
+} = absencies
 
-const {
-  confirmacioImportants,
-  mostrarDialogPDF,
-  mostrarDialogValidacions,
-  generantPDF,
-  reassignantProblematics,
-  reassignChanges,
-  validacions,
-  pdfConfig,
-  mostrarDialegPDF,
-  generarPDFComplet,
-  continuarPDF,
-  cancelarPDF,
-  reassignarProblematics
-} = usePdfSubstitucions({ dataISO, ordreFiles, horesDisponibles, toast, t, mostrarAvisos, carregarSubstitucions })
+// Els diàlegs del PDF reben l'estat sencer; la vista només els obre
+const pdf = usePdfSubstitucions({ dataISO, ordreFiles, horesDisponibles, toast, t, mostrarAvisos, carregarSubstitucions })
+const { mostrarDialogPDF, mostrarDialogValidacions, mostrarDialegPDF } = pdf
 
 defineExpose({ mostrarDialegPDF })
 
@@ -362,201 +290,39 @@ onMounted(async () => {
 })
 </script>
 
+<style scoped src="./capcaleraVista.css"></style>
+
+<style scoped src="../components/substitucions/desplegablesSubstitucions.css"></style>
+
 <style scoped>
 .substitucions-view {
   width: 100%;
 }
 
-.view-header {
-  margin-bottom: 1.5rem;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.25rem;
-}
-
-.view-header h2 {
-  font-size: 2rem;
-  color: #1f2937;
-  margin-bottom: 0.5rem;
-}
-
-.subtitle {
-  color: #6b7280;
-  font-size: 0.95rem;
-  margin-bottom: 0;
-  line-height: 1.2;
-}
-
-.subtitle-row {
-  display: flex;
-  align-items: baseline;
-  gap: 1rem;
-  flex-wrap: wrap;
-}
-
-.day-stats {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  font-size: 0.85rem;
-  color: #6b7280;
-  line-height: 1;
-}
-
-.day-badge {
-  font-size: 0.8rem;
-}
-
-.day-stat-label {
-  margin-right: 0.4rem;
-  text-transform: lowercase;
-}
-
-.day-stat-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  cursor: pointer;
-  color: inherit;
-  text-decoration: none;
-  /* Un botó amb l'aspecte de l'enllaç d'abans */
-  background: none;
-  border: 0;
-  padding: 0;
-  font: inherit;
-}
-
-.day-stat-link:hover {
-  color: var(--primary-color-dark);
-}
-
-.toolbar {
-  background: white;
-  border-radius: 8px;
-  padding: 1rem;
-  margin-bottom: 1.5rem;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 1rem;
-}
-
 /* La taula fa de targeta ella mateixa (taules.css, .taula-dades), com a Vigilàncies */
 .content-card {
-  margin-top: 0.5rem;
-}
-
-.actions {
-  display: flex;
-  gap: 0.75rem;
+  margin-top: var(--espai-2);
 }
 
 .stats {
   display: flex;
-  gap: 1rem;
-}
-
-.stat-card {
-  background: var(--background-light);
-  color: var(--text-color-primary);
-  padding: 0.65rem 1.15rem; /* More generous padding */
-  border-radius: 8px;
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  border: 1px solid var(--border-color);
-  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-}
-
-.stat-card.assignades {
-  background: #d4edda;
-  border-color: #c3e6cb;
-  color: #155724;
-}
-
-.stat-card.pendents {
-  background: #fff3cd;
-  border-color: #ffeaa7;
-  color: #856404;
-}
-
-.stat-label {
-  font-size: 0.85rem; /* Slightly larger */
-  font-weight: 500;
-  opacity: 0.9;
-}
-
-.stat-value {
-  font-size: 1.35rem; /* Slightly larger */
-  font-weight: 700;
-}
-
-/* Els desplegables de la vista (la taula, a TaulaSubstitucions i taules.css) */
-:deep(.p-dropdown) {
-  width: 100%;
-  font-size: 0.925rem;
-}
-
-:deep(.p-dropdown .p-dropdown-label) {
-  padding: 0.65rem 0.75rem;
-  font-weight: 500;
-}
-
-:deep(.p-dropdown-panel .p-dropdown-items .p-dropdown-item) {
-  padding: 0.65rem 1rem;
-  font-size: 0.925rem;
+  gap: var(--espai-4);
 }
 
 :deep(.substitucions-view .p-dialog-content) {
-  padding: 1rem 1.25rem;
+  padding: var(--espai-4) var(--espai-5);
 }
 
 :deep(.substitucions-view .p-dialog-footer) {
-  padding: 0.75rem 1.25rem 1rem;
+  padding: var(--espai-3) var(--espai-5) var(--espai-4);
 }
 
-@media (max-width: 768px) {
-  .view-header h2 {
-    font-size: 1.6rem;
-  }
-
-  .toolbar {
-    padding: 0.75rem;
-  }
-
-  .actions {
-    width: 100%;
-    flex-wrap: wrap;
-  }
-
-  .actions :deep(.p-button) {
-    flex: 1 1 160px;
-    justify-content: center;
-  }
-
+/* La barra d'eines i el mòbil, a capcaleraVista.css */
+@media (max-width: 720px) {
   .stats {
     width: 100%;
     flex-wrap: wrap;
     justify-content: space-between;
   }
-
-  .stat-card {
-    flex: 1 1 140px;
-  }
-
 }
-
-@media (max-width: 520px) {
-  .actions :deep(.p-button) {
-    flex: 1 1 100%;
-  }
-
-  .stat-card {
-    flex: 1 1 100%;
-  }
-}
-
 </style>

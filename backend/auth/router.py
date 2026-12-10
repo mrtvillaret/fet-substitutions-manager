@@ -1,5 +1,7 @@
 """Rutes d'auth: entrar, sortir i el perfil propi (/api/users/profile...)."""
 
+from enum import Enum
+
 from fastapi import APIRouter, Depends, Request, Response
 from sqlalchemy.orm import Session
 
@@ -25,9 +27,9 @@ router = APIRouter()
 
 # Etiquetes de la documentació de l'API (per ruta: FastAPI suma les del router).
 # Les rutes del perfil són sota /api/users (com les d'usuaris/) i amb la seva etiqueta.
-ETIQUETA_AUTH = ["auth"]
+ETIQUETA_AUTH: list[str | Enum] = ["auth"]
 PERFIL = "/api/users/profile"
-ETIQUETA_PERFIL = ["Usuaris"]
+ETIQUETA_PERFIL: list[str | Enum] = ["Usuaris"]
 
 
 # exclude_unset: sense delegació, la resposta és {"ok": true}, sense "redirect"

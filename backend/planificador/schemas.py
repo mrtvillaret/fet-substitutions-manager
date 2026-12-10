@@ -42,7 +42,7 @@ class SchedulerGenerateRequest(BaseModel):
     max_nodes: int | None = Field(default=None, ge=0, le=10_000_000)
     shuffle_top_n: int | None = None
     # Temps màxim de la cerca (tots tres motors); el sostre el fixen els temps
-    # límit de la cadena de producció (DESPLEGAMENT.md)
+    # límit de la cadena de producció (vegeu SEGONS_MAXIMS_LIMIT)
     segons_maxims: int = Field(default=SEGONS_MAXIMS_PER_DEFECTE, ge=1, le=SEGONS_MAXIMS_LIMIT)
 
     @model_validator(mode="after")

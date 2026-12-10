@@ -9,7 +9,6 @@ from pathlib import Path
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_CENTER, TA_LEFT, TA_RIGHT
 from reportlab.lib.pagesizes import A4
-from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import cm
 from reportlab.platypus import (
     HRFlowable,
@@ -26,6 +25,7 @@ import rellotge
 from i18n_setup import setup_translation
 from i18n_setup import translate as _
 from pdf.dies import dies_capcalera
+from pdf.estils import estil as _s
 from pdf.text import _text
 
 # Paleta de colors moderna
@@ -44,11 +44,6 @@ C_BLACK = colors.HexColor("#2c3e50")
 PAGE_W = A4[0]
 MARGIN = 1.5 * cm
 CONTENT_W = PAGE_W - 2 * MARGIN
-
-
-def _s(name, **kwargs):
-    """Crea un ParagraphStyle ràpid"""
-    return ParagraphStyle(name, **kwargs)
 
 
 STYLES = {

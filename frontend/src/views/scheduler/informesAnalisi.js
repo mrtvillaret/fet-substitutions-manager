@@ -11,7 +11,7 @@ export const textDetall = ({ tipus, noms }, t, separadorSubst = ', ') =>
   `${t(prefix + tipus)}: ${noms.join(tipus === 'subst' ? separadorSubst : ', ')}`
 
 export const textDetalls = (detalls, t) =>
-  (detalls || []).length ? detalls.map((d) => textDetall(d, t)).join(' | ') : t(prefix + 'cap')
+  (detalls || []).length ? detalls.map((d) => textDetall(d, t)).join(' | ') : t(`${prefix}cap`)
 
 // «Prof 3 (Mates, 1-ESO-A)»
 export const textProfessor = ({ professor, assignatura, grup }) => {

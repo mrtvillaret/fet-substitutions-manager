@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import * as pdf from '../src/api/pdf.js'
 import { desaPdf } from '../src/desaPdf.js'
+import { amb } from './support/crides.js'
 
 test('els PDF conserven el Blob i Content-Disposition sense transformar-los', async () => {
   const data = new Blob(['%PDF-1.4'], { type: 'application/pdf' })
@@ -9,7 +10,7 @@ test('els PDF conserven el Blob i Content-Disposition sense transformar-los', as
   const peticions = []
   const client = { post: async (...args) => { peticions.push(args); return resposta } }
   const cos = { data_inici: '2026-11-03' }
-  assert.equal(await pdf.creaDisponiblesTotsDiesAmb(client, cos, { responseType: 'blob' }), resposta)
+  assert.equal(await amb(client, pdf.creaDisponiblesTotsDies, cos, { responseType: 'blob' }), resposta)
   assert.deepEqual(peticions, [['/api/pdf/disponibles-tots-dies', cos, { responseType: 'blob' }]])
 })
 
@@ -24,7 +25,7 @@ test('els informes en PDF: Blob amb els paràmetres; els errors JSON rebuts com 
       assert.deepEqual(config, { params, responseType: 'blob' })
       throw error
     } }
-    await assert.rejects(pdf.informeDireccioAmb(client, params), e => e === error)
+    await assert.rejects(amb(client, pdf.informeDireccio, params), e => e === error)
   }
 })
 

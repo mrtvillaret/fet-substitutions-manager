@@ -52,7 +52,9 @@ justa, este proyecto cubre todo el flujo en una sola aplicación, autoalojable y
 
 ## Arquitectura
 
-**Stack:** FastAPI + Vue 3 + PrimeVue · SQLite · Docker + Caddy
+**Stack:** FastAPI + Vue 3 + PrimeVue 4 · SQLite · Docker + Caddy
+
+### Topología (runtime)
 
 ```
 Caddy (reverse proxy + HTTPS)
@@ -63,21 +65,47 @@ data/
   ├── auth.db          # Usuarios globales
   └── {institucion}/
       ├── gestor.db    # Datos del centro
-      ├── *.xml        # Horario FET del centro
-      └── exports/     # PDFs generados
+      └── *.xml        # Horario FET del centro (los PDF no se guardan: se generan y se envían)
 ```
 
-El backend (FastAPI) expone la API en `/api/*`, gestiona el parseo del horario XML,
-la asignación automática de sustitutos y vigilantes, y la exportación a PDF. El
-frontend (Vue 3 + PrimeVue) organiza la navegación por pestañas: sustituciones,
-vigilancias, grupos y planificador de exámenes. El motor de planificación
-(`planificador/motor/`) incluye 3 estrategias (voraz, backtracking y recocido
-simulado) con un modelo de restricciones configurable.
+### Backend (FastAPI)
 
-La lógica que llaman las rutas está en `serveis/` (el estado de un día,
-`DiaEscolar`, y la regla de cuándo un sustituto ya no puede serlo; generar las
-sustituciones, marcar ausencias, validar antes del PDF), y el
-motor de asignación en `core/`.
+- `main.py` — punto de entrada, registra los routers de cada módulo en `/api/*`
+- Un paquete por módulo (`substitucions/`, `vigilancies/`, `grups/`, `horari/`,
+  `pdf/`, `planificador/`, `auth/`, `usuaris/`...), cada uno con `router.py`
+  (solo HTTP), `schemas.py`, `services.py` (reglas, sin HTTP) y
+  `repositories.py` (consultas); el detalle y las reglas entre capas, en
+  `ARQUITECTURA.md`
+- `substitucions/domain.py` — `DiaEscolar`: el estado de un día leído una sola
+  vez y la regla de cuándo un sustituto ya no puede serlo
+- `planificador/motor/` — motor de planificación de exámenes con 3 estrategias
+  (voraz v2, backtracking v2-backtrack, recocido simulado v3) y un modelo de
+  restricciones configurable
+- `pdf/` — PDF (sustituciones, vigilancias, intervalos, disponibles e
+  informes de dirección y del profesorado)
+- `models.py` — modelos SQLAlchemy; `schema_migrations/` — migraciones (Alembic)
+- `auth/` — autenticación JWT con cookie httpOnly; la sesión caduca tras 1 h
+  sin actividad (se renueva mientras se trabaja) y como máximo 24 h después
+  de entrar
+- `usuaris/` — gestión de usuarios (admin del centro y superadmin)
+- `prioritats/` — orden y peso de las actividades para elegir sustitutos y
+  «No sustituir»
+- `absencia_coberta/` — ausencias cubiertas: un profesor ausente que tiene las
+  clases cubiertas en el XML queda fuera del horario de los días de la ausencia
+- `noms.py` — los nombres de profesores, asignaturas y aulas, sin espacios al
+  principio ni al final (`migracions/noms_nets.py` adapta los datos guardados)
+
+### Frontend (Vue 3)
+
+- Sin Vue Router: la pantalla, la fecha de trabajo y el diálogo abierto van en
+  la dirección (`src/adreca.js`), y «Atrás» y los enlaces directos funcionan
+- 4 vistas principales: `SubstitucionsView`, `VigilanciesView`, `GrupsView`,
+  `SchedulerView` (planificador de exámenes)
+- Composables en `views/scheduler/use*.js` para la lógica de cada subárea
+  del planificador (API, resultados, restricciones, franjas, incidencias)
+- i18n con `vue-i18n`: traducciones en `locales/{ca,es,en,it}.json`
+- Estado global (usuario, centro, fecha de trabajo) en `src/composables/`;
+  llamadas HTTP solo en `src/api/`
 
 ### Reglas de funcionamiento
 
@@ -91,11 +119,8 @@ motor de asignación en `core/`.
   por un sustituto o por otros profesores) queda fuera de todo durante el
   período: ni sustituye, ni es sustituido, ni vigila.
 
-Más de 700 tests (`cd backend && pytest tests/`) sobre instituciones temporales
-con el horario de ejemplo.
-
-Para el mapa de dependencias completo y las reglas en detalle, ver
-[ARQUITECTURA.md](ARQUITECTURA.md) (en catalán).
+Para el mapa de dependencias completo, las reglas en detalle y el flujo de la
+generación, ver [ARQUITECTURA.md](ARQUITECTURA.md) (en catalán).
 
 ---
 
@@ -103,7 +128,7 @@ Para el mapa de dependencias completo y las reglas en detalle, ver
 
 Para probar la aplicación con los datos de ejemplo incluidos, sin Docker ni dominio.
 
-**Requisitos:** Python 3.10+ y Node.js 22+
+**Requisitos:** Python 3.13 (como mínimo 3.12) y Node.js 22 o superior
 
 ### 1. Clonar
 
@@ -132,7 +157,8 @@ El backend crea automáticamente las BD (`auth.db` y `data/{APP_INSTITUCIO}/gest
 en el primer arranque y, si aún no hay ningún usuario, un super_admin según
 `ADMIN_USERNAME`/`ADMIN_PASSWORD` del `.env`.
 
-API disponible en `http://localhost:8000` · Documentación en `http://localhost:8000/docs`.
+API disponible en `http://localhost:8000` · Documentación en `http://localhost:8000/docs`
+(solo con `ENVIRONMENT=development`; en cualquier otro entorno no se publica).
 
 ### 3. Frontend
 
@@ -150,8 +176,21 @@ backend mediante el proxy de Vite.
 
 ### 4. Cargar los datos de ejemplo
 
-Una vez dentro, ve a **Configuración > Importar XML** y sube `data/exemple/teachers.xml`.
+Una vez dentro, ve a **Configuración > Sistema y Archivos > Archivo XML de FET** y sube `data/exemple/teachers.xml`.
 Es un horario de ejemplo generado con FET.
+
+### 5. Pruebas (opcional)
+
+```bash
+cd backend
+pip install -r requirements-dev.txt
+# los tests de los PDF necesitan pdftotext (Debian/Ubuntu: sudo apt-get install poppler-utils)
+pytest tests/
+```
+
+Más de 2.600 tests sobre instituciones temporales con el horario de ejemplo; la
+mayoría pasan por la API y comprueban lo que queda guardado en la BD. Los de
+regresión del planificador usan también el horario de ejemplo.
 
 ---
 
@@ -164,6 +203,8 @@ y sirve la app en `http://localhost:8080`.
 ```bash
 cp .env.example .env
 cp docker-compose.local.yml.example docker-compose.local.yml
+# El backend se ejecuta como UID 10001 y debe escribir en data/
+sudo chown -R 10001:10001 data
 # Edita .env: genera SECRET_KEY (openssl rand -hex 32), pon COOKIE_SECURE=false
 # (necesario para HTTP plano) y una ADMIN_PASSWORD
 
@@ -193,6 +234,8 @@ cd fet-substitutions-manager
 cp .env.example .env
 cp Caddyfile.example Caddyfile
 cp docker-compose.yml.example docker-compose.yml
+# El backend se ejecuta como UID 10001 y debe escribir en data/
+sudo chown -R 10001:10001 data
 ```
 
 Edita el `.env`:
@@ -201,7 +244,7 @@ Edita el `.env`:
 SECRET_KEY=        # obligatoria — genérala con: openssl rand -hex 32
 APP_INSTITUCIO=nombre_del_centro    # slug sin espacios/acentos
 ADMIN_INSTITUCIO=nombre_del_centro  # idéntico a APP_INSTITUCIO
-ADMIN_PASSWORD=una-contrasena-segura
+ADMIN_PASSWORD=una-contrasena-segura   # obligatoria en el primer arranque
 ```
 
 Edita el `Caddyfile` y sustituye `el-teu-domini.exemple.com` por tu dominio real
@@ -227,7 +270,7 @@ Si se pierde el acceso del superadmin, se recupera con `ADMIN_PASSWORD_RECUPERAC
 - Entra como `super_admin` con la contraseña definida en `ADMIN_PASSWORD`
 - **Cambia la contraseña** de inmediato desde Configuración > Usuarios
 - Sube el XML de tu centro (generado por [FET](https://lalescu.ro/liviu/fet/))
-  desde Configuración > Importar XML
+  desde Configuración > Sistema y Archivos > Archivo XML de FET
 
 ### Registro de accesos
 
@@ -240,6 +283,47 @@ direcciones IP. El ejemplo trae un plazo de conservación configurable.
 cd /ruta/al/proyecto
 git pull
 docker compose up --build -d
+```
+
+Si la nueva versión trae una migración de esquema, el backend no arranca hasta
+que se migran las bases de datos: haced una copia de `data/` y usad
+`scripts.migra_esquemes` (`--comprova` y después `--aplica --backup-dir`; véase
+«Esquemes i configuració persistent» en [ARQUITECTURA.md](ARQUITECTURA.md), en catalán).
+
+---
+
+## Estructura del proyecto
+
+```
+fet-substitutions-manager/
+├── backend/
+│   ├── main.py                # App FastAPI + arranque
+│   ├── substitucions/, vigilancies/, grups/, horari/, pdf/...
+│   │                          # Un paquete por módulo: router, schemas, services, repositories
+│   ├── planificador/          # Planificador de exámenes (motor/: el motor)
+│   ├── config/                # Configuración, constantes, ajustes
+│   ├── schema_migrations/     # Migraciones del esquema (Alembic)
+│   ├── requirements.txt
+│   ├── Dockerfile
+│   └── .env.example
+├── frontend/
+│   ├── src/
+│   │   ├── App.vue
+│   │   ├── views/             # SubstitucionsView, VigilanciesView, SchedulerView...
+│   │   ├── components/        # Diálogos, barra de navegación, etc.
+│   │   └── locales/           # Traducciones ca/es/en/it
+│   ├── Dockerfile
+│   └── package.json
+├── data/
+│   └── exemple/
+│       └── teachers.xml       # Horario de ejemplo generado con FET
+├── scripts/
+│   ├── setup-server.sh        # Preparación inicial del servidor
+│   └── sync-server.sh.example # Script de sincronización con el servidor
+├── docker-compose.yml.example      # Plantilla Docker Compose (copiar a docker-compose.yml)
+├── docker-compose.local.yml.example # Plantilla para pruebas locales sin dominio
+├── Caddyfile.example          # Plantilla Caddy (copiar a Caddyfile)
+└── .env.example               # Plantilla de variables de entorno (copiar a .env)
 ```
 
 ---
@@ -258,7 +342,7 @@ con la herramienta que prefieras (cron + rsync, rclone a la nube, etc.).
 
 ```bash
 # Ejemplo mínimo con rsync
-rsync -a /opt/gestor/data/ /backup/gestor-data/
+rsync -a /ruta/al/proyecto/data/ /backup/gestor-data/
 ```
 
 ---

@@ -9,7 +9,7 @@ const TORNA_A_MIRAR_MS = 2000
 
 // Un canvi a mig fer: un desplegable o un diàleg obert (també el full d'absències),
 // un camp de text amb el focus (observacions sense desar) o un desat en curs.
-const OBERTS = '.p-dropdown-panel, .p-multiselect-panel, .p-datepicker:not(.p-datepicker-inline), .p-dialog-mask, .bs-overlay'
+const OBERTS = '.p-select-overlay, .p-multiselect-overlay, .p-datepicker-panel:not(.p-datepicker-panel-inline), .p-dialog-mask, .bs-overlay'
 const EDITANT = 'input:not([type="checkbox"]):not([type="radio"]):not([type="button"]), textarea, [contenteditable="true"]'
 const hiHaUnCanviAMigFer = () =>
   hiHaDesatsEnCurs() || Boolean(document.querySelector(OBERTS)) || Boolean(document.activeElement?.matches?.(EDITANT))

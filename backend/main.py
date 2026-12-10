@@ -154,7 +154,8 @@ def _log_request(request: Request, duration_ms: int, status_code: int) -> None:
 
 
 app.state.limiter = limiter
-app.add_exception_handler(RateLimitExceeded, limit_superat)
+# Starlette tipa els gestors amb Exception; aquest només rep RateLimitExceeded
+app.add_exception_handler(RateLimitExceeded, limit_superat)  # type: ignore[arg-type]
 app.add_middleware(SlowAPIMiddleware)
 
 # CORS: només cal en desenvolupament, quan el frontend de Vite (localhost:5173)

@@ -60,8 +60,22 @@ def preserved_rows(path):
         return {name: table_rows(connection, name) for (name,) in names}
 
 
+# Columnes que esborra una revisió posterior: la 0006 treu professors_baixa.motiu
+# (minimització de dades; test_migracio_0006.py)
+COLUMNES_ESBORRADES = {"professors_baixa": ("motiu",)}
+
+
+def sense_columnes_esborrades(files):
+    """Les files de preserved_rows sense les columnes que esborra una revisió posterior."""
+    resultat = {}
+    for name, (columns, rows) in files.items():
+        queden = [i for i, c in enumerate(columns) if c not in COLUMNES_ESBORRADES.get(name, ())]
+        resultat[name] = ([columns[i] for i in queden], [tuple(row[i] for i in queden) for row in rows])
+    return resultat
+
+
 def assert_preserved(before, after):
-    for name, (columns, rows) in before.items():
+    for name, (columns, rows) in sense_columnes_esborrades(before).items():
         if name in {"configuracio_assignatures", "exam_schedules"}:
             continue  # Neteja de la 0002, conservada íntegra a la còpia.
         if name in LEGACY_TABLES:

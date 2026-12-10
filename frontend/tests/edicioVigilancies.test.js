@@ -11,7 +11,7 @@ function prepara({conflicte=false}={}){
   return {...carregaBlocVista('useEdicioVigilancies', {...dependents,dependents,apiVigilancies,adaptaVigilanciaAlNivell,useConflicte,ref,console:{error(){}}}),...dependents,peticions,avisos,confirmacions,apiVigilancies}
 }
 test('Edició vigilàncies: canvi d’hora recarrega i refresca amb ordre i ressalta',async()=>{
-  const p=prepara(),fila={id:2,hora:'08',nivell:'N1',tipus:'--',grups:'G1',aula:'A1',vigilant:'',updated_at:'vell'}
+  const p=prepara(),fila={id:2,hora:'08',nivell:'N1',tipus:null,grups:'G1',aula:'A1',vigilant:'',updated_at:'vell'}
   p.vigilancies.value=[fila];await p.canviaCamp(fila,'hora','09');assert.equal(p.peticions[0][3].tipus,'');assert.equal(fila.updated_at,'nou');assert.deepEqual(p.peticions.slice(1),[['oblida'],['llista'],['disponibles','08'],['disponibles','09'],['ressalta',2],['recompte']])
 })
 test('Edició vigilàncies: conflicte conserva sobreescriptura amb timestamp actual',async()=>{

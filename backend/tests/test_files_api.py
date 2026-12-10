@@ -137,6 +137,42 @@ def test_un_horari_futur_no_passa_a_ser_vigent_fins_al_seu_dia(client, centre):
     assert len(_versions(centre)) == 2
 
 
+def test_qui_no_es_a_l_xml_nou_se_li_proposa_acabar_l_absencia_coberta_sense_tocar_res(client, centre):
+    from absencia_coberta.repositories import AbsenciaCobertaRepository
+
+    _puja(client)
+    dia = lambda n: AVUI + timedelta(days=n)  # noqa: E731
+    with get_data_db_session(centre) as db:
+        ids = {
+            nom: AbsenciaCobertaRepository.create(db, professor, dia(inici), dia(final))
+            for nom, professor, inici, final in [
+                ("a_l_xml", "Prof 2", -5, 30),
+                ("a_tancar", "Prof que ha plegat", -5, 30),
+                ("ja_acabada", "Prof que ha plegat", -9, -3),
+                ("posterior", "Prof que ha plegat", 20, 25),
+            ]
+        }
+        db.commit()
+    # Un XML idèntic no crea cap versió: res a proposar
+    assert "absencies_a_tancar" not in _puja(client).json()
+    resp = _puja(client, contingut=XML + b"\n", data_inici=dia(10).isoformat()).json()
+    assert resp["absencies_a_tancar"] == [
+        {
+            "id": ids["a_tancar"],
+            "professor": "Prof que ha plegat",
+            "data_final": dia(30).isoformat(),
+            "data_final_nova": dia(9).isoformat(),
+        }
+    ]
+    assert resp["absencies_fora_de_l_horari"] == [
+        {"professor": "Prof que ha plegat", "data_inici": dia(20).isoformat(), "data_final": dia(25).isoformat()}
+    ]
+    # La pujada no en modifica cap (les acaba la web, amb l'edició, si l'usuari ho confirma)
+    with get_data_db_session(centre) as db:
+        finals = {nom: AbsenciaCobertaRepository.get_by_id(db, i)["data_final"] for nom, i in ids.items()}
+    assert finals == {"a_l_xml": dia(30), "a_tancar": dia(30), "ja_acabada": dia(-3), "posterior": dia(25)}
+
+
 def test_una_versio_no_pot_comencar_abans_que_la_vigent(client):
     _puja(client)
     ahir = (AVUI - timedelta(days=1)).isoformat()

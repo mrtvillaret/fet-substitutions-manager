@@ -1,10 +1,10 @@
-import { avisaError } from '../api/errors.js'
+import { avisaError, esSenseXml } from '../api/errors.js'
 import { watch } from 'vue'
 import * as apiVigilancies from '../api/vigilancies.js'
 import { llistaSimple as llistaSubstitucions } from '../api/substitucions.js'
 
 // Cap dada ni error d'una petició antiga no pot substituir el dia actual.
-export function useCarregaVigilancies({ dataISO, loading, error, vigilancies, seleccionades, substitucionsCount, problemes, carregarDisponiblesPerLlista, publicaConfig, oblidaAjudes, t }) {
+export function useCarregaVigilancies({ dataISO, loading, error, senseXml, vigilancies, seleccionades, substitucionsCount, problemes, carregarDisponiblesPerLlista, publicaConfig, oblidaAjudes, t }) {
   let versio = 0
   watch(dataISO, () => { versio++ }, { flush: 'sync' })
 
@@ -31,6 +31,7 @@ export function useCarregaVigilancies({ dataISO, loading, error, vigilancies, se
     if (!silenci) {
       loading.value = true
       error.value = null
+      senseXml.value = false
       seleccionades.value = []
     }
     oblidaAjudes()
@@ -52,7 +53,8 @@ export function useCarregaVigilancies({ dataISO, loading, error, vigilancies, se
       if (!vigent()) return
       console.error('Error carregant vigilàncies:', err)
       if (silenci) return
-      avisaError(err, () => { error.value = t('vigilancies.errors.load') })
+      if (esSenseXml(err)) senseXml.value = true
+      else avisaError(err, () => { error.value = t('vigilancies.errors.load') })
       problemes.value = []
       vigilancies.value = []
       substitucionsCount.value = 0

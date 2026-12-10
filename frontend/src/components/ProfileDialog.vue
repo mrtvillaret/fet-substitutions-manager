@@ -21,8 +21,8 @@
 
       <div v-if="isSuperAdmin" class="field">
         <label for="institucio-select">{{ $t('profile.institution') }}</label>
-        <Dropdown :aria-label="$t('profile.institution')"
-          inputId="institucio-select"
+        <Select :aria-label="$t('profile.institution')"
+          labelId="institucio-select"
           v-model="institucioSeleccionada"
           :options="institucionsOptions"
           optionLabel="label"
@@ -119,7 +119,7 @@ import * as apiCentres from '../api/centres'
 import Dialog from 'primevue/dialog'
 import Password from 'primevue/password'
 import Button from 'primevue/button'
-import Dropdown from 'primevue/dropdown'
+import Select from 'primevue/select'
 
 const { t } = useI18n()
 
@@ -293,74 +293,45 @@ const canviarInstitucio = async () => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: #f3f4f6;
-  border-radius: 8px;
-  padding: 0.5rem 0.75rem;
-  font-size: 0.9rem;
+  background: var(--fons-gris);
+  border-radius: var(--radi-targeta);
+  padding: var(--espai-2) var(--espai-3);
+  font-size: var(--lletra-cos);
 }
 
 .profile-label {
-  color: #6b7280;
+  color: var(--text-color-secondary);
   font-weight: 600;
 }
 
 .profile-help {
-  color: #6b7280;
-  font-size: 0.85rem;
+  color: var(--text-color-secondary);
+  font-size: var(--lletra-sm);
 }
 
 .profile-value {
-  color: #111827;
+  color: var(--text-titol);
   font-weight: 600;
 }
 
 .profile-error {
-  color: #b91c1c;
-  font-size: 0.9rem;
+  color: var(--perill-700);
+  font-size: var(--lletra-cos);
 }
 
 .profile-success {
-  color: #166534;
-  font-size: 0.9rem;
+  color: var(--exit-800);
+  font-size: var(--lletra-cos);
 }
 
 :deep(.p-password) {
   width: 100%;
 }
 
-:deep(.password-with-eye) {
-  width: 100%;
-}
-
-:deep(.password-with-eye .p-password),
-:deep(.password-with-eye.p-icon-field) {
-  position: relative;
-  width: 100%;
-}
-
-:deep(.password-with-eye .p-password-input),
-:deep(.password-with-eye.p-icon-field-right > .p-inputtext) {
-  width: 100%;
-  height: 2.25rem;
-  line-height: 2.25rem;
-  padding-right: 2.75rem;
-}
-
-:deep(.password-with-eye .p-input-icon),
-:deep(.password-with-eye .p-password-show-icon),
-:deep(.password-with-eye .p-password-hide-icon) {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  right: 0.75rem;
-  line-height: 1;
-  cursor: pointer;
-}
-
 .profile-header {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--espai-2);
   font-weight: 600;
 }
 </style>

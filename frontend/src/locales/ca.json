@@ -1,6 +1,6 @@
 {
   "app": {
-    "title": "📚 Gestor de Substitucions",
+    "title": "Gestor de Substitucions",
     "footer": "Gestor de Substitucions FET",
     "login": {
       "title": "Gestor de Substitucions",
@@ -9,7 +9,7 @@
       "password": "Contrasenya",
       "submit": "Inicia sessió",
       "error": "Usuari o contrasenya incorrectes",
-      "rateLimitWithWait": "🕐 Massa intents d'inici de sessió. Prova-ho de nou en {seconds} segons.",
+      "rateLimitWithWait": "Massa intents d'inici de sessió. Prova-ho de nou en {seconds} segons.",
       "sessionExpired": "La sessió s'ha tancat per inactivitat. Torna a entrar.",
       "sessionClosed": "La sessió s'ha tancat des d'un altre lloc. Torna a entrar."
     },
@@ -22,6 +22,8 @@
     "nav": {
       "prevDay": "Dia anterior",
       "nextDay": "Dia següent",
+      "today": "Avui",
+      "goToday": "Ves a avui",
       "selectDate": "Selecciona data",
       "teachers": "Professors",
       "hours": "Hores",
@@ -63,12 +65,12 @@
     "new": "Nova",
     "total": "Total",
     "actions": "Accions",
-    "comments": "💬 Observacions",
+    "comments": "Observacions",
     "commentsPlaceholder": "Observacions...",
-    "status": "⚡ Estat",
-    "hour": "🕐 Hora",
-    "subject": "📖 Assignatura",
-    "group": "🎓 Grup",
+    "status": "Estat",
+    "hour": "Hora",
+    "subject": "Assignatura",
+    "group": "Grup",
     "room": "Aula",
     "selectOption": "-- Selecciona --",
     "inactive": "inactiu",
@@ -81,6 +83,7 @@
     "error": "Error",
     "warning": "Avís",
     "xmlMissing": "Cal pujar un fitxer XML d'horari per continuar.",
+    "noTimetable": "Encara no hi ha cap horari. Cal pujar l'XML de FET a Configuració > Sistema i Fitxers.",
     "saved": "Desat!",
     "added": "Afegit!",
     "updated": "Actualitzat!",
@@ -98,7 +101,7 @@
     "confirmDelete": "Confirmar eliminació",
     "continue": "Sí, continua",
     "closeAnyway": "Sí, tanca",
-    "unsavedChanges": "⚠️ Canvis sense desar",
+    "unsavedChanges": "Canvis sense desar",
     "unsavedChangesTitle": "Canvis sense desar",
     "unsavedChangesPrompt": "Hi ha canvis sense desar. Vols tancar igualment?",
     "unsavedChangesQuestion": "Hi ha canvis sense desar del {dia}. Vols desar-los?",
@@ -132,7 +135,7 @@
     "otherSessionsError": "No s'han pogut tancar les altres sessions."
   },
   "config": {
-    "title": "⚙️ Configuració General",
+    "title": "Configuració General",
     "tabs": {
       "systemLine1": "Sistema i",
       "systemLine2": "Fitxers",
@@ -189,17 +192,31 @@
       "xmlScheduled": "Horari programat: entrarà en vigor el {data}. L'horari actual no ha canviat.",
       "xmlCourseDesync": "El curs {curs} comença el {inici}, però l'horari vigent en aquella data va entrar en vigor el {xmlInici} (curs anterior). Puja el nou horari amb data de vigència {inici}.",
       "xmlFixDesync": "Preparar-lo",
-      "futureSchedule": "Hi ha un horari nou que serà vigent a partir del {data}. Fins aleshores es fa servir l'actual (i, per a dates posteriors, el nou)."
+      "futureSchedule": "Hi ha un horari nou que serà vigent a partir del {data}. Fins aleshores es fa servir l'actual (i, per a dates posteriors, el nou).",
+      "xmlRevisioTitol": "Revisa l'horari abans de pujar-lo",
+      "xml_dies_que_falten": "Aquest horari no té aquests dies: {dies}. Aquells dies no hi haurà classes ni substitucions, i a Vigilàncies tothom sortirà lliure. Si és un error de l'exportació de FET, cancel·la-ho i torna a exportar l'horari.",
+      "xml_dies_per_ordre": "No es reconeixen els noms dels dies d'aquest horari: es llegiran per ordre (el primer, dilluns; el segon, dimarts...). Si no és així, cancel·la-ho i posa a FET el nom de cada dia.",
+      "xml_sense_ultim_professor": "L'últim professor configurat ({professor}) no és en aquest horari: es carregaran tots els professors, també els que havies deixat fora. Si en aquest horari té un altre nom, després de pujar-lo tria'l a «Últim professor a considerar».",
+      "xmlPujaIgualment": "Puja'l igualment",
+      "xmlAbsForaTitol": "Absències cobertes de professors que no són a l'horari nou i que comencen quan ja serà vigent:",
+      "xmlAbsFora": "{professor}: del {inici} al {final}",
+      "xmlAbsForaAjuda": "Revisa-les a «Absències cobertes»: si el professor ha plegat, esborra-les; si n'ha canviat el nom, edita-les.",
+      "xmlAbsATancarTitol": "Absències cobertes de professors que no són a l'horari nou: es poden acabar el dia abans que entri.",
+      "xmlAbsATancar": "{professor}: fins al {abans} → fins al {data}",
+      "xmlAbsATancarAjuda": "Si algun ha canviat de nom a l'XML, no les tanquis: edita l'absència amb el nom nou a «Absències cobertes».",
+      "xmlAbsTancaBoto": "Tanca aquestes absències",
+      "xmlAbsTancaConfirm": "Les absències de la llista acabaran el dia abans que entri l'horari nou. Vols continuar?",
+      "xmlAbsTancades": "S'ha tancat {n} absència coberta. | S'han tancat {n} absències cobertes."
     },
     "groups": {
       "detectButton": "Detecta grups",
       "detectHint": "Prem \"Detecta grups\" per carregar els grups de l'XML",
       "abbrevLabel": "Abreviatures de grups",
       "addAbbrev": "Afegeix abreviatura",
-      "addAbbrevTitle": "➕ Afegeix Abreviatura",
+      "addAbbrevTitle": "Afegeix Abreviatura",
       "noAbbrev": "No hi ha abreviatures configurades",
       "abbrevHint": "Les abreviatures simplifiquen la visualització de grups combinats (ex: \"1-ESO-A,1-ESO-B\" → \"1-ESO-AB\")",
-      "editAbbrevTitle": "✏️ Edita Abreviatura",
+      "editAbbrevTitle": "Edita Abreviatura",
       "originalGroups": "Grups originals",
       "selectGroups": "Selecciona grups...",
       "selectGroupsHint": "Selecciona els grups que s'abreviaran.",
@@ -224,14 +241,12 @@
       "count": "1 absència coberta | {count} absències cobertes",
       "none": "No hi ha cap absència coberta",
       "hint": "Una absència coberta és la d'un professor que té les classes cobertes a l'XML, per un substitut o per altres professors del centre. Durant el període, l'absent no substitueix, no és substituït, no vigila i no surt com a disponible. En desar-la, d'avui endavant se li treuen les absències, les vigilàncies i les substitucions que tingués.",
-      "editTitle": "✏️ Edita l'absència coberta",
-      "addTitle": "➕ Afegeix una absència coberta",
+      "editTitle": "Edita l'absència coberta",
+      "addTitle": "Afegeix una absència coberta",
       "teacher": "Professor",
       "selectTeacher": "Selecciona professor",
       "startDate": "Data inici",
       "endDate": "Data final",
-      "reasonOptional": "Motiu (opcional)",
-      "reasonPlaceholder": "Ex: permís, formació…",
       "updated": "Absència coberta actualitzada correctament",
       "added": "Absència coberta afegida correctament",
       "noSubstituteTitle": "Sembla que falta el substitut a l'XML",
@@ -247,22 +262,22 @@
     "priorities": {
       "introLine1": "Configureu l'ordre i pesos de les categories de prioritat per assignar substitucions.",
       "introLine2": "Ordre menor = més prioritat. Pes més alt = més probabilitat dins la categoria.",
-      "orderTitle": "📋 Ordre de Categories de Prioritat",
-      "moveUp": "⬆️ Puja",
-      "moveDown": "⬇️ Baixa",
-      "addCategory": "➕ Afegeix Categoria",
+      "orderTitle": "Ordre de Categories de Prioritat",
+      "moveUp": "Puja",
+      "moveDown": "Baixa",
+      "addCategory": "Afegeix Categoria",
       "moveUpHint": "Augmenta la prioritat de la categoria seleccionada",
       "moveDownHint": "Disminueix la prioritat de la categoria seleccionada",
       "order": "Ordre",
       "active": "Activa",
       "categories": "Categories (separades per comes)",
-      "weightsTitle": "⚖️ Pesos d'Aleatorietat per Categoria",
+      "weightsTitle": "Pesos d'Aleatorietat per Categoria",
       "weightsHint": "Pes més alt = més probabilitat. Exemple: pes 3 = triple de possibilitats que pes 1",
       "categoryHeader": "▼ Categoria {index}: {items}",
       "deleteSubject": "Elimina assignatura",
       "freeHint": "ℹ️ \"alliberat\" s'assigna automàticament als professors dels grups sense classe",
-      "addSubjectToCategory": "➕ Afegeix assignatura a categoria {index}",
-      "noSubstTitle": "🚫 Activitats No Substituibles",
+      "addSubjectToCategory": "Afegeix assignatura a categoria {index}",
+      "noSubstTitle": "Activitats No Substituibles",
       "noSubstHint": "Llista d'activitats/assignatures que NO es substitueixen automàticament",
       "noSubstWithGroupWarning": "{activitats} té grup a l'horari vigent: quan falti qui la fa, el grup quedarà sense professor, perquè l'hora no sortirà a Substitucions. | {activitats} tenen grup a l'horari vigent: quan falti qui les fa, els grups quedaran sense professor, perquè aquelles hores no sortiran a Substitucions.",
       "noSubstEmptyHint": "Coincideix amb les hores de l'XML que no tenen cap activitat",
@@ -276,11 +291,11 @@
       "freeableDefault": "alliberada fins que tingui alumnes",
       "freeableDefaultHint": "Si està marcat (p.ex. Reforç), qui fa l'activitat està alliberat sense marcar res; a «Grups i professors alliberats» es marquen les franges que ja tenen alumnes.",
       "noSubstCount": "{count} assignatura | {count} assignatures",
-      "saveAll": "💾 Desa Totes les Prioritats",
+      "saveAll": "Desa Totes les Prioritats",
       "addNoSubstTitle": "Assignatures a no substituir",
       "selectSubjectXml": "Selecciona assignatura de l'XML",
       "selectSubjectPlaceholder": "Selecciona una assignatura...",
-      "addCategoryTitle": "➕ Afegeix Nova Categoria",
+      "addCategoryTitle": "Afegeix Nova Categoria",
       "subjectsComma": "Assignatures (separades per comes)",
       "categoryPlaceholder": "Ex: Reforç, alliberat",
       "subjectsCommaHint": "Separa múltiples assignatures amb comes",
@@ -294,7 +309,7 @@
       "subjectDeleted": "Assignatura \"{subject}\" eliminada",
       "noSubstUpdated": "«No substituir» actualitzat",
       "noSubstDeleted": "Assignatura eliminada de no substituir",
-      "availableListTitle": "📝 Llista de Professors Disponibles",
+      "availableListTitle": "Llista de Professors Disponibles",
       "availableListHint": "Genera un PDF amb els professors disponibles de tots els dies, un full per dia",
       "generateAllDaysPDF": "Genera PDF de Tots els Dies",
       "pdfGenerated": "PDF generat correctament",
@@ -444,10 +459,10 @@
     }
   },
   "groups": {
-    "title": "🎓 Grups i professors alliberats",
+    "title": "Grups i professors alliberats",
     "instructionsLine1": "Selecciona grups i hores específiques on NO tenen classe.",
-    "instructionsLine2": "💡 Clica el nom del grup per marcar/desmarcar totes les hores.",
-    "instructionsTeachers": "👤 Si una franja té diversos professors (p.ex. una optativa), clica la icona per alliberar-ne només algun; el grup continua tenint classe.",
+    "instructionsLine2": "Clica el nom del grup per marcar/desmarcar totes les hores.",
+    "instructionsTeachers": "Si una franja té diversos professors (p.ex. una optativa), clica la icona per alliberar-ne només algun; el grup continua tenint classe.",
     "noClassesDay": "Aquest dia no hi ha cap classe a l'horari: no hi ha res per alliberar.",
     "all": "Tots",
     "none": "Cap",
@@ -486,7 +501,7 @@
     }
   },
   "substitutions": {
-    "title": "📋 Gestió de Substitucions",
+    "title": "Gestió de Substitucions",
     "actions": {
       "generatePending": "Genera pendents",
       "generatePendingHint": "Assigna només les substitucions pendents, preservant les existents",
@@ -506,16 +521,16 @@
     },
     "empty": {
       "title": "No hi ha substitucions per aquesta data",
-      "hint": "Fes clic a \"➕ Nova\" per afegir-ne una"
+      "hint": "Fes clic a \"Nova\" per afegir-ne una"
     },
     "columns": {
-      "absentTeacher": "👤 Professor Absent",
-      "substitute": "🔄 Substitut",
+      "absentTeacher": "Professor Absent",
+      "substitute": "Substitut",
       "pickSubstitute": "Tria substitut..."
     },
     "status": {
-      "assigned": "✓ Assignada",
-      "pending": "⏳ Pendent"
+      "assigned": "Assignada",
+      "pending": "Pendent"
     },
     "range": {
       "onlyToday": "Només avui",
@@ -526,7 +541,7 @@
     },
     "dialogs": {
       "absences": {
-        "title": "📋 Gestionar absències",
+        "title": "Gestionar absències",
         "selectTeacher": "Selecciona professor...",
         "hoursHint": "L'assignatura i grup es carregaran automàticament de l'horari del professor",
         "absentTeacherLabel": "Professor absent *",
@@ -538,36 +553,37 @@
         "selectAll": "Totes",
         "todayAbsences": "Absències d'avui:",
         "addAbsence": "+ Afegir absència",
-        "covered": "🔄 coberta",
-        "coveredUntil": "🔄 coberta fins al {data}"
+        "saveChanges": "Desa els canvis",
+        "covered": "coberta",
+        "coveredUntil": "coberta fins al {data}"
       },
       "pdfValidation": {
-        "criticalTitle": "⚠️ Problemes importants detectats - Exportar PDF?",
-        "warningTitle": "📋 Avisos detectats - Exportar PDF?",
+        "criticalTitle": "Problemes importants detectats - Exportar PDF?",
+        "warningTitle": "Avisos detectats - Exportar PDF?",
         "detectedIssues": "Problemes detectats:",
         "critical": "Problemes importants:",
-        "warnings": "⚠️ AVISOS:",
-        "appliedChanges": "🔄 CANVIS APLICATS:",
+        "warnings": "AVISOS:",
+        "appliedChanges": "CANVIS APLICATS:",
         "totalIssues": "Total: {count} problema detectat | Total: {count} problemes detectats",
         "showInformational": "Mostra'n {count} d'informatiu | Mostra'n {count} d'informatius",
         "confirmImportant": "Confirmo que vull imprimir amb problemes importants.",
-        "continueQuestion": "🔍 Vols continuar amb l'exportació del PDF?",
+        "continueQuestion": "Vols continuar amb l'exportació del PDF?",
         "reassign": "Reassigna"
       },
       "pdf": {
-        "title": "📄 Exporta PDF Complet",
+        "title": "Exporta PDF Complet",
         "includeContent": "Contingut a incloure",
         "substitutions": "Substitucions",
         "vigilancies": "Vigilàncies",
         "blankRows": "Deixa espai per escriure a mà",
         "blankRowsHint": "Mostra les hores on hi pot haver substitucions (classe amb grups visibles o activitats que no són a «No substituir») amb files en blanc, per afegir-ne a mà després d'imprimir.",
-        "selectAtLeastOne": "⚠️ Has de seleccionar almenys un tipus de contingut (substitucions o vigilàncies)",
+        "selectAtLeastOne": "Has de seleccionar almenys un tipus de contingut (substitucions o vigilàncies)",
         "selectAtLeastOneShort": "Has de seleccionar almenys un tipus de contingut",
         "generate": "Genera PDF"
       }
     },
     "confirm": {
-      "regenerateAllMessage": "⚠️ Això regenerarà totes les substitucions des de zero seguint l'ordre de prioritats.\n\nTotes les assignacions actuals es perdran.\n\nVols continuar?",
+      "regenerateAllMessage": "Això regenerarà totes les substitucions des de zero seguint l'ordre de prioritats.\n\nTotes les assignacions actuals es perdran.\n\nVols continuar?",
       "regenerateAllTitle": "Confirmar regeneració",
       "regenerateAllAccept": "Sí, regenerar",
       "deleteAllAbsencesMessage": "Vols eliminar totes les absències de {teacher}?",
@@ -621,21 +637,21 @@
     }
   },
   "examConfig": {
-    "title": "⚡ Configuració Exàmens",
+    "title": "Configuració Exàmens",
     "tabs": {
-      "import": "📥 Importació",
-      "levels": "📊 Nivells",
-      "groups": "👥 Grups",
-      "subjects": "📖 Assignatures",
-      "rooms": "🚪 Aules",
-      "assignments": "📝 Assignacions",
-      "affinities": "🧭 Afinitats"
+      "import": "Importació",
+      "levels": "Nivells",
+      "groups": "Grups",
+      "subjects": "Assignatures",
+      "rooms": "Aules",
+      "assignments": "Assignacions",
+      "affinities": "Afinitats"
     },
     "levels": {
       "count": "{count} nivell | {count} nivells",
       "empty": "No hi ha nivells configurats",
       "hint": "Els nivells determinen l'estructura organitzativa (1-ESO, 2-ESO, 1-BATX, etc.). L'ordre d'aquesta llista és el del planificador (calendari i editor).",
-      "addTitle": "➕ Afegeix Nivell",
+      "addTitle": "Afegeix Nivell",
       "codeLabel": "Codi del nivell",
       "codePlaceholder": "Ex: 3-BATX, CFGM, etc.",
       "added": "Nivell afegit correctament",
@@ -649,7 +665,7 @@
       "selectLevel": "Selecciona nivell",
       "empty": "No hi ha grups per aquest nivell",
       "selectLevelHint": "Selecciona un nivell per veure els grups",
-      "addTitle": "➕ Afegeix Grup",
+      "addTitle": "Afegeix Grup",
       "codeLabel": "Codi del grup",
       "codePlaceholder": "Ex: 1-ESO-A",
       "added": "Grup afegit correctament",
@@ -661,7 +677,7 @@
       "selectLevel": "Selecciona nivell",
       "empty": "No hi ha assignatures per aquest nivell",
       "selectLevelHint": "Selecciona un nivell per veure les assignatures",
-      "addTitle": "➕ Afegeix Assignatura",
+      "addTitle": "Afegeix Assignatura",
       "nameLabel": "Nom de l'assignatura",
       "namePlaceholder": "Ex: MATEMÀTIQUES",
       "added": "Assignatura afegida correctament",
@@ -671,7 +687,7 @@
     "rooms": {
       "count": "{count} aula | {count} aules",
       "empty": "No hi ha aules configurades",
-      "addTitle": "➕ Afegeix Aula",
+      "addTitle": "Afegeix Aula",
       "codeLabel": "Codi de l'aula",
       "codePlaceholder": "Ex: A01",
       "added": "Aula afegida correctament",
@@ -713,7 +729,7 @@
       "mainTitle": "Importa des de l'horari",
       "mainDesc": "Crea (o actualitza) nivells, grups, assignatures, aules i assignacions d'un sol cop, a partir de qui imparteix cada matèria a cada grup segons l'horari actiu. També pots exportar la configuració actual a CSV per reutilitzar-la, o importar-ne una.",
       "button": "Importa des de l'XML",
-      "title": "📥 Importar assignacions des de l'horari",
+      "title": "Importar assignacions des de l'horari",
       "loading": "Analitzant l'horari...",
       "helpText": "Es proposen assignacions a partir de qui imparteix cada matèria a cada grup segons l'horari actiu. Revisa i edita abans de confirmar; només s'importaran les files marcades.",
       "selectedCount": "{selected} seleccionada de {total} propostes | {selected} seleccionades de {total} propostes",
@@ -732,13 +748,13 @@
       "overwrite": "Sobreescriu (esborra tota la configuració d'exàmens abans)",
       "overwriteConfirmCsv": "Vols esborrar TOTA la configuració d'exàmens (nivells, grups, assignatures, aules i assignacions) i substituir-la pel contingut de \"{filename}\", o afegir-hi el que hi ha al fitxer sense esborrar res?",
       "merge": "Combina",
-      "previewTitle": "🔎 Resum previ: què es crearà",
+      "previewTitle": "Resum previ: què es crearà",
       "previewHelp": "Encara no s'ha desat res. Revisa què es crearà abans de confirmar.",
       "overwriteBackupWarning": "Estàs a punt d'esborrar TOTA la configuració d'exàmens actual. Si vols poder-la recuperar, descarrega'n una còpia abans de confirmar.",
       "downloadBackup": "Descarrega còpia de seguretat (CSV)",
       "confirmImport": "Confirma la importació",
       "doneBrief": "S'han importat {nivells} nivells, {grups} grups, {assignatures} assignatures, {aules} aules i {assignacions} assignacions.",
-      "summaryTitle": "✅ Resum de la importació",
+      "summaryTitle": "Resum de la importació",
       "alreadyExistedCount": "{count} assignació ja existia i no s'ha duplicat. | {count} assignacions ja existien i no s'han duplicat."
     },
     "affinities": {
@@ -773,7 +789,7 @@
     }
   },
   "vigilancies": {
-    "title": "👁️ Vigilàncies d'exàmens",
+    "title": "Vigilàncies d'exàmens",
     "loading": "Carregant vigilàncies...",
     "actions": {
       "new": "Nova vigilància",
@@ -814,12 +830,12 @@
     },
     "empty": {
       "title": "No hi ha vigilàncies programades per aquesta data",
-      "hint": "Fes clic a \"➕ Nova vigilància\" per afegir-ne una"
+      "hint": "Fes clic a \"Nova vigilància\" per afegir-ne una"
     },
     "columns": {
-      "level": "📊 Nivell",
-      "type": "📝 Tipus",
-      "supervisor": "👤 Vigilant"
+      "level": "Nivell",
+      "type": "Tipus",
+      "supervisor": "Vigilant"
     },
     "placeholders": {
       "level": "-- Nivell --",
@@ -830,13 +846,13 @@
       "supervisorSelect": "-- Selecciona vigilant --"
     },
     "dialogs": {
-      "pdfTitle": "📄 Exportar PDF vigilàncies",
+      "pdfTitle": "Exportar PDF vigilàncies",
       "levelsLabel": "Nivells a incloure *",
       "levelsPlaceholder": "Selecciona nivells",
       "levelsHint": "Selecciona els nivells a incloure al PDF",
       "withoutLevel": "Sense nivell ({count})",
       "generatePdf": "Genera PDF",
-      "intervalTitle": "📅 Exporta PDF interval",
+      "intervalTitle": "Exporta PDF interval",
       "startDateLabel": "Data inici *",
       "startDate": "Data inici",
       "endDateLabel": "Data final *",
@@ -847,11 +863,11 @@
     },
     "confirm": {
       "deleteMessage": "Vols eliminar la vigilància de les {hour}?",
-      "assignAvailableMessage": "📋 S'han assignat {assigned} professors alliberats.\n\nEncara queden {pending} vigilàncies pendents.\n\nVols assignar també professors disponibles (guàrdia, lliures, etc.)?",
+      "assignAvailableMessage": "S'han assignat {assigned} professors alliberats.\n\nEncara queden {pending} vigilàncies pendents.\n\nVols assignar també professors disponibles (guàrdia, lliures, etc.)?",
       "assignAvailableTitle": "Assignar disponibles?",
-      "assignAvailableAccept": "✅ Sí, assignar {count} disponible | ✅ Sí, assignar {count} disponibles",
-      "assignAvailableReject": "❌ No, deixar pendents",
-      "clearMessage": "🗑️ Vols netejar totes les assignacions de vigilants?\n\nAixò només eliminarà els professors assignats, mantenint les assignatures i aules.",
+      "assignAvailableAccept": "Sí, assignar {count} disponible | Sí, assignar {count} disponibles",
+      "assignAvailableReject": "No, deixar pendents",
+      "clearMessage": "Vols netejar totes les assignacions de vigilants?\n\nAixò només eliminarà els professors assignats, mantenint les assignatures i aules.",
       "clearTitle": "Confirmar neteja",
       "clearAccept": "Sí, netejar",
       "deleteSelectedMessage": "Vols eliminar la vigilància seleccionada? | Vols eliminar les {count} vigilàncies seleccionades?",
@@ -866,10 +882,10 @@
       "deletedSelectedPartial": "{ok} vigilàncies eliminades, {errors} errors",
       "assignOwnersTitle": "Assignació completada",
       "assignedFreeTitle": "Alliberats assignats",
-      "assignedFreeDetail": "✅ S'ha assignat {count} professor alliberat | ✅ S'han assignat {count} professors alliberats",
+      "assignedFreeDetail": "S'ha assignat {count} professor alliberat | S'han assignat {count} professors alliberats",
       "availableAssignedTitle": "Disponibles assignats",
       "allAssignedTitle": "Tot assignat",
-      "allAssignedDetail": "🎉 Totes les vigilàncies estan assignades!",
+      "allAssignedDetail": "Totes les vigilàncies estan assignades!",
       "clearedTitle": "Netejat",
       "sortedTitle": "Ordenat",
       "pdfGeneratedTitle": "PDF generat",
@@ -1052,7 +1068,7 @@
       "title": "Configuració del Sistema",
       "general": {
         "title": "Configuració general",
-        "body": "Accediu-hi mitjançant el botó de configuració (⚙️) de la barra superior.",
+        "body": "Accediu-hi mitjançant el botó de configuració ({icona}) de la barra superior.",
         "items": {
           "institution": {
             "title": "Institució",
@@ -1074,7 +1090,7 @@
       },
       "exam": {
         "title": "Configuració d'exàmens",
-        "body": "Accediu-hi mitjançant el botó de configuració d'exàmens (⚡).",
+        "body": "Accediu-hi mitjançant el botó de configuració d'exàmens ({icona}).",
         "items": {
           "subjects": {
             "title": "Assignatures",
@@ -1097,8 +1113,8 @@
         "title": "Flux de treball recomanat per substitucions",
         "steps": {
           "selectDate": "Selecciona la data al calendari superior",
-          "addAbsence": "Afegeix absències amb «➕ Nova»",
-          "generate": "Fes clic a «⚡ Generar pendents» per assignar automàticament",
+          "addAbsence": "Afegeix absències amb «Nova»",
+          "generate": "Fes clic a «Generar pendents» per assignar automàticament",
           "review": "Revisa i ajusta manualment si cal",
           "pdf": "Genera un PDF per comunicar als professors"
         }
@@ -1107,8 +1123,8 @@
         "title": "Optimitzar vigilàncies d'exàmens",
         "items": {
           "define": "Primer defineix totes les vigilàncies del dia",
-          "assignOwners": "Executa «🎯 Assignar titulars» per cobrir amb professors del grup",
-          "assignPending": "Després «📋 Assignar pendents» per completar",
+          "assignOwners": "Executa «Assignar titulars» per cobrir amb professors del grup",
+          "assignPending": "Després «Assignar pendents» per completar",
           "adjust": "Ajusta manualment els casos especials"
         }
       },
@@ -2028,6 +2044,8 @@
     "xml_estructura_incompleta": "L'XML d'horari ha de contenir almenys un professor, un dia i una hora",
     "xml_extensio": "El fitxer ha de ser XML",
     "xml_missing": "Cal pujar un fitxer XML d'horari per a la institució {institucio}.",
-    "xml_no_valid": "El fitxer no és un XML d'horari vàlid"
+    "xml_no_valid": "El fitxer no és un XML d'horari vàlid",
+    "xml_dies_repetits": "Aquest horari té més d'un dia per a: {dies}. No està admès: a FET, posa el mateix nom als dos dies o ajunta'ls.",
+    "xml_massa_dies": "Aquest horari té més de set dies i no se'n reconeixen els noms (per exemple, matí i tarda separats). No està admès."
   }
 }

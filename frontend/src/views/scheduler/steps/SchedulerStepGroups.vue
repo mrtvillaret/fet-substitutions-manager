@@ -3,12 +3,12 @@
     <div class="card">
       <div class="agrupacions-head">
         <div>
-          <h3>🔗 {{ t('scheduler.steps.groups.title') }}</h3>
+          <h3><i class="pi pi-link icona-text" aria-hidden="true"></i>{{ t('scheduler.steps.groups.title') }}</h3>
           <p >{{ t('scheduler.steps.groups.subtitle') }}</p>
         </div>
         <div class="toolbar agrupacions-toolbar">
           <div class="actions">
-            <Dropdown :aria-label="t('scheduler.steps.groups.filterPlaceholder')"
+            <Select :aria-label="t('scheduler.steps.groups.filterPlaceholder')"
               :modelValue="filtreNivellAgrupacio"
               @update:modelValue="emit('update:filtreNivellAgrupacio', $event)"
               :options="nivellsFiltreOptions"
@@ -41,7 +41,7 @@
         <Column field="assignatures" :header="t('scheduler.steps.groups.columns.subjects')">
           <template #body="s">
             <div >
-              <Tag v-for="a in s.data.assignatures" :key="a" :value="a" severity="warning" class="scheduler-tag" />
+              <Tag v-for="a in s.data.assignatures" :key="a" :value="a" severity="warn" class="scheduler-tag" />
             </div>
           </template>
         </Column>
@@ -62,7 +62,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from 'primevue/button'
-import Dropdown from 'primevue/dropdown'
+import Select from 'primevue/select'
 import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
 import Tag from 'primevue/tag'

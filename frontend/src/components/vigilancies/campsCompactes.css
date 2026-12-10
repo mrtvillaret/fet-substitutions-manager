@@ -1,0 +1,50 @@
+/* Camps compactes de la taula de Vigilàncies (els filtres i els diàlegs, a la mida de
+   tota l'aplicació, 40px) */
+
+/* Mida fixa per tots els dropdowns i inputs */
+:deep(.taula-vigilancies .p-inputtext-sm),
+:deep(.taula-vigilancies .p-select),
+:deep(.taula-vigilancies .p-inputtext) {
+  height: 2.2rem;
+  min-height: 2.2rem;
+  max-height: 2.2rem;
+  font-size: var(--lletra-cos);
+}
+
+:deep(.taula-vigilancies .p-select .p-select-label) {
+  padding: 0.4rem var(--espai-2);
+  line-height: 1.4rem;
+  font-size: var(--lletra-cos);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Truncar text en inputs */
+:deep(.taula-vigilancies .p-inputtext) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:deep(.taula-vigilancies .p-select .p-select-dropdown) {
+  width: 1.5rem;
+  min-width: 1.5rem;
+}
+
+/* Botó clear (X) més petit i compacte - ocult per defecte, visible en hover */
+:deep(.taula-vigilancies .p-select .p-select-clear-icon) {
+  width: 0.9rem;
+  height: 0.9rem;
+  font-size: var(--lletra-mini);
+  opacity: 0.4;
+  transition: opacity 0.2s;
+}
+
+:deep(.taula-vigilancies .p-select:hover .p-select-clear-icon) {
+  opacity: 1;
+}
+
+:deep(.taula-vigilancies .p-inputtext) {
+  padding: 0.4rem 0.6rem;
+}

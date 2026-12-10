@@ -5,13 +5,12 @@ pdf/disponibles.py i pdf/icones.py).
 
 from datetime import date
 from pathlib import Path
-from types import SimpleNamespace
 
 import pytest
 
 from horari.domain import Dia
+from horari.lector import GestorHorariWeb
 from pdf import disponibles, generacio
-from pdf.disponibles import nom_dia_xml
 from pdf.domain import IntervalNoValid
 from pdf.engine import PDFCompletExporter
 from pdf.files import VigilanciaPdf
@@ -135,11 +134,73 @@ def test_motius_del_dia_absents_substituts_i_vigilants(monkeypatch):
 # -------------------------------------------------------- PDF de disponibles
 
 
-def test_el_dia_xml_es_busca_pel_nom_i_no_per_la_posicio():
-    horari = SimpleNamespace(dies=["Dimarts", "Dilluns", "Dimecres"])
+def _horari_amb_dies(tmp_path, dies):
+    """Un XML amb un professor que fa una classe diferent cada dia (l'assignatura és el nom del dia)."""
+    cos = "".join(
+        f'<Day name="{dia}"><Hour name="09:00"><Activity id="{i}" /><Subject name="{dia}" />'
+        f'<Students name="1-ESO-A" /></Hour></Day>'
+        for i, dia in enumerate(dies, start=1)
+    )
+    fitxer = tmp_path / "horari.xml"
+    fitxer.write_text(f'<Teachers_Timetable><Teacher name="Prof 1">{cos}</Teacher></Teachers_Timetable>')
+    return GestorHorariWeb(str(fitxer))
 
-    assert nom_dia_xml(horari, date(2026, 4, 20)) == "Dilluns"
-    assert nom_dia_xml(horari, date(2026, 4, 21)) == "Dimarts"
+
+@pytest.mark.parametrize(
+    ("dies", "esperat"),
+    [
+        # Desordenats: es busca pel nom, no per la posició (també el PDF de disponibles).
+        (["Dimarts", "Dilluns", "Dimecres"], ["Dilluns", "Dimarts", "Dimecres", None, None]),
+        # Sense el dimecres: el dijous dona les classes del dijous, i el dimecres cap.
+        (["Dilluns", "Dimarts", "Dijous", "Divendres"], ["Dilluns", "Dimarts", None, "Dijous", "Divendres"]),
+        # Sense accents ni majúscules, en un altre idioma.
+        (["LUNES", "Martes", "Miércoles", "jueves", "Viernes"], ["LUNES", "Martes", "Miércoles", "jueves", "Viernes"]),
+        # Cap nom reconegut: per posició, com sempre; el que no hi és, sense classes.
+        (["Dia 1", "Dia 2", "Dia 3"], ["Dia 1", "Dia 2", "Dia 3", None, None]),
+        # Algun nom reconegut: la posició ja no compta i els altres queden sense classes.
+        (["Dilluns", "Dia 2"], ["Dilluns", None, None, None, None]),
+    ],
+    ids=["desordenats", "sense_dimecres", "castella", "noms_no_reconeguts", "mixt"],
+)
+def test_el_dia_xml_es_busca_pel_nom_i_no_per_la_posicio(tmp_path, dies, esperat):
+    horari = _horari_amb_dies(tmp_path, dies)
+    for index, dia_esperat in enumerate(esperat):
+        nom = horari.get_dia_name(index)
+        activitat = horari.get_activitat(nom, "09:00", "Prof 1")
+        assert (activitat or {}).get("assignatura") == dia_esperat, (index, nom)
+        if dia_esperat is None:
+            assert nom not in horari.dies  # un dia sense classes, mai un altre de l'XML
+    assert not {horari.get_dia_name(5), horari.get_dia_name(6)} & set(horari.dies)  # cap de setmana: sense classes
+    with pytest.raises(ValueError):
+        horari.get_dia_name(7)
+
+
+@pytest.mark.parametrize(
+    ("dies", "esperat"),
+    [
+        # Sense dimecres: el PDF se'l salta (abans hi sortia, i també el dilluns següent).
+        (["Dilluns", "Dimarts", "Dijous", "Divendres"], [20, 21, 23, 24]),
+        (["Dimarts", "Dilluns", "Dimecres", "Dijous", "Divendres"], [20, 21, 22, 23, 24]),
+        # Cap nom reconegut: per posició, com get_dia_name.
+        (["Dia 1", "Dia 2", "Dia 3"], [20, 21, 22]),
+    ],
+    ids=["sense_dimecres", "setmana_sencera", "noms_no_reconeguts"],
+)
+def test_el_pdf_de_disponibles_fa_els_dies_que_te_l_xml(tmp_path, monkeypatch, dies, esperat):
+    horari = _horari_amb_dies(tmp_path, dies)
+    monkeypatch.setattr(disponibles, "Dia", lambda data, institucio: type("D", (), {"horari": horari})())
+    assert [d.day for d in disponibles.dies_laborables("prova", date(2026, 4, 20))] == esperat  # 20/04: dilluns
+    # Des d'un dijous continua la setmana següent amb els mateixos dies.
+    assert len(disponibles.dies_laborables("prova", date(2026, 4, 23))) == len(esperat)
+
+
+def test_el_pdf_de_disponibles_sense_horari_fa_5_laborables(monkeypatch):
+    def sense_horari(data, institucio):
+        raise FileNotFoundError
+
+    monkeypatch.setattr(disponibles, "Dia", sense_horari)
+    dies = disponibles.dies_laborables("prova", date(2026, 4, 23))
+    assert [d.isoformat() for d in dies] == ["2026-04-23", "2026-04-24", "2026-04-27", "2026-04-28", "2026-04-29"]
 
 
 # ----------------------------- icones dels avisos (substitueixen els emojis)

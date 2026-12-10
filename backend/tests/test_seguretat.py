@@ -56,9 +56,10 @@ from config.auth import get_config_auth
 from configuracio.repositories import ConfiguracioRepository
 from database import DATA_BASE_DIR, AuthSessionLocal, get_data_db_session
 from dependencies import get_db, get_db_lectura
-from horari.context import avui, get_horari, invalidar_horari
+from horari.context import get_horari, invalidar_horari
 from models import User
 from rate_limit import limiter
+from rellotge import avui
 
 DATA = "2026-10-26"  # dilluns amb substitucions i vigilàncies (les crea _prepara)
 DIA_A_PURGAR = "2026-09-07"  # amb substitucions, perquè la purga hi tingui què esborrar
@@ -631,7 +632,7 @@ INVENTARI = dict(
             ADMIN,
             "POST",
             "/api/absencies-cobertes",
-            json={"professor": "{M} 3", "data_inici": "2026-11-09", "data_final": "2026-11-13", "motiu": "{M}"},
+            json={"professor": "{M} 3", "data_inici": "2026-11-09", "data_final": "2026-11-13"},
             escriu="a",
             recull=_id("absencia"),
         ),
@@ -641,7 +642,7 @@ INVENTARI = dict(
             "PUT",
             "/api/absencies-cobertes/{absencia_id}",
             "/api/absencies-cobertes/{absencia}",
-            json={"motiu": "{M} canviat"},
+            json={"professor": "{M} canviat"},
             escriu="a",
         ),
         _r(
@@ -885,7 +886,6 @@ def _prepara(client, marca: str) -> None:
                     "professor": f"{marca} 3",
                     "data_inici": "2026-11-02",
                     "data_final": "2026-11-06",
-                    "motiu": marca,
                 }
             },
         ),

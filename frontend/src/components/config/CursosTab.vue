@@ -62,17 +62,17 @@
         </span>
       </template>
 
-      <div class="p-fluid">
+      <Fluid>
         <div class="field">
           <label :for="prefixEtiquetes + '-camp-1'">{{ $t('config.courses.name') }}</label>
           <InputText :id="prefixEtiquetes + '-camp-1'" v-model="cursForm.nom" :placeholder="$t('config.courses.namePlaceholder')" />
         </div>
         <div class="field">
           <label :for="prefixEtiquetes + '-camp-2'">{{ $t('config.courses.start') }}</label>
-          <Calendar :inputId="prefixEtiquetes + '-camp-2'" v-model="cursForm.data_inici" dateFormat="dd/mm/yy" :showIcon="true" />
+          <DatePicker :inputId="prefixEtiquetes + '-camp-2'" v-model="cursForm.data_inici" dateFormat="dd/mm/yy" :showIcon="true" />
           <small class="field-hint">{{ $t('config.courses.startHint') }}</small>
         </div>
-      </div>
+      </Fluid>
 
       <template #footer>
         <Button :label="$t('common.cancel')" class="p-button-text" @click="mostrarDialegCurs = false" />
@@ -89,7 +89,7 @@
 </template>
 
 <script setup>
-import { avisaError, detallDError } from '../../api/errors.js'
+import { avisaError, avisaFallada, detallDError } from '../../api/errors.js'
 import { useId } from 'vue'
 import { ref, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -98,11 +98,12 @@ import { useToast } from 'primevue/usetoast'
 import { useConfirmaEsborrar } from '../../composables/useConfirmaEsborrar'
 import Dialog from 'primevue/dialog'
 import InputText from 'primevue/inputtext'
-import Calendar from 'primevue/calendar'
+import DatePicker from 'primevue/datepicker'
 import Button from 'primevue/button'
 import Tag from 'primevue/tag'
 import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
+import Fluid from 'primevue/fluid'
 import { useCursos } from './useCursos.js'
 
 const prefixEtiquetes = useId()
@@ -132,7 +133,7 @@ const carregarCursosAmbToast = async () => {
   try {
     await carregarCursos()
   } catch (errorCapturat) {
-    avisaError(errorCapturat, () => toast.add({ severity: 'error', summary: t('common.error'), detail: t('config.courses.loadError'), life: 3000 }))
+    avisaFallada(toast, t, errorCapturat, t('config.courses.loadError'))
   }
 }
 
@@ -197,51 +198,12 @@ const eliminarCurs = (curs) => {
 onMounted(carregarCursosAmbToast)
 </script>
 
+<style scoped src="./configComu.css"></style>
+
 <style scoped>
-.tab-content {
-  padding: 0.5rem 0;
-  min-height: 400px;
-}
-
-.toolbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 1rem;
-  padding: 0.75rem;
-  background: #f9fafb;
-  border-radius: 6px;
-}
-
-.dialog-header {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-weight: 600;
-}
-
-.field {
-  margin-bottom: 1.5rem;
-}
-
-.field label {
-  display: block;
-  margin-bottom: 0.5rem;
-  font-weight: 500;
-  color: #374151;
-  font-size: 0.95rem;
-}
-
-.field-hint {
-  display: block;
-  margin-top: 0.35rem;
-  color: #6b7280;
-  font-size: 0.85rem;
-  font-style: italic;
-}
 
 .camp-ajuda {
-  color: #6b7280;
-  font-size: 0.9rem;
+  color: var(--text-color-secondary);
+  font-size: var(--lletra-cos);
 }
 </style>

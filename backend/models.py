@@ -34,25 +34,25 @@ def ara_utc() -> datetime:
 class Nivell(Base):
     __tablename__ = "nivells"
 
-    id = Column(Integer, primary_key=True, autoincrement=True)
-    codi = Column(String, unique=True, nullable=False)
-    nom = Column(String, nullable=False)
-    ordre = Column(Integer, nullable=False)
-    actiu = Column(Boolean, default=True)
-    created_at = Column(DateTime, default=ara_utc)
-    updated_at = Column(DateTime, default=ara_utc, onupdate=ara_utc)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    codi: Mapped[str] = mapped_column(String, unique=True, nullable=False)
+    nom: Mapped[str] = mapped_column(String, nullable=False)
+    ordre: Mapped[int] = mapped_column(Integer, nullable=False)
+    actiu: Mapped[bool | None] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime | None] = mapped_column(DateTime, default=ara_utc)
+    updated_at: Mapped[datetime | None] = mapped_column(DateTime, default=ara_utc, onupdate=ara_utc)
 
 
 class Assignatura(Base):
     __tablename__ = "assignatures"
 
-    id = Column(Integer, primary_key=True, autoincrement=True)
-    nom = Column(String, nullable=False)
-    nivell_id = Column(Integer, ForeignKey("nivells.id", ondelete="CASCADE"), nullable=False)
-    ordre = Column(Integer)
-    activa = Column(Boolean, default=True)
-    created_at = Column(DateTime, default=ara_utc)
-    updated_at = Column(DateTime, default=ara_utc, onupdate=ara_utc)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    nom: Mapped[str] = mapped_column(String, nullable=False)
+    nivell_id: Mapped[int] = mapped_column(Integer, ForeignKey("nivells.id", ondelete="CASCADE"), nullable=False)
+    ordre: Mapped[int | None] = mapped_column(Integer)
+    activa: Mapped[bool | None] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime | None] = mapped_column(DateTime, default=ara_utc)
+    updated_at: Mapped[datetime | None] = mapped_column(DateTime, default=ara_utc, onupdate=ara_utc)
 
     __table_args__ = (Index("idx_assignatura_nivell", "nom", "nivell_id", unique=True),)
 
@@ -60,49 +60,49 @@ class Assignatura(Base):
 class Grup(Base):
     __tablename__ = "grups"
 
-    id = Column(Integer, primary_key=True, autoincrement=True)
-    codi = Column(String, unique=True, nullable=False)
-    nom = Column(String, nullable=False)
-    nivell_id = Column(Integer, ForeignKey("nivells.id", ondelete="CASCADE"), nullable=False)
-    es_combinat = Column(Boolean, default=False)
-    grups_components = Column(Text)
-    ordre = Column(Integer)
-    actiu = Column(Boolean, default=True)
-    created_at = Column(DateTime, default=ara_utc)
-    updated_at = Column(DateTime, default=ara_utc, onupdate=ara_utc)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    codi: Mapped[str] = mapped_column(String, unique=True, nullable=False)
+    nom: Mapped[str] = mapped_column(String, nullable=False)
+    nivell_id: Mapped[int] = mapped_column(Integer, ForeignKey("nivells.id", ondelete="CASCADE"), nullable=False)
+    es_combinat: Mapped[bool | None] = mapped_column(Boolean, default=False)
+    grups_components: Mapped[str | None] = mapped_column(Text)
+    ordre: Mapped[int | None] = mapped_column(Integer)
+    actiu: Mapped[bool | None] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime | None] = mapped_column(DateTime, default=ara_utc)
+    updated_at: Mapped[datetime | None] = mapped_column(DateTime, default=ara_utc, onupdate=ara_utc)
 
 
 class Aula(Base):
     __tablename__ = "aules"
 
-    id = Column(Integer, primary_key=True, autoincrement=True)
-    codi = Column(String, unique=True, nullable=False)
-    nom = Column(String, nullable=False)
-    tipus = Column(String)
-    capacitat = Column(Integer)
-    ordre = Column(Integer)
-    activa = Column(Boolean, default=True)
-    created_at = Column(DateTime, default=ara_utc)
-    updated_at = Column(DateTime, default=ara_utc, onupdate=ara_utc)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    codi: Mapped[str] = mapped_column(String, unique=True, nullable=False)
+    nom: Mapped[str] = mapped_column(String, nullable=False)
+    tipus: Mapped[str | None] = mapped_column(String)
+    capacitat: Mapped[int | None] = mapped_column(Integer)
+    ordre: Mapped[int | None] = mapped_column(Integer)
+    activa: Mapped[bool | None] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime | None] = mapped_column(DateTime, default=ara_utc)
+    updated_at: Mapped[datetime | None] = mapped_column(DateTime, default=ara_utc, onupdate=ara_utc)
 
 
 class Vigilancia(Base):
     __tablename__ = "vigilancies"
 
-    id = Column(Integer, primary_key=True, autoincrement=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     data: Mapped[date] = mapped_column()
-    hora = Column(String, nullable=False)
-    tipus = Column(String, nullable=False)
-    grups = Column(String, nullable=False)
-    aula = Column(String, nullable=False)
-    vigilant = Column(String)
-    comentaris = Column(Text)
-    nivell = Column(String, nullable=False)
+    hora: Mapped[str] = mapped_column(String, nullable=False)
+    tipus: Mapped[str] = mapped_column(String, nullable=False)
+    grups: Mapped[str] = mapped_column(String, nullable=False)
+    aula: Mapped[str] = mapped_column(String, nullable=False)
+    vigilant: Mapped[str | None] = mapped_column(String)
+    comentaris: Mapped[str | None] = mapped_column(Text)
+    nivell: Mapped[str] = mapped_column(String, nullable=False)
     # Posició dins de la seva hora aquell dia (el mateix ordre per a la
     # pantalla i el PDF; veure vigilancies/services.py)
-    ordre = Column(Integer)
-    created_at = Column(DateTime, default=ara_utc)
-    updated_at = Column(DateTime, default=ara_utc, onupdate=ara_utc)
+    ordre: Mapped[int | None] = mapped_column(Integer)
+    created_at: Mapped[datetime | None] = mapped_column(DateTime, default=ara_utc)
+    updated_at: Mapped[datetime | None] = mapped_column(DateTime, default=ara_utc, onupdate=ara_utc)
 
     __table_args__ = (
         Index("idx_vigilancies_data", "data"),
@@ -115,19 +115,19 @@ class Vigilancia(Base):
 class Substitucio(Base):
     __tablename__ = "substitucions"
 
-    id = Column(Integer, primary_key=True, autoincrement=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     data: Mapped[date] = mapped_column()
-    hora = Column(String, nullable=False)
-    professor_absent = Column(String, nullable=False)
-    assignatura = Column(String)
-    grup = Column(String)
-    aula = Column(String)
-    substitut = Column(String)
-    tipus_substitut = Column(String)
-    tipus_absencia = Column(String)
-    comentaris = Column(Text)
-    created_at = Column(DateTime, default=ara_utc)
-    updated_at = Column(DateTime, default=ara_utc, onupdate=ara_utc)
+    hora: Mapped[str] = mapped_column(String, nullable=False)
+    professor_absent: Mapped[str] = mapped_column(String, nullable=False)
+    assignatura: Mapped[str | None] = mapped_column(String)
+    grup: Mapped[str | None] = mapped_column(String)
+    aula: Mapped[str | None] = mapped_column(String)
+    substitut: Mapped[str | None] = mapped_column(String)
+    tipus_substitut: Mapped[str | None] = mapped_column(String)
+    tipus_absencia: Mapped[str | None] = mapped_column(String)
+    comentaris: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime | None] = mapped_column(DateTime, default=ara_utc)
+    updated_at: Mapped[datetime | None] = mapped_column(DateTime, default=ara_utc, onupdate=ara_utc)
 
     __table_args__ = (
         Index("idx_substitucions_data", "data"),
@@ -139,12 +139,12 @@ class Substitucio(Base):
 class GrupAlliberat(Base):
     __tablename__ = "grups_alliberats"
 
-    id = Column(Integer, primary_key=True, autoincrement=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     data: Mapped[date] = mapped_column()
-    hora = Column(String, nullable=False)
-    grups = Column(String, nullable=False)
-    created_at = Column(DateTime, default=ara_utc)
-    updated_at = Column(DateTime, default=ara_utc, onupdate=ara_utc)
+    hora: Mapped[str] = mapped_column(String, nullable=False)
+    grups: Mapped[str] = mapped_column(String, nullable=False)
+    created_at: Mapped[datetime | None] = mapped_column(DateTime, default=ara_utc)
+    updated_at: Mapped[datetime | None] = mapped_column(DateTime, default=ara_utc, onupdate=ara_utc)
 
     __table_args__ = (
         Index("idx_grups_alliberats_data", "data"),
@@ -163,14 +163,14 @@ class AlliberamentPeriode(Base):
 
     __tablename__ = "alliberaments_periode"
 
-    id = Column(Integer, primary_key=True, autoincrement=True)
-    tipus = Column(String, nullable=False)  # grup | professor | activitat
-    clau = Column(String, nullable=False)  # nom del grup, professor o activitat
-    dia_setmana = Column(String, nullable=False)  # nom del dia segons l'XML (p.ex. "Dimarts")
-    hora = Column(String, nullable=False)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    tipus: Mapped[str] = mapped_column(String, nullable=False)  # grup | professor | activitat
+    clau: Mapped[str] = mapped_column(String, nullable=False)  # nom del grup, professor o activitat
+    dia_setmana: Mapped[str] = mapped_column(String, nullable=False)  # nom del dia segons l'XML (p.ex. "Dimarts")
+    hora: Mapped[str] = mapped_column(String, nullable=False)
     des_de: Mapped[date] = mapped_column()
-    alliberat = Column(Boolean, nullable=False, default=True)
-    created_at = Column(DateTime, default=ara_utc)
+    alliberat: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    created_at: Mapped[datetime | None] = mapped_column(DateTime, default=ara_utc)
 
     __table_args__ = (
         Index("idx_alliberaments_periode_clau", "tipus", "clau"),
@@ -241,14 +241,14 @@ class ConfiguracioExamen(Base):
 
     __tablename__ = "configuracio_examens"
 
-    id = Column(Integer, primary_key=True, autoincrement=True)
-    assignatura = Column(String, nullable=False)
-    grup = Column(String, nullable=False)
-    titular = Column(String, nullable=True)  # Pot estar buit
-    aula = Column(String, nullable=True)  # Pot estar buida
-    ordre = Column(Integer, default=0)  # Ordre dins de l'assignatura
-    created_at = Column(DateTime, default=ara_utc)
-    updated_at = Column(DateTime, default=ara_utc, onupdate=ara_utc)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    assignatura: Mapped[str] = mapped_column(String, nullable=False)
+    grup: Mapped[str] = mapped_column(String, nullable=False)
+    titular: Mapped[str | None] = mapped_column(String, nullable=True)  # Pot estar buit
+    aula: Mapped[str | None] = mapped_column(String, nullable=True)  # Pot estar buida
+    ordre: Mapped[int | None] = mapped_column(Integer, default=0)  # Ordre dins de l'assignatura
+    created_at: Mapped[datetime | None] = mapped_column(DateTime, default=ara_utc)
+    updated_at: Mapped[datetime | None] = mapped_column(DateTime, default=ara_utc, onupdate=ara_utc)
 
     __table_args__ = (
         Index("idx_config_examens_assignatura", "assignatura"),
@@ -284,11 +284,11 @@ class AbreviaturaGrup(Base):
 
     __tablename__ = "abreviatures_grups"
 
-    id = Column(Integer, primary_key=True, autoincrement=True)
-    grups_originals = Column(String, unique=True, nullable=False)  # "1-ESO-A,1-ESO-B,1-ESO-C"
-    abreviatura = Column(String, nullable=False)  # "1-ESO-ABC"
-    created_at = Column(DateTime, default=ara_utc)
-    updated_at = Column(DateTime, default=ara_utc, onupdate=ara_utc)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    grups_originals: Mapped[str] = mapped_column(String, unique=True, nullable=False)  # "1-ESO-A,1-ESO-B,1-ESO-C"
+    abreviatura: Mapped[str] = mapped_column(String, nullable=False)  # "1-ESO-ABC"
+    created_at: Mapped[datetime | None] = mapped_column(DateTime, default=ara_utc)
+    updated_at: Mapped[datetime | None] = mapped_column(DateTime, default=ara_utc, onupdate=ara_utc)
 
     __table_args__ = (Index("idx_abreviatura", "abreviatura"),)
 
@@ -306,9 +306,9 @@ class GrupAmagat(Base):
 
     __tablename__ = "grups_amagats"
 
-    id = Column(Integer, primary_key=True, autoincrement=True)
-    grup = Column(String, unique=True, nullable=False)  # p.ex. "1A" o "I3A"
-    created_at = Column(DateTime, default=ara_utc)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    grup: Mapped[str] = mapped_column(String, unique=True, nullable=False)  # p.ex. "1A" o "I3A"
+    created_at: Mapped[datetime | None] = mapped_column(DateTime, default=ara_utc)
 
 
 class Professor(Base):
@@ -346,7 +346,6 @@ class AbsenciaCoberta(Base):
     professor = Column(String, nullable=False)
     data_inici: Mapped[date] = mapped_column()
     data_final: Mapped[date] = mapped_column()
-    motiu = Column(String)  # Opcional: permís, formació...
     created_at = Column(DateTime, default=ara_utc)
     updated_at = Column(DateTime, default=ara_utc, onupdate=ara_utc)
 
@@ -422,17 +421,17 @@ class NoSubstituir(Base):
 class User(Base):
     __tablename__ = "users"
 
-    id = Column(Integer, primary_key=True, autoincrement=True)
-    username = Column(String, unique=True, nullable=False)
-    password_hash = Column(String, nullable=False)
-    institucio = Column(String, nullable=False)
-    role = Column(String, default="user")
-    active = Column(Boolean, default=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    username: Mapped[str] = mapped_column(String, unique=True, nullable=False)
+    password_hash: Mapped[str] = mapped_column(String, nullable=False)
+    institucio: Mapped[str] = mapped_column(String, nullable=False)
+    role: Mapped[str | None] = mapped_column(String, default="user")
+    active: Mapped[bool | None] = mapped_column(Boolean, default=True)
     # Va dins del testimoni de sessió: augmentar-la invalida tots els
     # testimonis emesos abans (canvi de contrasenya, "tancar les altres sessions").
-    versio_sessio = Column(Integer, default=0, nullable=False, server_default="0")
-    created_at = Column(DateTime, default=ara_utc)
-    updated_at = Column(DateTime, default=ara_utc, onupdate=ara_utc)
+    versio_sessio: Mapped[int] = mapped_column(Integer, default=0, nullable=False, server_default="0")
+    created_at: Mapped[datetime | None] = mapped_column(DateTime, default=ara_utc)
+    updated_at: Mapped[datetime | None] = mapped_column(DateTime, default=ara_utc, onupdate=ara_utc)
 
 
 class ExamRestriccio(Base):

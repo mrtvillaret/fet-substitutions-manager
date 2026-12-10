@@ -5,6 +5,7 @@ Lògica principal de substitucions
 import logging
 import random
 from collections import Counter, defaultdict, deque
+from collections.abc import Collection, Mapping, Set
 from fractions import Fraction
 
 from config import constants
@@ -23,7 +24,7 @@ def absents_a_hora(absents: dict[str, list[str]], hora: str) -> set[str]:
 
 
 def candidats_per_categoria(
-    disponibles: list[tuple[str, str, str]], exclosos: set[str] = frozenset()
+    disponibles: list[tuple[str, str, str]], exclosos: Set[str] = frozenset()
 ) -> dict[int, list[tuple[str, str, str]]]:
     """Regla única de candidats: els disponibles agrupats per categoria de Prioritats.
 
@@ -52,7 +53,7 @@ def pes_de(tipus: str) -> int:
 def candidats_de_maxima_prioritat(
     candidats_per_categoria: dict[int, list],
     categories_actives,
-    professors_exclosos: set[str] = frozenset(),
+    professors_exclosos: Set[str] = frozenset(),
 ) -> list[tuple[str, str, str]]:
     """Calcula els candidats de la primera categoria activa amb disponibles.
 
@@ -137,7 +138,7 @@ def escull_candidat_amb_quota(
 class CandidateValidator:
     """Validador centralitzat per candidats a substitucions"""
 
-    def __init__(self, rng=None, quota: QuotaFranja = None):
+    def __init__(self, rng=None, quota: QuotaFranja | None = None):
         self.rng = random if rng is None else rng
         self.quota = quota if quota is not None else QuotaFranja()
 
@@ -159,26 +160,26 @@ class GestorSubstitucions:
         self.no_substituir = no_substituir
         self.alliberats = gestor_alliberats
         self.absencies = gestor_absencies
-        self.validator = None
+        self.validator: CandidateValidator | None = None  # el crea assignar_substitucions
         # Estat d'una assignació: el fixa assignar_substitucions (o qui cridi
         # _generar_substitucions_vigilants). Buit fins llavors.
-        self.professors_ocupats_examens = {}
-        self.grups_sense_classe_dict = {}
-        self.substitucions_existents = {}
+        self.professors_ocupats_examens: Mapping[str, Collection[str]] = {}
+        self.grups_sense_classe_dict: dict[str, set[str]] = {}
+        self.substitucions_existents: dict[str, FilaSubstitucio] = {}
         self.omplir = True  # False: no es tria cap substitut nou
-        self.avisos = []
+        self.avisos: list[str] = []
 
     def assignar_substitucions(
         self,
         dia: str,
         absents: dict[str, list[str]],
         grups_sense_classe: dict[str, set[str]],
-        professors_ocupats_examens: dict[str, list[str]] = None,
-        substitucions_existents: dict[str, FilaSubstitucio] = None,
-        absents_tipus: dict[tuple[str, str], str] = None,
+        professors_ocupats_examens: dict[str, list[str]] | None = None,
+        substitucions_existents: dict[str, FilaSubstitucio] | None = None,
+        absents_tipus: dict[tuple[str, str], str] | None = None,
         omplir: bool = True,
         rng=None,
-        quota: QuotaFranja = None,
+        quota: QuotaFranja | None = None,
     ) -> list[PropostaSubstitucio]:
         """Assigna substituts automàticament per hores
 
@@ -252,12 +253,10 @@ class GestorSubstitucions:
             # Afegir si:
             # 1. Té grup vàlid i no queda sense classe (grup o professor alliberat), O
             # 2. No té grup però l'assignatura necessita substitució (VP, GP, etc.)
-            if grup and not sense_classe(professor, grup, grups_hora):
+            if (grup and not sense_classe(professor, grup, grups_hora)) or (
+                not grup and assignatura not in self.no_substituir and not sense_classe(professor, "", grups_hora)
+            ):
                 substitucions_filtrades.append(sub)
-            elif not grup:
-                # Activitats sense grup que necessiten substitució (VP, GP, etc.)
-                if assignatura not in self.no_substituir and not sense_classe(professor, "", grups_hora):
-                    substitucions_filtrades.append(sub)
 
         # Recomponem la llista: separadors + substitucions filtrades
         return [sub for sub in substitucions if sub.separador or sub in substitucions_filtrades]
@@ -266,7 +265,7 @@ class GestorSubstitucions:
         # Recupera les encadenades desades que no s'han regenerat
         if self.substitucions_existents:
             claus_existents = set()
-            substituts_actius = {}  # {hora: {substitut1, substitut2, ...}}
+            substituts_actius: dict[str, set[str]] = {}  # {hora: {substitut1, substitut2, ...}}
 
             for sub in substitucions:
                 if not sub.separador:
@@ -298,9 +297,9 @@ class GestorSubstitucions:
                                 assignatura=parts[2],
                                 grup=parts[3],
                                 tipus_absencia="ENCADENADA",
-                                substitut=dades.substitut,
-                                tipus_substitut=dades.tipus_substitut,
-                                comentaris=dades.comentaris,
+                                substitut=dades.substitut or "",
+                                tipus_substitut=dades.tipus_substitut or "",
+                                comentaris=dades.comentaris or "",
                                 disponibles=[],
                             )
                             substitucions.append(encadenada_preservada)
@@ -314,7 +313,7 @@ class GestorSubstitucions:
                 log.debug(f"  🗑️ {encadenades_descartades} encadenades descartades (substitució mare no existeix)")
 
     def _generar_substitucions_vigilants(
-        self, dia: str, absents: dict[str, list[str]] = None
+        self, dia: str, absents: dict[str, list[str]] | None = None
     ) -> list[PropostaSubstitucio]:
         """Les cobertures dels vigilants per a «Genera pendents» i «Regenera tot»:
         si el càlcul falla, es registra, s'avisa i la resta de la generació continua."""
@@ -327,14 +326,16 @@ class GestorSubstitucions:
             )
             return []
 
-    def cobertures_de_vigilants(self, dia: str, absents: dict[str, list[str]] = None) -> list[PropostaSubstitucio]:
+    def cobertures_de_vigilants(
+        self, dia: str, absents: dict[str, list[str]] | None = None
+    ) -> list[PropostaSubstitucio]:
         """Genera substitucions per professors que fan vigilància però tenen classe assignada.
 
         `absents` ({professor: [hores]}): si el vigilant és absent a aquella hora,
         no se'n genera cap: la seva classe ja la cobreix la seva ABSENCIA (i
         l'examen, la VIGILANCIA_ABSENT). Si no, la classe quedaria coberta dues
         vegades."""
-        substitucions_vigilants = []
+        substitucions_vigilants: list[PropostaSubstitucio] = []
         absents = absents or {}
 
         if not self.professors_ocupats_examens:
@@ -378,23 +379,27 @@ class GestorSubstitucions:
 
                     # CAS 2: Té activitat de PRIORITATS que NO és a «No substituir»
                     # (si no està alliberat d'aquesta activitat)
-                    elif assignatura and not sense_classe(vigilant, "", self.grups_sense_classe_dict.get(hora, ())):
-                        if assignatura in constants.PRIORITATS and assignatura not in self.no_substituir:
-                            substitucions_vigilants.append(
-                                PropostaSubstitucio(
-                                    professor=vigilant,
-                                    professor_absent=vigilant,
-                                    hora=hora,
-                                    assignatura=assignatura,
-                                    grup="",  # Activitats de PRIORITATS no tenen grup
-                                    aula=aula,
-                                    substitut="",  # S'assignarà després
-                                    tipus_substitut="",
-                                    comentaris="",
-                                    disponibles=[],
-                                    tipus_absencia="VIGILANCIA",
-                                )
+                    elif (
+                        assignatura
+                        and not sense_classe(vigilant, "", self.grups_sense_classe_dict.get(hora, ()))
+                        and assignatura in constants.PRIORITATS
+                        and assignatura not in self.no_substituir
+                    ):
+                        substitucions_vigilants.append(
+                            PropostaSubstitucio(
+                                professor=vigilant,
+                                professor_absent=vigilant,
+                                hora=hora,
+                                assignatura=assignatura,
+                                grup="",  # Activitats de PRIORITATS no tenen grup
+                                aula=aula,
+                                substitut="",  # S'assignarà després
+                                tipus_substitut="",
+                                comentaris="",
+                                disponibles=[],
+                                tipus_absencia="VIGILANCIA",
                             )
+                        )
 
         return substitucions_vigilants
 
@@ -516,10 +521,10 @@ class GestorSubstitucions:
         # les validacions del PDF i «Reassignar problemàtics», que el treu.
         if clau_exacta in self.substitucions_existents:
             sub_anterior = self.substitucions_existents[clau_exacta]
-            substitut_actual = sub_anterior.substitut
+            substitut_actual = sub_anterior.substitut or ""
             sub.substitut = substitut_actual
-            sub.tipus_substitut = sub_anterior.tipus_substitut if substitut_actual else ""
-            sub.comentaris = sub_anterior.comentaris
+            sub.tipus_substitut = (sub_anterior.tipus_substitut or "") if substitut_actual else ""
+            sub.comentaris = sub_anterior.comentaris or ""
             # Respecta el tipus de la proposta nova (absència, servei, vigilància).
             if substitut_actual:
                 ocupats_hora.add(substitut_actual)
@@ -554,6 +559,7 @@ class GestorSubstitucions:
             categories_actives,
             ocupats_hora | professors_vigilancies,
         )
+        assert self.validator is not None  # només s'hi arriba des d'assignar_substitucions
         return self.validator._escollir_amb_quota(candidats_prioritaris, hora_actual)
 
     def _obtenir_categoria(self, tipus_activitat: str) -> int:

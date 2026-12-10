@@ -12,8 +12,10 @@ CLEAN_REVISION = "0002_neteja_historiques"
 CANONICAL_REVISION = "0003_esquema_canonic"
 # La 0004 només canvia no_substituir (vigència per dates).
 VIGENCIA_REVISION = "0004_vigencia_no_substituir"
-# La 0005 treu les taules LEGACY; és la revisió vigent.
-CURRENT_REVISION = "0005_fora_taules_legacy"
+# La 0005 treu les taules LEGACY.
+LEGACY_REVISION = "0005_fora_taules_legacy"
+# La 0006 treu professors_baixa.motiu (minimització de dades); és la revisió vigent.
+CURRENT_REVISION = "0006_fora_motiu_absencies"
 # Taules que cap codi no llegeix des que es van passar a exam_restriccions.
 LEGACY_TABLES = ("exam_preferencies", "exam_pesos_optimitzacio")
 SCHEMA_OBJECTS = ("objects",)
@@ -100,9 +102,21 @@ def vigencia_schema_statements(kind):
     return _sense_taules(base_statements(kind), tables) + replaced
 
 
-def current_statements(kind):
-    """L’esquema vigent: el de la 0004 sense les taules LEGACY (0005)."""
+def legacy_statements(kind):
+    """L’esquema de la 0005: el de la 0004 sense les taules LEGACY."""
     return _sense_taules(vigencia_schema_statements(kind), LEGACY_TABLES)
+
+
+def sense_motiu_statements(kind):
+    """DDL congelat de la 0006: professors_baixa sense la columna motiu."""
+    return json.loads(Path(__file__).with_name("sense_motiu_schema.json").read_text()).get(kind, [])
+
+
+def current_statements(kind):
+    """L’esquema vigent: el de la 0005 amb professors_baixa sense motiu (0006)."""
+    replaced = sense_motiu_statements(kind)
+    tables = {s.split()[2] for s in replaced if s.startswith("CREATE TABLE ")}
+    return _sense_taules(legacy_statements(kind), tables) + replaced
 
 
 def _signature_of(statements):
@@ -122,12 +136,22 @@ def vigencia_signature(kind):
 
 
 @lru_cache(maxsize=2)
+def legacy_signature(kind):
+    return _signature_of(legacy_statements(kind))
+
+
+@lru_cache(maxsize=2)
 def current_signature(kind):
     return _signature_of(current_statements(kind))
 
 
 def validate_vigencia(connection, kind):
     if schema_signature(connection) != vigencia_signature(kind):
+        raise RuntimeError(SCHEMA_ERROR)
+
+
+def validate_legacy(connection, kind):
+    if schema_signature(connection) != legacy_signature(kind):
         raise RuntimeError(SCHEMA_ERROR)
 
 
@@ -181,9 +205,12 @@ def validate_historical(connection, kind, *, cleaned=False):
             raise RuntimeError(SCHEMA_ERROR)
         if kind == "data" and name == "users" and any(c[0] == "versio_sessio" for c in definition[0]):
             valid_names = False
-    if cleaned and kind == "data":
-        if not any(i[0] == "idx_configuracio_clau" for i in actual.get("configuracio", ((), ()))[1]):
-            valid_names = False
+    if (
+        cleaned
+        and kind == "data"
+        and not any(i[0] == "idx_configuracio_clau" for i in actual.get("configuracio", ((), ()))[1])
+    ):
+        valid_names = False
     if not valid_names:
         raise RuntimeError(SCHEMA_ERROR)
 

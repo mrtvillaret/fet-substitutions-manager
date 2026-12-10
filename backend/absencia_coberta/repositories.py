@@ -15,14 +15,12 @@ class AbsenciaCobertaFitxa(TypedDict):
     professor: str
     data_inici: date
     data_final: date
-    motiu: str
 
 
 class CanvisAbsenciaCoberta(TypedDict, total=False):
     professor: str | None
     data_inici: date | None
     data_final: date | None
-    motiu: str | None
 
 
 def _fitxa(a: AbsenciaCoberta) -> AbsenciaCobertaFitxa:
@@ -31,7 +29,6 @@ def _fitxa(a: AbsenciaCoberta) -> AbsenciaCobertaFitxa:
         "professor": cast(str, a.professor),
         "data_inici": a.data_inici,
         "data_final": a.data_final,
-        "motiu": cast(str | None, a.motiu) or "",
     }
 
 
@@ -47,15 +44,15 @@ class AbsenciaCobertaRepository:
         return _fitxa(a) if a else None
 
     @staticmethod
-    def create(db: Session, professor: str, data_inici: date, data_final: date, motiu: str = "") -> int:
-        nova = AbsenciaCoberta(professor=professor, data_inici=data_inici, data_final=data_final, motiu=motiu)
+    def create(db: Session, professor: str, data_inici: date, data_final: date) -> int:
+        nova = AbsenciaCoberta(professor=professor, data_inici=data_inici, data_final=data_final)
         db.add(nova)
         db.flush()
         return cast(int, nova.id)
 
     @staticmethod
     def update(db: Session, absencia_id: int, **camps: Unpack[CanvisAbsenciaCoberta]) -> bool:
-        """`camps`: professor, data_inici, data_final, motiu (els None no es toquen). False si no hi és."""
+        """`camps`: professor, data_inici, data_final (els None no es toquen). False si no hi és."""
         a = db.query(AbsenciaCoberta).filter(AbsenciaCoberta.id == absencia_id).first()
         if not a:
             return False

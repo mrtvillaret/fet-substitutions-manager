@@ -19,6 +19,7 @@ en enviar-los): no n'hi ha cap per purgar.
 2. executar_purga()   → esborra segons el manifest, que es recalcula al servidor.
 """
 
+import contextlib
 import json
 import logging
 from collections.abc import Iterable
@@ -101,10 +102,8 @@ def _json_config(db: Session, clau: str) -> Any:
 def _dates_iso(valors: Iterable[object] | None) -> list[date]:
     dates = []
     for v in valors or []:
-        try:
+        with contextlib.suppress(ValueError):
             dates.append(date.fromisoformat(str(v)[:10]))
-        except ValueError:
-            pass
     return dates
 
 

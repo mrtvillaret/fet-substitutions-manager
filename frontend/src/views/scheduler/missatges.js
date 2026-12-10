@@ -12,12 +12,12 @@ export function tradueixMissatge(missatge, t) {
     if (!Array.isArray(params[key])) continue
     const noms = params[key].slice(0, 4).join(', ')
     params[key] = params[key].length > 4
-      ? t(prefix + 'llista_mes', { noms, count: params[key].length - 4 })
+      ? t(`${prefix}llista_mes`, { noms, count: params[key].length - 4 })
       : noms
   }
-  if ('nom' in params && !params.nom) params.nom = t(prefix + 'sense_nom')
-  if ('nivell' in params && !params.nivell) params.nivell = t(prefix + 'nivell_desconegut')
-  if (params.causa) params.causa = t(prefix + 'causes.' + params.causa)
+  if ('nom' in params && !params.nom) params.nom = t(`${prefix}sense_nom`)
+  if ('nivell' in params && !params.nivell) params.nivell = t(`${prefix}nivell_desconegut`)
+  if (params.causa) params.causa = t(`${prefix}causes.${params.causa}`)
   if (params.dia) params.dia = localizeBackendDayName(params.dia, t)
   // Franja fixada d'un examen: el dia (o la data) i l'hora, el que hi hagi
   if ('dia' in params && 'hora' in params) params.franja = [params.dia, params.hora].filter(Boolean).join(' ')
@@ -25,7 +25,7 @@ export function tradueixMissatge(missatge, t) {
     params.dies = params.dies.split(', ').map(d => localizeBackendDayName(d, t)).join(', ')
   }
   for (const [key, unitat, desti] of [['count', 'examens', 'examens'], ['hores', 'hores', 'horesText'], ['dies', 'dies', 'diesText']]) {
-    if (typeof params[key] === 'number') params[desti] = t(prefix + 'unitats.' + unitat, { count: params[key] }, params[key])
+    if (typeof params[key] === 'number') params[desti] = t(`${prefix}unitats.${unitat}`, { count: params[key] }, params[key])
   }
   return t(prefix + missatge.codi, params)
 }
@@ -51,5 +51,5 @@ export function avisosDeGrupsSenseNivell(logs, t) {
 export function avisDeCercaTallada(metadata, t) {
   if (metadata?.viable === false) return null
   const clau = { temps: 'searchCutTime', nodes: 'searchCutNodes' }[metadata?.motiu_aturada]
-  return clau ? t('scheduler.view.messages.' + clau) : null
+  return clau ? t(`scheduler.view.messages.${clau}`) : null
 }

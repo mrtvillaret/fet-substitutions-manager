@@ -274,8 +274,8 @@ msgid "absent"
 msgstr "absent"
 
 #: pdf/taula.py:138
-msgid "Les files en cursiva amb fons de color són vigilàncies d'examen."
-msgstr "Rows in italics with a coloured background are exam invigilations."
+msgid "En cursiva i amb fons de color: exàmens, activitats especials…"
+msgstr "In italics with a coloured background: exams, special activities…"
 
 #: pdf/informe_direccio.py:380
 msgid "Abs"
@@ -417,10 +417,6 @@ msgstr "Intensity: proportion relative to the school-year maximum"
 msgid "Mes"
 msgstr "Month"
 
-#: pdf/informe_direccio.py:675
-msgid "Nivell"
-msgstr "Level"
-
 #: pdf/informe_professors.py:427
 msgid "Pendent"
 msgstr "Pending"
@@ -456,10 +452,6 @@ msgstr "Services / committees"
 #: pdf/informe_professors.py:249
 msgid "Subs. fetes"
 msgstr "Subs. done"
-
-#: pdf/informe_direccio.py:225 pdf/informe_direccio.py:255
-msgid "Substitucions"
-msgstr "Substitutions"
 
 #: pdf/informe_professors.py:475 pdf/informe_professors.py:487
 msgid "Substitucions fetes"
@@ -568,17 +560,21 @@ msgstr "substituting"
 msgid "vigila"
 msgstr "invigilating"
 
-msgid "Dilluns"
-msgstr "Monday"
+#: horari/services.py
+msgid "Aquest horari té més d'un dia per a: {dies}. No està admès: a FET, posa el mateix nom als dos dies o ajunta'ls."
+msgstr "This timetable has more than one day for: {dies}. This is not supported: in FET, give both days the same name or merge them."
 
-msgid "Dimarts"
-msgstr "Tuesday"
+#: horari/services.py
+msgid "Aquest horari té més de set dies i no se'n reconeixen els noms (per exemple, matí i tarda separats). No està admès."
+msgstr "This timetable has more than seven days and their names are not recognised (for example, separate morning and afternoon). This is not supported."
 
-msgid "Dimecres"
-msgstr "Wednesday"
+#: horari/services.py
+msgid "No es reconeixen els noms dels dies d'aquest horari: es llegiran per ordre"
+msgstr "The day names in this timetable are not recognised: they will be read in order"
 
-msgid "Dijous"
-msgstr "Thursday"
+#: horari/services.py
+msgid "Aquest horari no té aquests dies: {dies}. Aquells dies no hi haurà classes ni substitucions."
+msgstr "This timetable does not have these days: {dies}. On those days there will be no classes or substitutions."
 
-msgid "Divendres"
-msgstr "Friday"
+msgid "L'últim professor configurat ({professor}) no és en aquest horari: es carregaran tots els professors."
+msgstr "The configured last teacher ({professor}) is not in this timetable: all teachers will be loaded."

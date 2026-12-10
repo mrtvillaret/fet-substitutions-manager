@@ -1,7 +1,7 @@
 import { avisosDeConfiguracio } from './missatges.js'
 import { computed } from 'vue'
 import { horesExamen } from './duradaExamen.js'
-import { dataIso } from '../../dates'
+import { dataIso, localeDeLIdioma } from '../../dates'
 import { comparaSegonsOrdre } from './textUtils'
 import { esEnllac, esIncidencia, grupIncidencia } from './incidencies.js'
 
@@ -20,12 +20,7 @@ export const useSchedulerResults = ({
   getWeekNumber,
   getDayLabel,
 }) => {
-  const resolveLocale = () => {
-    const code = locale?.value || locale || 'ca'
-    if (code === 'es') return 'es-ES'
-    if (code === 'en') return 'en-GB'
-    return 'ca-ES'
-  }
+  const resolveLocale = () => localeDeLIdioma(locale?.value || locale)
 
   const incidenciesAgrupades = computed(() => {
     const logs = result.value?.horari?.metadata?.logs || []

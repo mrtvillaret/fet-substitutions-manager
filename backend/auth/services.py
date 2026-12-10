@@ -6,11 +6,11 @@ import logging
 
 from sqlalchemy.orm import Session
 
-from auth.domain import Rol, UsuariActual
+from auth.domain import Rol, UsuariActual, rol_de
 from auth.repositories import UserRepository
 from auth.security import hash_fictici, hash_password, verify_password
 from config import settings
-from config.auth import get_config_auth
+from config.auth import UsuariInicial, get_config_auth
 from configuracio.repositories import ConfiguracioRepository
 from database import get_engine_for_institucio, inicia_escriptura
 from errors_domini import NoPermes, NoTrobat, NoValid
@@ -52,7 +52,7 @@ def autentica(db: Session, username: str, contrasenya: str) -> User | None:
     # Sempre es comprova una contrasenya, també sense usuari: si no, el login
     # d'un usuari inexistent respondria abans i el temps delataria qui existeix.
     correcta = verify_password(contrasenya, user.password_hash if user else hash_fictici())
-    if not user or not user.active or not correcta:
+    if not user or not user.active or not correcta or rol_de(user.role) is None:
         return None
     # D'un centre desactivat no hi entra ningú (els usuaris continuen actius:
     # en reactivar-lo, tot torna a ser com abans). El superadmin sí, com sempre.
@@ -137,8 +137,8 @@ def crea_usuaris_inicials(db: Session) -> None:
     """
     if UserRepository.count(db) == 0:
         _crea_usuaris_d_instal_lacio_nova(db)
-    if get_config_auth().admin_password_recuperacio:
-        _recupera_superadmin(db, get_config_auth().admin_password_recuperacio)
+    if recuperacio := get_config_auth().admin_password_recuperacio:
+        _recupera_superadmin(db, recuperacio)
     db.commit()
     _avisa_usuaris_sense_centre(db)
 
@@ -162,7 +162,7 @@ def _crea_usuaris_d_instal_lacio_nova(db: Session) -> None:
             f"\nERROR: cal definir ADMIN_PASSWORD per crear l'usuari '{get_config_auth().admin_username}'.\n"
             f"Afegeix-la al fitxer .env i torna a arrencar.\n"
         )
-    inicials = [
+    inicials: list[UsuariInicial] = [
         {
             "username": get_config_auth().admin_username,
             "password": get_config_auth().admin_password,
@@ -170,16 +170,18 @@ def _crea_usuaris_d_instal_lacio_nova(db: Session) -> None:
             "role": Rol.SUPER_ADMIN,
         }
     ]
-    # Els usuaris de mostra són opcionals: sense contrasenya definida, no es creen
-    inicials += [u for u in get_config_auth().default_users if u["password"]]
+    inicials += get_config_auth().default_users
     for usuari in inicials:
+        contrasenya = usuari["password"]
+        if not contrasenya:
+            continue  # els usuaris de mostra són opcionals: sense contrasenya definida, no es creen
         # El centre, també: cap centre no es crea sol en la primera petició
         if not settings.institucio_existeix(usuari["institucio"]):
             get_engine_for_institucio(usuari["institucio"])  # crea la carpeta i el gestor.db
         UserRepository.create(
             db=db,
             username=usuari["username"],
-            password_hash=hash_password(usuari["password"]),
+            password_hash=hash_password(contrasenya),
             institucio=usuari["institucio"],
             role=usuari["role"],
             active=True,

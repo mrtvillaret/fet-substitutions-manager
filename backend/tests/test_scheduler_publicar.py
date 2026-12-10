@@ -430,7 +430,7 @@ def test_sense_l_opcio_no_s_assignen_titulars(client, titular_alliberat):
 
 def test_un_titular_amb_absencia_coberta_no_s_assigna_i_hi_ha_un_avis(client, centre, titular_alliberat):
     with get_data_db_session(centre) as db:
-        AbsenciaCobertaRepository.create(db, "Prof 48", date.fromisoformat(DATA), date.fromisoformat(DATA), "Llarga")
+        AbsenciaCobertaRepository.create(db, "Prof 48", date.fromisoformat(DATA), date.fromisoformat(DATA))
         db.commit()
     resultat = _publica(client, _horari(FILOSOFIA_1BAT), auto_assign=True, grups_sense_classe=["1-BAT-A"])
     assert resultat["titulars_assignats"] == 0

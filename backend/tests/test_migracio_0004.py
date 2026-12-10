@@ -8,7 +8,7 @@ import sqlite3
 import pytest
 from alembic import command
 from sqlalchemy import create_engine
-from suport_schema_history import preserved_rows
+from suport_schema_history import preserved_rows, sense_columnes_esborrades
 
 from schema_migrations.runner import alembic_config, database_state, initialize_database
 from schema_migrations.schema import (
@@ -60,7 +60,7 @@ def test_la_0004_conserva_les_files_i_les_deixa_valides_des_de_sempre(tmp_path):
     # La resta de taules, idèntiques (llevat de les LEGACY, que esborra la
     # 0005); no_substituir, les mateixes files i valors amb les dues dates
     # noves nul·les.
-    assert _sense_no_substituir(despres) == _sense_no_substituir(abans)
+    assert _sense_no_substituir(despres) == _sense_no_substituir(sense_columnes_esborrades(abans))
     with sqlite3.connect(path) as connection:
         assert connection.execute(
             "SELECT rowid, id, assignatura, created_at, updated_at, vigent_des_de, vigent_fins_a "
@@ -101,7 +101,7 @@ def test_la_0004_amb_la_taula_buida(tmp_path):
     bd_a_la_0003(path, files=[])
     abans = preserved_rows(path)
     assert main(["--aplica", "--data", str(path), "--backup-dir", str(tmp_path / "copies")]) == 0
-    assert _sense_no_substituir(preserved_rows(path)) == _sense_no_substituir(abans)
+    assert _sense_no_substituir(preserved_rows(path)) == _sense_no_substituir(sense_columnes_esborrades(abans))
     with sqlite3.connect(path) as connection:
         assert connection.execute("SELECT count(*) FROM no_substituir").fetchone()[0] == 0
         assert connection.execute("PRAGMA integrity_check").fetchone()[0] == "ok"

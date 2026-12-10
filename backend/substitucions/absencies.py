@@ -99,9 +99,9 @@ def desa_absencies(
 
     for tipus, hores_noves_tipus in types_a_processar:
         # Hores antigues FILTRADES per aquest tipus concret (evita interferències entre tipus)
-        hores_antigues_tipus = set(
+        hores_antigues_tipus = {
             sub.hora for sub in substitucions_list if sub.professor_absent == professor and sub.tipus_absencia == tipus
-        )
+        }
 
         hores_a_eliminar_tipus = hores_antigues_tipus - hores_noves_tipus
         hores_a_afegir_tipus = hores_noves_tipus - hores_antigues_tipus

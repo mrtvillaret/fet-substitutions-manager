@@ -69,8 +69,8 @@ def _fa_copia(carpeta: Path, centre: str, usuaris: list[dict], copia_dir: Path) 
     # Abans d'esborrar res: la còpia es pot llegir sencera
     with tarfile.open(desti) as tar:
         for membre in tar:
-            if membre.isfile():
-                tar.extractfile(membre).read()
+            if membre.isfile() and (contingut := tar.extractfile(membre)):
+                contingut.read()
     return desti
 
 

@@ -7,7 +7,7 @@
     :modal="true"
     :style="{ width: '480px' }"
   >
-    <div class="p-fluid">
+    <Fluid>
       <div class="field">
         <label :for="prefixEtiquetes + '-camp-1'" class="font-bold">{{ t('scheduler.steps.restrictions.durades.dialog.nameLabel') }}</label>
         <InputText :id="prefixEtiquetes + '-camp-1'"
@@ -17,7 +17,7 @@
       </div>
       <div class="field">
         <label :for="prefixEtiquetes + '-camp-2'" class="font-bold">{{ t('scheduler.steps.restrictions.durades.dialog.sessionsLabel') }}</label>
-        <MultiSelect :filterInputProps="{ 'aria-label': t('common.filterOptions') }" :aria-label="t('scheduler.steps.restrictions.durades.dialog.sessionsLabel')" :inputId="prefixEtiquetes + '-camp-2'"
+        <MultiSelect :pt="{ pcFilter: { root: { 'aria-label': t('common.filterOptions') } } }" :aria-label="t('scheduler.steps.restrictions.durades.dialog.sessionsLabel')" :inputId="prefixEtiquetes + '-camp-2'"
           :modelValue="formularisLocals.formulariDurada.sessions" @update:modelValue="actualitzaCamp('formulariDurada', 'sessions', $event)"
           :options="llistaSessions"
           filter
@@ -57,7 +57,7 @@
           <span class="text-sm text-color-secondary">{{ t('scheduler.steps.restrictions.durades.dialog.examDurationSuffix') }}</span>
         </div>
       </div>
-    </div>
+    </Fluid>
     <template #footer>
       <Button :label="t('common.cancel')" text @click="emit('update:mostrarDialogDurada', false)" />
       <Button :label="t('common.save')" @click="desarDialogDurada" />
@@ -71,14 +71,14 @@
     :modal="true"
     :style="{ width: '560px' }"
   >
-    <div class="p-fluid">
+    <Fluid>
       <div class="field">
         <label :for="prefixEtiquetes + '-camp-5'" class="font-bold">{{ t('scheduler.dialogs.fields.teacher') }}</label>
-        <Dropdown :filterInputProps="{ 'aria-label': t('common.filterOptions') }" :aria-label="t('scheduler.dialogs.fields.teacher')" :inputId="prefixEtiquetes + '-camp-5'" :modelValue="formularisLocals.formulariProfessor.professor" @update:modelValue="actualitzaCamp('formulariProfessor', 'professor', $event)" :options="llistaProfessors" filter class="scheduler-dropdown" />
+        <Select :pt="{ pcFilter: { root: { 'aria-label': t('common.filterOptions') } } }" :aria-label="t('scheduler.dialogs.fields.teacher')" :labelId="prefixEtiquetes + '-camp-5'" :modelValue="formularisLocals.formulariProfessor.professor" @update:modelValue="actualitzaCamp('formulariProfessor', 'professor', $event)" :options="llistaProfessors" filter class="scheduler-dropdown" />
       </div>
       <div class="field">
         <label :for="prefixEtiquetes + '-camp-6'" class="font-bold">{{ t('scheduler.dialogs.fields.subjects') }}</label>
-        <MultiSelect :filterInputProps="{ 'aria-label': t('common.filterOptions') }" :aria-label="t('scheduler.dialogs.fields.subjects')" :inputId="prefixEtiquetes + '-camp-6'" :modelValue="formularisLocals.formulariProfessor.assignatures" @update:modelValue="actualitzaCamp('formulariProfessor', 'assignatures', $event)" :options="llistaSessions" filter :placeholder="t('scheduler.dialogs.fields.sessionsPlaceholder')" class="scheduler-multiselect" />
+        <MultiSelect :pt="{ pcFilter: { root: { 'aria-label': t('common.filterOptions') } } }" :aria-label="t('scheduler.dialogs.fields.subjects')" :inputId="prefixEtiquetes + '-camp-6'" :modelValue="formularisLocals.formulariProfessor.assignatures" @update:modelValue="actualitzaCamp('formulariProfessor', 'assignatures', $event)" :options="llistaSessions" filter :placeholder="t('scheduler.dialogs.fields.sessionsPlaceholder')" class="scheduler-multiselect" />
       </div>
       <div class="field">
         <label class="font-bold">{{ t('scheduler.dialogs.fields.restrictedDays') }}</label>
@@ -106,7 +106,7 @@
           <InputNumber :inputId="prefixEtiquetes + '-camp-8'" :modelValue="formularisLocals.formulariProfessor.pes" @update:modelValue="actualitzaCamp('formulariProfessor', 'pes', $event)" showButtons buttonLayout="horizontal" incrementButtonIcon="pi pi-plus" decrementButtonIcon="pi pi-minus" :min="0" :max="100" suffix=" %" class="scheduler-inputnumber" />
         </div>
       </div>
-    </div>
+    </Fluid>
     <template #footer>
       <Button :label="t('common.cancel')" text @click="emit('update:mostrarDialogProfessor', false)" />
       <Button :label="t('common.save')" @click="desarDialogProfessor" />
@@ -120,7 +120,7 @@
     :modal="true"
     :style="{ width: '520px' }"
   >
-    <div class="p-fluid">
+    <Fluid>
       <div class="field">
         <label :for="prefixEtiquetes + '-camp-9'" class="font-bold">{{ t('scheduler.dialogs.daysHours.typeLabel') }}</label>
         <SelectButton :aria-label="t('scheduler.dialogs.daysHours.typeLabel')" :id="prefixEtiquetes + '-camp-9'"
@@ -133,7 +133,7 @@
       </div>
       <div class="field">
         <label :for="prefixEtiquetes + '-camp-10'" class="font-bold">{{ t('scheduler.dialogs.fields.subjects') }}</label>
-        <MultiSelect :filterInputProps="{ 'aria-label': t('common.filterOptions') }" :aria-label="t('scheduler.dialogs.fields.subjects')" :inputId="prefixEtiquetes + '-camp-10'" :modelValue="formularisLocals.formulariDiaHora.assignatures" @update:modelValue="actualitzaCamp('formulariDiaHora', 'assignatures', $event)" :options="llistaSessions" filter :placeholder="t('scheduler.dialogs.fields.sessionsPlaceholder')" class="scheduler-multiselect" />
+        <MultiSelect :pt="{ pcFilter: { root: { 'aria-label': t('common.filterOptions') } } }" :aria-label="t('scheduler.dialogs.fields.subjects')" :inputId="prefixEtiquetes + '-camp-10'" :modelValue="formularisLocals.formulariDiaHora.assignatures" @update:modelValue="actualitzaCamp('formulariDiaHora', 'assignatures', $event)" :options="llistaSessions" filter :placeholder="t('scheduler.dialogs.fields.sessionsPlaceholder')" class="scheduler-multiselect" />
       </div>
       <div class="grid">
         <div class="field">
@@ -141,7 +141,7 @@
             <Checkbox :aria-label="t('scheduler.dialogs.fields.fixedDay')" inputId="te-dia" :modelValue="formularisLocals.formulariDiaHora.teDia" @update:modelValue="actualitzaCamp('formulariDiaHora', 'teDia', $event)" :binary="true" />
             <label>{{ t('scheduler.dialogs.fields.fixedDay') }}</label>
           </div>
-          <Dropdown
+          <Select
             :aria-label="t('scheduler.dialogs.fields.fixedDay')" :modelValue="formularisLocals.formulariDiaHora.dia" @update:modelValue="actualitzaCamp('formulariDiaHora', 'dia', $event)"
             :options="diesSetmanaOptions"
             optionLabel="label"
@@ -155,10 +155,10 @@
             <Checkbox :aria-label="t('scheduler.dialogs.fields.fixedHour')" inputId="te-hora" :modelValue="formularisLocals.formulariDiaHora.teHora" @update:modelValue="actualitzaCamp('formulariDiaHora', 'teHora', $event)" :binary="true" />
             <label>{{ t('scheduler.dialogs.fields.fixedHour') }}</label>
           </div>
-          <Dropdown :aria-label="t('scheduler.dialogs.fields.fixedHour')" :modelValue="formularisLocals.formulariDiaHora.hora" @update:modelValue="actualitzaCamp('formulariDiaHora', 'hora', $event)" :options="llistaHoresDisponibles" :disabled="!formulariDiaHora.teHora" class="scheduler-dropdown" />
+          <Select :aria-label="t('scheduler.dialogs.fields.fixedHour')" :modelValue="formularisLocals.formulariDiaHora.hora" @update:modelValue="actualitzaCamp('formulariDiaHora', 'hora', $event)" :options="llistaHoresDisponibles" :disabled="!formulariDiaHora.teHora" class="scheduler-dropdown" />
         </div>
       </div>
-    </div>
+    </Fluid>
     <template #footer>
       <Button :label="t('common.cancel')" text @click="emit('update:mostrarDialogDiaHora', false)" />
       <Button :label="t('common.save')" @click="desarDialogDiaHora" />
@@ -172,15 +172,15 @@
     :modal="true"
     :style="{ width: '520px' }"
   >
-    <div class="p-fluid">
+    <Fluid>
       <div class="field">
         <label :for="prefixEtiquetes + '-camp-11'" class="font-bold">{{ t('scheduler.dialogs.fields.subjects') }}</label>
-        <MultiSelect :filterInputProps="{ 'aria-label': t('common.filterOptions') }" :aria-label="t('scheduler.dialogs.fields.subjects')" :inputId="prefixEtiquetes + '-camp-11'" :modelValue="formularisLocals.formulariPreferencia.assignatures" @update:modelValue="actualitzaCamp('formulariPreferencia', 'assignatures', $event)" :options="llistaSessions" filter :placeholder="t('scheduler.dialogs.fields.sessionsPlaceholder')" class="scheduler-multiselect" />
+        <MultiSelect :pt="{ pcFilter: { root: { 'aria-label': t('common.filterOptions') } } }" :aria-label="t('scheduler.dialogs.fields.subjects')" :inputId="prefixEtiquetes + '-camp-11'" :modelValue="formularisLocals.formulariPreferencia.assignatures" @update:modelValue="actualitzaCamp('formulariPreferencia', 'assignatures', $event)" :options="llistaSessions" filter :placeholder="t('scheduler.dialogs.fields.sessionsPlaceholder')" class="scheduler-multiselect" />
       </div>
       <div class="grid">
         <div class="field">
           <label :for="prefixEtiquetes + '-camp-12'" class="font-bold">{{ t('scheduler.dialogs.fields.type') }}</label>
-          <Dropdown :aria-label="t('scheduler.dialogs.fields.type')" :inputId="prefixEtiquetes + '-camp-12'" :modelValue="formularisLocals.formulariPreferencia.tipus" @update:modelValue="actualitzaCamp('formulariPreferencia', 'tipus', $event)" :options="tipusPreferenciaDia" optionLabel="label" optionValue="value" class="scheduler-dropdown" />
+          <Select :aria-label="t('scheduler.dialogs.fields.type')" :labelId="prefixEtiquetes + '-camp-12'" :modelValue="formularisLocals.formulariPreferencia.tipus" @update:modelValue="actualitzaCamp('formulariPreferencia', 'tipus', $event)" :options="tipusPreferenciaDia" optionLabel="label" optionValue="value" class="scheduler-dropdown" />
         </div>
         <div class="field">
           <label :for="prefixEtiquetes + '-camp-13'" class="font-bold">{{ t('scheduler.dialogs.fields.weightPercent') }}</label>
@@ -188,7 +188,7 @@
           <small class="text-color-secondary">{{ t('scheduler.dialogs.preference.weightHelp') }}</small>
         </div>
       </div>
-    </div>
+    </Fluid>
     <template #footer>
       <Button :label="t('common.cancel')" text @click="emit('update:mostrarDialogPreferenciaDia', false)" />
       <Button :label="t('common.save')" @click="desarDialogPreferenciaDia" />
@@ -202,20 +202,20 @@
     :modal="true"
     :style="{ width: '520px' }"
   >
-    <div class="p-fluid">
+    <Fluid>
       <div class="field">
         <label :for="prefixEtiquetes + '-camp-14'" class="font-bold">{{ t('scheduler.dialogs.fields.groupName') }}</label>
         <InputText :id="prefixEtiquetes + '-camp-14'" :modelValue="formularisLocals.formulariIncompat.nom" @update:modelValue="actualitzaCamp('formulariIncompat', 'nom', $event)" />
       </div>
       <div class="field">
         <label :for="prefixEtiquetes + '-camp-15'" class="font-bold">{{ t('scheduler.dialogs.fields.incompatibleSubjects') }}</label>
-        <MultiSelect :filterInputProps="{ 'aria-label': t('common.filterOptions') }" :aria-label="t('scheduler.dialogs.fields.incompatibleSubjects')" :inputId="prefixEtiquetes + '-camp-15'" :modelValue="formularisLocals.formulariIncompat.assignatures" @update:modelValue="actualitzaCamp('formulariIncompat', 'assignatures', $event)" :options="llistaSessions" filter :placeholder="t('scheduler.dialogs.fields.sessionsPlaceholder')" class="scheduler-multiselect" />
+        <MultiSelect :pt="{ pcFilter: { root: { 'aria-label': t('common.filterOptions') } } }" :aria-label="t('scheduler.dialogs.fields.incompatibleSubjects')" :inputId="prefixEtiquetes + '-camp-15'" :modelValue="formularisLocals.formulariIncompat.assignatures" @update:modelValue="actualitzaCamp('formulariIncompat', 'assignatures', $event)" :options="llistaSessions" filter :placeholder="t('scheduler.dialogs.fields.sessionsPlaceholder')" class="scheduler-multiselect" />
       </div>
       <div class="field">
         <label :for="prefixEtiquetes + '-camp-16'" class="font-bold">{{ t('scheduler.dialogs.fields.weightPercent') }}</label>
         <InputNumber :inputId="prefixEtiquetes + '-camp-16'" :modelValue="formularisLocals.formulariIncompat.pes" @update:modelValue="actualitzaCamp('formulariIncompat', 'pes', $event)" showButtons buttonLayout="horizontal" incrementButtonIcon="pi pi-plus" decrementButtonIcon="pi pi-minus" :min="0" :max="100" suffix=" %" class="scheduler-inputnumber" />
       </div>
-    </div>
+    </Fluid>
     <template #footer>
       <Button :label="t('common.cancel')" text @click="emit('update:mostrarDialogIncompatibilitat', false)" />
       <Button :label="t('common.save')" @click="desarDialogIncompatibilitat" />
@@ -229,16 +229,16 @@
     :modal="true"
     :style="{ width: '560px' }"
   >
-    <div class="p-fluid">
+    <Fluid>
       <div class="field">
         <label :for="prefixEtiquetes + '-camp-17'" class="font-bold">{{ t('scheduler.dialogs.fields.optionalName') }}</label>
         <InputText :id="prefixEtiquetes + '-camp-17'" :modelValue="formularisLocals.formulariAgrupacio.nom" @update:modelValue="actualitzaCamp('formulariAgrupacio', 'nom', $event)" :placeholder="t('scheduler.dialogs.grouping.namePlaceholder')" />
       </div>
       <div class="field">
         <label :for="prefixEtiquetes + '-camp-18'" class="font-bold">{{ t('scheduler.dialogs.fields.subjects') }}</label>
-        <MultiSelect :filterInputProps="{ 'aria-label': t('common.filterOptions') }" :aria-label="t('scheduler.dialogs.fields.subjects')" :inputId="prefixEtiquetes + '-camp-18'" :modelValue="formularisLocals.formulariAgrupacio.assignatures" @update:modelValue="actualitzaCamp('formulariAgrupacio', 'assignatures', $event)" :options="sessionsFiltrades" filter :placeholder="t('scheduler.dialogs.fields.sessionsPlaceholder')" class="scheduler-multiselect" />
+        <MultiSelect :pt="{ pcFilter: { root: { 'aria-label': t('common.filterOptions') } } }" :aria-label="t('scheduler.dialogs.fields.subjects')" :inputId="prefixEtiquetes + '-camp-18'" :modelValue="formularisLocals.formulariAgrupacio.assignatures" @update:modelValue="actualitzaCamp('formulariAgrupacio', 'assignatures', $event)" :options="sessionsFiltrades" filter :placeholder="t('scheduler.dialogs.fields.sessionsPlaceholder')" class="scheduler-multiselect" />
       </div>
-    </div>
+    </Fluid>
     <template #footer>
       <Button :label="t('common.cancel')" text @click="emit('update:mostrarDialogAgrupacio', false)" />
       <Button :label="t('common.save')" @click="desarDialogAgrupacio" />
@@ -252,10 +252,10 @@
     :modal="true"
     :style="{ width: '560px' }"
   >
-    <div class="p-fluid">
+    <Fluid>
       <div class="field">
         <label :for="prefixEtiquetes + '-camp-19'" class="font-bold">{{ t('scheduler.dialogs.fields.teacher') }}</label>
-        <Dropdown :filterInputProps="{ 'aria-label': t('common.filterOptions') }" :aria-label="t('scheduler.dialogs.fields.teacher')" :inputId="prefixEtiquetes + '-camp-19'" :modelValue="formularisLocals.formulariCostProfessor.professor" @update:modelValue="actualitzaCamp('formulariCostProfessor', 'professor', $event)" :options="llistaProfessors" filter class="scheduler-dropdown" />
+        <Select :pt="{ pcFilter: { root: { 'aria-label': t('common.filterOptions') } } }" :aria-label="t('scheduler.dialogs.fields.teacher')" :labelId="prefixEtiquetes + '-camp-19'" :modelValue="formularisLocals.formulariCostProfessor.professor" @update:modelValue="actualitzaCamp('formulariCostProfessor', 'professor', $event)" :options="llistaProfessors" filter class="scheduler-dropdown" />
       </div>
       <div class="grid">
         <div class="field">
@@ -275,7 +275,7 @@
           <InputNumber :inputId="prefixEtiquetes + '-camp-23'" :modelValue="formularisLocals.formulariCostProfessor.no_treballa_dia" @update:modelValue="actualitzaCamp('formulariCostProfessor', 'no_treballa_dia', $event)" showButtons buttonLayout="horizontal" incrementButtonIcon="pi pi-plus" decrementButtonIcon="pi pi-minus" :min="0" :max="500" class="scheduler-inputnumber" />
         </div>
       </div>
-    </div>
+    </Fluid>
     <template #footer>
       <Button :label="t('common.cancel')" text @click="emit('update:mostrarDialogCostProfessor', false)" />
       <Button :label="t('common.save')" @click="desarDialogCostProfessor" />
@@ -309,7 +309,7 @@
       <Column field="professors_despres" :header="t('scheduler.dialogs.attempts.columns.after')" style="width: 70px" />
       <Column :header="t('scheduler.dialogs.attempts.columns.valid')" style="width: 60px">
         <template #body="s">
-          <Tag :value="s.data.valid ? '✓' : '✗'" :severity="s.data.valid ? 'success' : 'warning'" class="text-xs" />
+          <Tag :value="s.data.valid ? '✓' : '✗'" :severity="s.data.valid ? 'success' : 'warn'" class="text-xs" />
         </template>
       </Column>
       <Column header="★" style="width: 40px">
@@ -333,10 +333,10 @@
     <div class="text-sm text-color-secondary mb-2">
       {{ incompatErrorMsg || t('scheduler.dialogs.incompatibilities.defaultMessage') }}
     </div>
-    <Message v-if="explicacioNoDisponible" severity="warn" :closable="false" class="mb-2">
+    <Message v-if="explicacioNoDisponible" severity="warn" class="mb-2">
       {{ t('scheduler.dialogs.incompatibilities.explanationUnavailable', { ref: explicacioNoDisponible }) }}
     </Message>
-    <Message v-if="avisosIncompat.length" severity="warn" :closable="false" class="mb-2">
+    <Message v-if="avisosIncompat.length" severity="warn" class="mb-2">
       <div v-for="(avis, idx) in avisosIncompat" :key="idx" class="text-sm">{{ avis }}</div>
     </Message>
     <ul v-if="incompatibilitats.length" class="pl-3">
@@ -356,7 +356,7 @@ import { useI18n } from 'vue-i18n'
 import { etiquetaDiaRestringit, localizeBackendDayName } from '../textUtils'
 import Button from 'primevue/button'
 import Dialog from 'primevue/dialog'
-import Dropdown from 'primevue/dropdown'
+import Select from 'primevue/select'
 import MultiSelect from 'primevue/multiselect'
 import SelectButton from 'primevue/selectbutton'
 import Checkbox from 'primevue/checkbox'
@@ -366,6 +366,7 @@ import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
 import Tag from 'primevue/tag'
 import Message from 'primevue/message'
+import Fluid from 'primevue/fluid'
 
 const prefixEtiquetes = useId()
 
@@ -491,7 +492,7 @@ const tipusDiaHoraOptions = computed(() => [
   display: flex;
   flex-direction: column;
   gap: 0.4rem;
-  margin-bottom: 1rem;
+  margin-bottom: var(--espai-4);
 }
 
 .field:last-child {
@@ -501,7 +502,7 @@ const tipusDiaHoraOptions = computed(() => [
 .grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 1rem;
+  gap: 0 var(--espai-4);
 }
 
 .flex {
@@ -517,19 +518,19 @@ const tipusDiaHoraOptions = computed(() => [
 }
 
 .gap-2 {
-  gap: 0.5rem;
+  gap: var(--espai-2);
 }
 
 .gap-3 {
-  gap: 1rem;
+  gap: var(--espai-4);
 }
 
 .mb-2 {
-  margin-bottom: 0.5rem;
+  margin-bottom: var(--espai-2);
 }
 
 .pl-3 {
-  padding-left: 1.25rem;
+  padding-left: var(--espai-5);
 }
 
 .font-bold {
@@ -537,11 +538,11 @@ const tipusDiaHoraOptions = computed(() => [
 }
 
 .text-sm {
-  font-size: 0.875rem;
+  font-size: var(--lletra-sm);
 }
 
 .text-xs {
-  font-size: 0.75rem;
+  font-size: var(--lletra-xs);
 }
 
 .text-color-secondary {

@@ -1,16 +1,18 @@
 import { createApp, watch } from 'vue'
 import PrimeVue from 'primevue/config'
+import { opcionsTema } from './temaPrimeVue'
 import ToastService from 'primevue/toastservice'
 import ConfirmationService from 'primevue/confirmationservice'
 import Tooltip from 'primevue/tooltip'
 import i18n, { primeLocales } from './i18n'
 import { registraTraductorErrors } from './api/errors.js'
 
-// Estils de PrimeVue (abans, l'ordre de les capes: el reinici, per sota del tema)
+// Ordre de les capes (el reinici, per sota del tema) abans de cap estil
 import './capes.css'
-import 'primevue/resources/themes/lara-light-blue/theme.css'
-import 'primevue/resources/primevue.min.css'
 import 'primeicons/primeicons.css'
+// Variables de color
+import './paleta.css'
+import './mides.css'
 // Aspecte comú de les taules de dades (Substitucions i Vigilàncies)
 import './taules.css'
 // Llistes d'opcions compactes per a tots els desplegables
@@ -22,6 +24,7 @@ import App from './App.vue'
 const app = createApp(App)
 
 app.use(PrimeVue, {
+  theme: opcionsTema,
   locale: primeLocales[i18n.global.locale.value] || primeLocales.ca,
   zIndex: { modal: 1200, overlay: 1200, menu: 1200, tooltip: 1100, toast: 1300 }
 })

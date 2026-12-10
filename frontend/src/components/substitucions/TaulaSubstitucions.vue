@@ -21,7 +21,7 @@
       </colgroup>
       <thead>
         <tr>
-          <th>{{ $t('common.hour') }}</th>
+          <th><i class="pi pi-clock icona-text" aria-hidden="true"></i>{{ $t('common.hour') }}</th>
           <th>
             <!-- L'ordre dins de cada hora: cada capçalera ordena per ella mateixa -->
             <button
@@ -32,11 +32,11 @@
               :aria-pressed="ordre === 'professor'"
               @click="emit('canvia-ordre', 'professor')"
             >
-              {{ $t('substitutions.columns.absentTeacher') }}
+              <i class="pi pi-user icona-text" aria-hidden="true"></i>{{ $t('substitutions.columns.absentTeacher') }}
               <i class="pi" :class="ordre === 'professor' ? 'pi-sort-alpha-down taula-substitucions__ordre--actiu' : 'pi-sort-alt'" aria-hidden="true"></i>
             </button>
           </th>
-          <th>{{ $t('common.subject') }}</th>
+          <th><i class="pi pi-book icona-text" aria-hidden="true"></i>{{ $t('common.subject') }}</th>
           <th>
             <button
               type="button"
@@ -46,13 +46,13 @@
               :aria-pressed="ordre === 'curs'"
               @click="emit('canvia-ordre', 'curs')"
             >
-              {{ $t('common.group') }}
+              <i class="pi pi-graduation-cap icona-text" aria-hidden="true"></i>{{ $t('common.group') }}
               <i class="pi" :class="ordre === 'curs' ? 'pi-sort-amount-down-alt taula-substitucions__ordre--actiu' : 'pi-sort-alt'" aria-hidden="true"></i>
             </button>
           </th>
-          <th>{{ $t('substitutions.columns.substitute') }}</th>
-          <th>{{ $t('common.comments') }}</th>
-          <th>{{ $t('common.status') }}</th>
+          <th><i class="pi pi-sync icona-text" aria-hidden="true"></i>{{ $t('substitutions.columns.substitute') }}</th>
+          <th><i class="pi pi-comment icona-text" aria-hidden="true"></i>{{ $t('common.comments') }}</th>
+          <th><i class="pi pi-flag icona-text" aria-hidden="true"></i>{{ $t('common.status') }}</th>
           <th class="taula-accions"></th>
         </tr>
       </thead>
@@ -195,14 +195,14 @@ table {
 }
 
 .taula-substitucions__ordre .pi {
-  color: #9ca3af;
-  font-size: 0.8rem;
+  color: var(--text-tenue);
+  font-size: var(--lletra-petita);
 }
 
 .taula-substitucions__ordre--actiu,
 .taula-substitucions__ordre .taula-substitucions__ordre--actiu {
-  color: var(--primary-color, #6366f1);
-  font-size: 0.8rem;
+  color: var(--principal-500);
+  font-size: var(--lletra-petita);
 }
 
 thead th {
@@ -219,8 +219,8 @@ thead th {
 
 .taula-substitucions__compte {
   margin-left: 0.6rem;
-  color: #4b5563;
-  font-size: 0.85rem;
+  color: var(--text-mitja);
+  font-size: var(--lletra-sm);
 }
 
 /* Mentre es recarrega, la taula es queda */
@@ -231,24 +231,24 @@ thead th {
 }
 
 .taula-substitucions__buida {
-  padding: 3rem 1rem;
-  color: #6b7280;
+  padding: 3rem var(--espai-4);
+  color: var(--text-color-secondary);
   text-align: center;
 }
 
 .taula-substitucions__buida .pi {
-  margin-bottom: 1rem;
+  margin-bottom: var(--espai-4);
   font-size: 3rem;
   color: #ccc;
 }
 
 .taula-substitucions__buida p {
-  margin-bottom: 0.5rem;
-  font-size: 1.1rem;
+  margin-bottom: var(--espai-2);
+  font-size: var(--lletra-subtitol);
 }
 
 /* En pantalles estretes conservem la taula i el desplaçament lateral. */
-@media (max-width: 600px) {
+@media (max-width: 720px) {
   table { min-width: 44rem; }
   .col-hora { width: 3.5rem; }
   .col-absent { width: 7.5rem; }

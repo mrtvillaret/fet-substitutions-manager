@@ -9,8 +9,8 @@
               <small class="field-help">{{ t('scheduler.steps.results.motorHelp') }}</small>
             </div>
             <div class="field-control">
-              <Dropdown
-                :aria-label="t('scheduler.steps.results.motorLabel')" inputId="motor"
+              <Select
+                :aria-label="t('scheduler.steps.results.motorLabel')" labelId="motor"
                 :modelValue="genConfig?.motor"
                 @update:modelValue="setGenConfigField('motor', $event)"
                 :options="motors"
@@ -29,9 +29,9 @@
                 <small class="field-help">{{ p.help }}</small>
               </div>
               <div class="field-control">
-                <Dropdown :aria-label="p.label"
+                <Select :aria-label="p.label"
                   v-if="p.type === 'select'"
-                  :inputId="`mp-${p.key}`"
+                  :labelId="`mp-${p.key}`"
                   :modelValue="genConfig?.[p.key]"
                   @update:modelValue="setGenConfigField(p.key, $event)"
                   :options="p.options"
@@ -64,9 +64,9 @@
               <div v-for="p in advancedParams" :key="p.key" class="motor-adv-card">
                 <label :for="`ap-${p.key}`">{{ p.label }}</label>
                 <small class="field-help">{{ p.help }}</small>
-                <Dropdown :aria-label="p.label"
+                <Select :aria-label="p.label"
                   v-if="p.type === 'select'"
-                  :inputId="`ap-${p.key}`"
+                  :labelId="`ap-${p.key}`"
                   :modelValue="genConfig?.[p.key]"
                   @update:modelValue="setGenConfigField(p.key, $event)"
                   :options="p.options"
@@ -116,7 +116,7 @@
                 @click="onClearPins?.()"
                 :label="t('scheduler.editable.unpinAll')"
                 icon="pi pi-lock-open"
-                severity="warning"
+                severity="warn"
                 size="small"
                 outlined
               />
@@ -141,7 +141,7 @@
 
       <div class="result-overview">
         <div class="card result-kpis-card">
-          <h3>📈 {{ t('scheduler.steps.results.statsTitle') }}</h3>
+          <h3><i class="pi pi-chart-line icona-text" aria-hidden="true"></i>{{ t('scheduler.steps.results.statsTitle') }}</h3>
           <div class="kpi-grid">
             <div class="kpi-item kpi-main">
               <span class="kpi-label">{{ t('scheduler.steps.results.kpis.totalCost') }}</span>
@@ -177,7 +177,7 @@
         </div>
 
         <div class="card incidencies-card result-incidencies screen-only">
-          <h3>⚠️ {{ t('scheduler.steps.results.incidentsTitle', { count: incidenciesCount }) }}</h3>
+          <h3><i class="pi pi-exclamation-triangle icona-text" aria-hidden="true"></i>{{ t('scheduler.steps.results.incidentsTitle', { count: incidenciesCount }) }}</h3>
           <div class="incidencies-scroll">
             <div class="incident-content">
               <template v-for="(grup, gIdx) in incidenciesAgrupades" :key="gIdx">
@@ -246,7 +246,7 @@
       </template>
 
       <div class="card incidencies-card print-only print-incidencies">
-        <h3>⚠️ {{ t('scheduler.steps.results.incidentsTitle', { count: incidenciesCount }) }}</h3>
+        <h3><i class="pi pi-exclamation-triangle icona-text" aria-hidden="true"></i>{{ t('scheduler.steps.results.incidentsTitle', { count: incidenciesCount }) }}</h3>
         <div class="incidencies-scroll">
           <div class="incident-content">
             <template v-for="(grup, gIdx) in incidenciesAgrupades" :key="`print-${gIdx}`">
@@ -270,7 +270,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { teCost } from '../incidentFormatters.js'
 import Button from 'primevue/button'
-import Dropdown from 'primevue/dropdown'
+import Select from 'primevue/select'
 import InputNumber from 'primevue/inputnumber'
 import Checkbox from 'primevue/checkbox'
 import ProgressSpinner from 'primevue/progressspinner'

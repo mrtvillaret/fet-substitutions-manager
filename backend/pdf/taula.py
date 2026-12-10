@@ -32,11 +32,11 @@ from vigilancies.files import FilaVigilancia
 
 
 @dataclass(frozen=True)
-class TipusTaula:
+class TipusTaula[Fila: (FilaSubstitucio, FilaVigilancia)]:
     """Què posa cada tipus de fila a les columnes lògiques."""
 
     etiquetes: dict[str, str]  # columna lògica -> etiqueta (sense traduir)
-    valors: Callable[[FilaSubstitucio | FilaVigilancia], dict[str, str]]  # fila -> {columna lògica: text}
+    valors: Callable[[Fila], dict[str, str]]  # fila -> {columna lògica: text}
 
 
 # Valors del perfil d'impressió si el perfil no els té
@@ -62,7 +62,7 @@ PER_DEFECTE = {
 REDUCCIO_COMPRESSIO = 0.85
 
 
-def _valors_substitucio(sub: FilaSubstitucio) -> dict:
+def _valors_substitucio(sub: FilaSubstitucio) -> dict[str, str]:
     substitut = sub.substitut or ""
     grup = sub.grup or ""
     aula = sub.aula or ""
@@ -81,7 +81,7 @@ def curs_vigilancia(vig: FilaVigilancia) -> str:
     return vig.nivell or ""
 
 
-def _valors_vigilancia(vig: FilaVigilancia) -> dict:
+def _valors_vigilancia(vig: FilaVigilancia) -> dict[str, str]:
     vigilant = vig.vigilant or ""
     return {
         "hora": vig.hora or "",
@@ -118,7 +118,7 @@ VIGILANCIES = TipusTaula(
 )
 
 
-NOTA_VIGILANCIES = "Les files en cursiva amb fons de color són vigilàncies d'examen."
+NOTA_VIGILANCIES = "En cursiva i amb fons de color: exàmens, activitats especials…"
 
 
 class EstilsPdf:
@@ -225,8 +225,8 @@ def etiqueta(columna: str, tipus_taula) -> str:
     return subs if subs == vigs else f"{subs} / {vigs}"
 
 
-def _fila(
-    est: EstilsPdf, tipus: TipusTaula, dada: FilaSubstitucio | FilaVigilancia, columnes: list, marcada: bool
+def _fila[Fila: (FilaSubstitucio, FilaVigilancia)](
+    est: EstilsPdf, tipus: TipusTaula[Fila], dada: Fila, columnes: list, marcada: bool
 ) -> list:
     """Una fila de dades; `marcada`: vigilància en un PDF amb substitucions
     (cursiva i fons de color)."""
@@ -301,10 +301,10 @@ def taula_del_dia(exp, dades_per_hora: dict, espai_a_ma: bool, combinada: bool, 
     return contingut
 
 
-def taula_per_hores(
+def taula_per_hores[Fila: (FilaSubstitucio, FilaVigilancia)](
     exp,
-    files: list[FilaSubstitucio | FilaVigilancia],
-    tipus: TipusTaula,
+    files: list[Fila],
+    tipus: TipusTaula[Fila],
     files_en_blanc: int = 0,
     marcada: bool = False,
 ):

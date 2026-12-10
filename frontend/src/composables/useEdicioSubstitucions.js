@@ -1,4 +1,4 @@
-import { avisaError, detallDError, filaJaNoExisteix } from '../api/errors.js'
+import { avisaError, avisaFallada, detallDError, filaJaNoExisteix } from '../api/errors.js'
 import { computed } from 'vue'
 import * as apiSubstitucions from '../api/substitucions.js'
 
@@ -123,12 +123,7 @@ export function useEdicioSubstitucions({ dataISO, totesAbsencies, substitucions,
         id: substitucio.id, substitut: substitucio.substitut, comentaris: substitucio.comentaris, updated_at: actual.updated_at, force: true
       }))) return
       if (await siJaNoExisteix(error)) return
-      avisaError(error, () => toast.add({
-        severity: 'error',
-        summary: t('common.error'),
-        detail: t('substitutions.errors.saveComment'),
-        life: 3000
-      }))
+      avisaFallada(toast, t, error, t('substitutions.errors.saveComment'))
     }
   }
 

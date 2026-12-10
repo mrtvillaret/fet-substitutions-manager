@@ -28,7 +28,7 @@ from substitucions.repositories import SubstitucioRepository
 from substitucions.visibilitat import motiu_per_amagar
 
 
-def _orfenes(db, dia: DiaEscolar, ids_buidats: set[str]) -> int:
+def _orfenes(db, dia: DiaEscolar, ids_buidats: set[str | int]) -> int:
     no_substituir = NoSubstituirRepository.vigents_a(db, dia.data)
     mares = {
         (fila.hora, fila.substitut.strip(), activitat)
@@ -46,7 +46,7 @@ def _orfenes(db, dia: DiaEscolar, ids_buidats: set[str]) -> int:
 
 def _processa_centre(centre: str, aplica: bool) -> tuple[int, int, int, int]:
     fixa_institucio_peticio(centre)
-    recompte = Counter()
+    recompte: Counter[str] = Counter()
     orfenes = sense_horari = 0
     with database.get_data_db_session(centre, nomes_lectura=not aplica) as db:
         carrega_prioritats(db)

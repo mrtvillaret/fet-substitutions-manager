@@ -203,12 +203,16 @@ def _violacions(fonts, excepcions=None, comprova_excepcions=True):
                 if desti in moduls:
                     graf[modul].add(desti)
                 intern = desti.split(".")[0] in arrels
-                if (_es_base(modul) or modul.startswith("schema_migrations.")) and intern and not _es_base(desti):
-                    if not (
+                if (
+                    (_es_base(modul) or modul.startswith("schema_migrations."))
+                    and intern
+                    and not _es_base(desti)
+                    and not (
                         (modul == "database" or modul.startswith("schema_migrations."))
                         and desti.startswith("schema_migrations.")
-                    ):
-                        errors.append(f"{lloc}: base depèn del domini: {desti}")
+                    )
+                ):
+                    errors.append(f"{lloc}: base depèn del domini: {desti}")
                 if path.endswith("/repositories.py") and intern:
                     if not (_es_base(desti) or desti.endswith((".repositories", ".files"))):
                         errors.append(f"{lloc}: repositori depèn d’una capa superior: {desti}")
@@ -236,8 +240,8 @@ def _violacions(fonts, excepcions=None, comprova_excepcions=True):
                     and not (desti in PECES_NEUTRES_PLANIFICADOR or desti == "textos")
                 ):
                     errors.append(f"{lloc}: peça neutra depèn de l’aplicació: {desti}")
-                if modul in MOTOR_PUR:
-                    if (
+                if modul in MOTOR_PUR and (
+                    (
                         intern
                         and not (
                             desti in MOTOR_PUR
@@ -245,8 +249,10 @@ def _violacions(fonts, excepcions=None, comprova_excepcions=True):
                             or desti == "textos"
                             or desti in PECES_NEUTRES_PLANIFICADOR
                         )
-                    ) or desti.split(".")[0] in {"fastapi", "starlette", "sqlalchemy", "pydantic"}:
-                        errors.append(f"{lloc}: motor depèn de l’aplicació web: {desti}")
+                    )
+                    or desti.split(".")[0] in {"fastapi", "starlette", "sqlalchemy", "pydantic"}
+                ):
+                    errors.append(f"{lloc}: motor depèn de l’aplicació web: {desti}")
         for node in ast.walk(tree):
             if not isinstance(node, ast.Call):
                 continue

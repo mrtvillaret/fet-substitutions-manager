@@ -51,7 +51,9 @@ covers the whole workflow in a single, self-hostable, free application.
 
 ## Architecture
 
-**Stack:** FastAPI + Vue 3 + PrimeVue · SQLite · Docker + Caddy
+**Stack:** FastAPI + Vue 3 + PrimeVue 4 · SQLite · Docker + Caddy
+
+### Topology (runtime)
 
 ```
 Caddy (reverse proxy + HTTPS)
@@ -62,21 +64,47 @@ data/
   ├── auth.db          # Global users
   └── {institution}/
       ├── gestor.db    # School data
-      ├── *.xml        # School's FET timetable
-      └── exports/     # Generated PDFs
+      └── *.xml        # School's FET timetable (PDFs are not stored: they are generated and sent)
 ```
 
-The FastAPI backend exposes the API under `/api/*`, handles XML timetable parsing,
-automatic assignment of substitutes and invigilators, and PDF export. The Vue 3 +
-PrimeVue frontend organises navigation into tabs: substitutions, invigilation,
-groups and the exam scheduler. The scheduling engine (`planificador/motor/`) ships
-three strategies (greedy, backtracking and simulated annealing) with a
-configurable constraint model.
+### Backend (FastAPI)
 
-The logic called by the routes lives in `serveis/` (the state of a day,
-`DiaEscolar`, and the single rule for when a substitute can no longer cover;
-generating substitutions, marking absences, validating before the PDF), and the
-assignment engine in `core/`.
+- `main.py` — entry point, registers each module's routers under `/api/*`
+- One package per module (`substitucions/`, `vigilancies/`, `grups/`, `horari/`,
+  `pdf/`, `planificador/`, `auth/`, `usuaris/`...), each with `router.py`
+  (HTTP only), `schemas.py`, `services.py` (rules, no HTTP) and
+  `repositories.py` (queries); details and the rules between layers are in
+  `ARQUITECTURA.md`
+- `substitucions/domain.py` — `DiaEscolar`: the state of a day, read once, and
+  the rule for when a substitute can no longer cover
+- `planificador/motor/` — exam scheduling engine with 3 strategies (greedy v2,
+  backtracking v2-backtrack, simulated annealing v3) and a configurable
+  constraint model
+- `pdf/` — PDFs (substitutions, invigilation, intervals, available teachers,
+  and management and per-teacher reports)
+- `models.py` — SQLAlchemy models; `schema_migrations/` — migrations (Alembic)
+- `auth/` — JWT authentication with an httpOnly cookie; the session expires
+  after 1 h of inactivity (it is renewed while you work) and at most 24 h
+  after logging in
+- `usuaris/` — user management (school admin and superadmin)
+- `prioritats/` — order and weight of the activities used to choose
+  substitutes, and "Do not substitute"
+- `absencia_coberta/` — covered absences: an absent teacher whose classes are
+  covered in the XML is left out of the timetable for the days of the absence
+- `noms.py` — teacher, subject and room names, without leading or trailing
+  spaces (`migracions/noms_nets.py` adapts the stored data)
+
+### Frontend (Vue 3)
+
+- No Vue Router: the screen, the working date and the open dialog are kept in
+  the address (`src/adreca.js`), so "Back" and direct links work
+- 4 main views: `SubstitucionsView`, `VigilanciesView`, `GrupsView`,
+  `SchedulerView` (exam scheduler)
+- Composables in `views/scheduler/use*.js` for the logic of each part of the
+  scheduler (API, results, constraints, slots, incidents)
+- i18n with `vue-i18n`: translations in `locales/{ca,es,en,it}.json`
+- Global state (user, school, working date) in `src/composables/`; HTTP calls
+  only in `src/api/`
 
 ### Rules
 
@@ -90,10 +118,7 @@ assignment engine in `core/`.
   substitute or by other teachers) is left out of everything during the
   period: they neither cover, nor are covered, nor supervise.
 
-Over 700 tests (`cd backend && pytest tests/`) on temporary institutions with
-the sample timetable.
-
-For the full dependency map and the rules in detail see
+For the full dependency map, the rules in detail and the generation flow, see
 [ARQUITECTURA.md](ARQUITECTURA.md) (in Catalan).
 
 ---
@@ -102,7 +127,7 @@ For the full dependency map and the rules in detail see
 
 To try the app with the bundled sample data, without Docker or a domain.
 
-**Requirements:** Python 3.10+ and Node.js 22+
+**Requirements:** Python 3.13 (3.12 at least) and Node.js 22 or later
 
 ### 1. Clone
 
@@ -131,7 +156,8 @@ The backend automatically creates the databases (`auth.db` and
 `data/{APP_INSTITUCIO}/gestor.db`) on first start and, if there are no users
 yet, a super_admin from `ADMIN_USERNAME`/`ADMIN_PASSWORD` in `.env`.
 
-API at `http://localhost:8000` · Docs at `http://localhost:8000/docs`.
+API at `http://localhost:8000` · Docs at `http://localhost:8000/docs`
+(only with `ENVIRONMENT=development`; in any other environment they are not published).
 
 ### 3. Frontend
 
@@ -149,8 +175,21 @@ via Vite.
 
 ### 4. Load the sample data
 
-Once inside, go to **Settings > Import XML** and upload `data/exemple/teachers.xml`.
+Once inside, go to **Settings > System & Files > FET XML file** and upload `data/exemple/teachers.xml`.
 It is a sample timetable generated with FET.
+
+### 5. Tests (optional)
+
+```bash
+cd backend
+pip install -r requirements-dev.txt
+# the PDF tests need pdftotext (Debian/Ubuntu: sudo apt-get install poppler-utils)
+pytest tests/
+```
+
+Over 2,600 tests on temporary institutions with the sample timetable; most of
+them go through the API and check what is stored in the database. The
+scheduler regression tests also use the sample timetable.
 
 ---
 
@@ -163,6 +202,8 @@ and serves the app at `http://localhost:8080`.
 ```bash
 cp .env.example .env
 cp docker-compose.local.yml.example docker-compose.local.yml
+# The backend runs as UID 10001 and must be able to write to data/
+sudo chown -R 10001:10001 data
 # Edit .env: generate SECRET_KEY (openssl rand -hex 32), set COOKIE_SECURE=false
 # (required for plain HTTP) and an ADMIN_PASSWORD
 
@@ -192,6 +233,8 @@ cd fet-substitutions-manager
 cp .env.example .env
 cp Caddyfile.example Caddyfile
 cp docker-compose.yml.example docker-compose.yml
+# The backend runs as UID 10001 and must be able to write to data/
+sudo chown -R 10001:10001 data
 ```
 
 Edit `.env`:
@@ -200,7 +243,7 @@ Edit `.env`:
 SECRET_KEY=        # required — generate with: openssl rand -hex 32
 APP_INSTITUCIO=school_name          # slug without spaces/accents
 ADMIN_INSTITUCIO=school_name        # identical to APP_INSTITUCIO
-ADMIN_PASSWORD=a-strong-password
+ADMIN_PASSWORD=a-strong-password   # required on first start
 ```
 
 Edit `Caddyfile` and replace `el-teu-domini.exemple.com` with your real domain
@@ -227,7 +270,7 @@ removed from the environment after use.
 - Log in as `super_admin` with the password set in `ADMIN_PASSWORD`
 - **Change the password** immediately from Settings > Users
 - Upload your school's XML (generated by [FET](https://lalescu.ro/liviu/fet/))
-  from Settings > Import XML
+  from Settings > System & Files > FET XML file
 
 ### Access log
 
@@ -240,6 +283,47 @@ are stored. The example ships with a configurable retention period.
 cd /path/to/project
 git pull
 docker compose up --build -d
+```
+
+If the new version includes a schema migration, the backend will not start
+until the databases have been migrated: back up `data/` and use
+`scripts.migra_esquemes` (`--comprova`, then `--aplica --backup-dir`; see
+«Esquemes i configuració persistent» in [ARQUITECTURA.md](ARQUITECTURA.md), in Catalan).
+
+---
+
+## Project structure
+
+```
+fet-substitutions-manager/
+├── backend/
+│   ├── main.py                # FastAPI app + startup
+│   ├── substitucions/, vigilancies/, grups/, horari/, pdf/...
+│   │                          # One package per module: router, schemas, services, repositories
+│   ├── planificador/          # Exam scheduler (motor/: the engine)
+│   ├── config/                # Configuration, constants, settings
+│   ├── schema_migrations/     # Schema migrations (Alembic)
+│   ├── requirements.txt
+│   ├── Dockerfile
+│   └── .env.example
+├── frontend/
+│   ├── src/
+│   │   ├── App.vue
+│   │   ├── views/             # SubstitucionsView, VigilanciesView, SchedulerView...
+│   │   ├── components/        # Dialogs, navbar, etc.
+│   │   └── locales/           # Translations ca/es/en/it
+│   ├── Dockerfile
+│   └── package.json
+├── data/
+│   └── exemple/
+│       └── teachers.xml       # Sample timetable generated with FET
+├── scripts/
+│   ├── setup-server.sh        # Initial server setup
+│   └── sync-server.sh.example # Server sync script
+├── docker-compose.yml.example      # Docker Compose template (copy to docker-compose.yml)
+├── docker-compose.local.yml.example # Template for local testing without a domain
+├── Caddyfile.example          # Caddy template (copy to Caddyfile)
+└── .env.example               # Environment variables template (copy to .env)
 ```
 
 ---
@@ -258,7 +342,7 @@ your preferred tool (cron + rsync, rclone to a cloud, etc.).
 
 ```bash
 # Minimal rsync example
-rsync -a /opt/gestor/data/ /backup/gestor-data/
+rsync -a /path/to/project/data/ /backup/gestor-data/
 ```
 
 ---

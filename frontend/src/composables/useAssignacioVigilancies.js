@@ -1,4 +1,4 @@
-import { avisaError, detallDError } from '../api/errors.js'
+import { avisaError, avisaFallada, detallDError } from '../api/errors.js'
 import { ref, computed } from 'vue'
 import * as apiVigilancies from '../api/vigilancies.js'
 
@@ -108,6 +108,8 @@ export function useAssignacioVigilancies({ dataISO, vigilancies, toast, t, confi
           icon: 'pi pi-question-circle',
           acceptLabel: t('vigilancies.confirm.assignAvailableAccept', { count: pendents }, pendents),
           rejectLabel: t('vigilancies.confirm.assignAvailableReject'),
+          acceptIcon: 'pi pi-check',
+          rejectIcon: 'pi pi-times',
           accept: async () => {
             // FASE 2: Assignar disponibles
             assignantPendents.value = true
@@ -179,12 +181,7 @@ export function useAssignacioVigilancies({ dataISO, vigilancies, toast, t, confi
           await carregarVigilancies()
         } catch (err) {
           console.error('Error netejant assignacions:', err)
-          avisaError(err, () => toast.add({
-            severity: 'error',
-            summary: t('common.error'),
-            detail: t('vigilancies.errors.clear'),
-            life: 3000
-          }))
+          avisaFallada(toast, t, err, t('vigilancies.errors.clear'))
         }
       }
     })
@@ -226,12 +223,7 @@ export function useAssignacioVigilancies({ dataISO, vigilancies, toast, t, confi
       await recarregaLlistat()
     } catch (err) {
       console.error('Error ordenant vigilàncies:', err)
-      avisaError(err, () => toast.add({
-        severity: 'error',
-        summary: t('common.error'),
-        detail: t('vigilancies.errors.sort'),
-        life: 3000
-      }))
+      avisaFallada(toast, t, err, t('vigilancies.errors.sort'))
     } finally {
       ordenant.value = false
     }

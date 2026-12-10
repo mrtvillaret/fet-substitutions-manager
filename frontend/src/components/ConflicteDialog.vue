@@ -3,20 +3,20 @@
     :visible="visible"
     modal
     :closable="false"
-    :header="title"
+    :header="$t('common.conflict.title')"
     class="conflicte-dialog"
     @update:visible="onVisibleChange"
   >
-    <p class="conflicte-message">{{ message }}</p>
+    <p class="conflicte-message">{{ $t('common.conflict.message') }}</p>
     <template #footer>
       <Button
-        :label="reloadLabel"
+        :label="$t('common.conflict.reload')"
         class="p-button-text"
         @click="handleReload"
       />
       <Button
-        :label="overwriteLabel"
-        class="p-button-warning"
+        :label="$t('common.conflict.overwrite')"
+        class="p-button-warn"
         @click="handleOverwrite"
       />
     </template>
@@ -27,12 +27,9 @@
 import Dialog from 'primevue/dialog'
 import Button from 'primevue/button'
 
+// Els textos són sempre els mateixos (common.conflict.*): el diàleg els posa
 defineProps({
-  visible: { type: Boolean, default: false },
-  title: { type: String, required: true },
-  message: { type: String, required: true },
-  reloadLabel: { type: String, required: true },
-  overwriteLabel: { type: String, required: true }
+  visible: { type: Boolean, default: false }
 })
 
 const emit = defineEmits(['update:visible', 'reload', 'overwrite'])

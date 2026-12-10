@@ -2,9 +2,11 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { ref, computed, nextTick, watch } from 'vue'
 import { carregaBlocVista } from './support/carregaBlocVista.js'
+import { TALL_MOBIL, finsA } from '../src/puntsDeTall.js'
 import { DIALEGS, llegeixAdreca, escriuAdreca, pasHistorial, dataDeIso } from '../src/adreca.js'
 import { dataIso } from '../src/dates.js'
 import { esEntrada } from '../src/api/usuaris.js'
+import { gestorErrors } from '../src/api/client.js'
 import { dialegsInterns, registraDialegIntern, dialegInternObert, tancaDialegIntern } from '../src/dialegsInterns.js'
 // Navegador de prova: adreça i historial amb entrades, «Enrere» i popstate
 function navegador(adreca = '/') {
@@ -47,7 +49,7 @@ function prepara({ adreca = '/', rol = 'admin', vueWatch = () => {} } = {}) {
   const window = navegador(adreca)
   const dataTreball = ref(new Date('2026-04-20T12:00:00'))
   const apiUsuaris={perfil:async()=>{peticions.push('perfil');return{data:{role:rol,idioma:'ca',institucio:'exemple'}}},surt:async()=>{peticions.push('sortir')},entra:async x=>{peticions.push(['login',x]);return{data:{}}},entraDelegacio:async(...x)=>peticions.push(['delegacio',...x]),esEntrada}
-  const p=carregaBlocVista('useAplicacio', {...dependents,dependents,console:{error:(...a)=>errors.push(a)},ref,computed,nextTick,watch:vueWatch,onMounted:x=>mounted.push(x),onBeforeUnmount:x=>unmounted.push(x),window,URLSearchParams,URL,setInterval,clearInterval,dataTreball,ambDataTreball:()=>({params:{data:'2026-04-20'}}),dataIso,apiUsuaris,configuracioHorari:async x=>{peticions.push(['config',x]);return{num_hores:7}},llistaCursos:async()=>[{id:1,nom:'Prova',data_inici:'2026-01-01',data_fi:null}],BASE:'/',esRutaLocal:x=>x.startsWith('/')&&!x.startsWith('//'),vigilaVersio:()=>()=>peticions.push('desmuntat'),clientHttp:{defaults:{},interceptors:{response:{use:(...x)=>interceptors.push(x)}}},setLocale:x=>peticions.push(['idioma',x]),missatgeDError:async()=> 'error',DIALEGS,llegeixAdreca,escriuAdreca,pasHistorial,dataDeIso,dialegInternObert,tancaDialegIntern})
+  const p=carregaBlocVista('useAplicacio', {...dependents,dependents,console:{error:(...a)=>errors.push(a)},ref,computed,nextTick,watch:vueWatch,onMounted:x=>mounted.push(x),onBeforeUnmount:x=>unmounted.push(x),window,URLSearchParams,URL,setInterval,clearInterval,dataTreball,ambDataTreball:()=>({params:{data:'2026-04-20'}}),dataIso,apiUsuaris,configuracioHorari:async x=>{peticions.push(['config',x]);return{num_hores:7}},llistaCursos:async()=>[{id:1,nom:'Prova',data_inici:'2026-01-01',data_fi:null}],BASE:'/',esRutaLocal:x=>x.startsWith('/')&&!x.startsWith('//'),vigilaVersio:()=>()=>peticions.push('desmuntat'),configuraClient:({base,...gestors})=>interceptors.push([base,gestorErrors(gestors)]),setLocale:x=>peticions.push(['idioma',x]),missatgeDError:async()=> 'error',DIALEGS,TALL_MOBIL,finsA,llegeixAdreca,escriuAdreca,pasHistorial,dataDeIso,dialegInternObert,tancaDialegIntern})
   return{...p,peticions,avisos,errors,mounted,unmounted,interceptors,apiUsuaris,window}
 }
 test('App: un canvi de pestanya espera la decisió de Grups',async()=>{const p=prepara();p.tabActiu.value='grups';p.grupsRef.value={potSortir:async()=>false};assert.equal(await p.canviaTab('vigilancies'),false);assert.equal(p.tabActiu.value,'grups');p.grupsRef.value={potSortir:async()=>true};assert.equal(await p.canviaTab('vigilancies'),true)})

@@ -26,6 +26,13 @@ export const registraTraductorErrors = (i18n) => { traductor = i18n }
 const esDetallEstructurat = detail => detail !== null && typeof detail === 'object' && !Array.isArray(detail)
 export const esDetallDePantalla = error => esDetallEstructurat(error?.response?.data?.detail)
 
+// Sense horari (cap XML a la data): no és cap error, la pantalla diu què cal fer.
+// El backend ho marca a l'arrel del cos o dins del detall, segons la ruta.
+export const esSenseXml = (error) => {
+  const cos = error?.response?.data
+  return cos?.xml_missing === true || cos?.detail?.xml_missing === true
+}
+
 const textDelCos = (cos) => {
   const detail = cos?.detail
   if (esDetallEstructurat(detail)) return undefined
@@ -65,6 +72,11 @@ export const avisaError = (error, mostrar) => {
   marcaAvisat(error)
   return mostrar()
 }
+
+// L'avís d'error habitual d'una pantalla (vermell, «Error», 3 s), un sol cop per
+// error. `detail`: el text que l'acompanya.
+export const avisaFallada = (toast, t, error, detail) =>
+  avisaError(error, () => toast.add({ severity: 'error', summary: t('common.error'), detail, life: 3000 }))
 
 // Si l'error diu que la fila (substitució o vigilància) ja no existeix: l'ha
 // esborrada un altre dispositiu. La pantalla ho diu i torna a carregar la llista.

@@ -1,4 +1,4 @@
-import { avisaError } from '../api/errors.js'
+import { avisaFallada } from '../api/errors.js'
 import { ref, watch, computed } from 'vue'
 import * as apiConfiguracio from '../api/configuracio'
 import * as apiEstadistiques from '../api/estadistiques'
@@ -7,7 +7,7 @@ import { desaPdf } from '../desaPdf.js'
 import { dataTreball } from '../dataTreball'
 import { dataIso } from '../dates'
 import { ordenaAlfabeticament } from '../ordreAlfabetic'
-import { localizeBackendDayName } from '../views/scheduler/textUtils'
+import { localizeBackendDayName } from '../dates'
 
 export function useEstadistiques(dependents) {
   const { props, emit, t, toast } = dependents
@@ -23,18 +23,6 @@ export function useEstadistiques(dependents) {
   const temporalStats = ref(null)
   const classesStats = ref({ classes: [] })
   const professorsResum = ref({ professors: [] })
-  const professorDetailVisible = ref(false)
-  const professorDetail = ref(null)
-  const detailLoading = ref(false)
-  const frangesVisible = ref(false)
-  const frangesLoading = ref(false)
-  const frangesData = ref(null)
-  const frangesDia = ref('')
-  const frangesHora = ref('')
-  const classesDetailVisible = ref(false)
-  const classesDetailLoading = ref(false)
-  const classesDetailData = ref(null)
-  const classesSeleccionades = ref([])
 
   // Informes PDF
   const generantDireccio = ref(false)
@@ -192,12 +180,7 @@ export function useEstadistiques(dependents) {
       } catch (error) {
         if (versio !== versioCarrega) return
         console.error('Error carregant estadístiques:', error)
-        avisaError(error, () => toast.add({
-          severity: 'error',
-          summary: t('common.error'),
-          detail: t('stats.errors.load'),
-          life: 3000
-        }))
+        avisaFallada(toast, t, error, t('stats.errors.load'))
       } finally {
         if (versio === versioCarrega) {
           loading.value = false
@@ -209,9 +192,6 @@ export function useEstadistiques(dependents) {
     return carregaEnCurs
   }
 
-  // El tipus de fila de substitució (ABSENCIA, SERVEI...), en l'idioma triat
-  const nomTipusFila = (tipus) => (tipus ? t(`stats.detail.types.${tipus}`) : '')
-
   const formatPercent = (value, total) => {
     if (!total || total <= 0) return '0%'
     const percent = Math.min(100, Math.round((value / total) * 100))
@@ -222,118 +202,6 @@ export function useEstadistiques(dependents) {
     if (!maxValue || maxValue <= 0) return '0%'
     const percent = Math.min(100, Math.round((value / maxValue) * 100))
     return `${percent}%`
-  }
-
-  const formatProfessors = (professors) => {
-    if (!professors || professors.length === 0) return '-'
-    return professors.map((p) => `${p.professor} (${p.total})`).join(', ')
-  }
-
-  const obrirResumFranges = () => {
-    if (!frangesDia.value) {
-      frangesDia.value = diesDisponibles.value[0] || ''
-    }
-    if (!frangesHora.value) {
-      frangesHora.value = horesDisponibles.value[0] || ''
-    }
-    frangesVisible.value = true
-    if (frangesDia.value && frangesHora.value) {
-      carregarFranges()
-    }
-  }
-
-  const carregarFranges = async () => {
-    if (!frangesDia.value || !frangesHora.value) return
-    frangesLoading.value = true
-    try {
-      const params = {
-        ...paramsDelFiltre(),
-        dia: frangesDia.value,
-        hora: frangesHora.value
-      }
-      const resp = await apiEstadistiques.franges({ params })
-      frangesData.value = resp.data
-    } catch (error) {
-      console.error('Error carregant franges:', error)
-      avisaError(error, () => toast.add({
-        severity: 'error',
-        summary: t('common.error'),
-        detail: t('stats.errors.slots'),
-        life: 3000
-      }))
-    } finally {
-      frangesLoading.value = false
-    }
-  }
-
-  const onProfessorRowClick = async (event) => {
-    const prof = event?.data?.professor
-    if (!prof) return
-    detailLoading.value = true
-    professorDetailVisible.value = true
-    try {
-      const params = paramsDelFiltre()
-      const resp = await apiEstadistiques.professor(prof, { params })
-      professorDetail.value = resp.data
-    } catch (error) {
-      console.error('Error carregant detall professor:', error)
-      avisaError(error, () => toast.add({
-        severity: 'error',
-        summary: t('common.error'),
-        detail: t('stats.errors.teacherDetail'),
-        life: 3000
-      }))
-    } finally {
-      detailLoading.value = false
-    }
-  }
-
-  const obrirDetallClasses = (grup = null) => {
-    if (grup) {
-      classesSeleccionades.value = [grup]
-    } else if (!classesSeleccionades.value.length && classesDisponibles.value.length) {
-      classesSeleccionades.value = [classesDisponibles.value[0].value]
-    }
-    classesDetailVisible.value = true
-  }
-
-  const onClasseRowClick = (event) => {
-    const grup = event?.data?.grup
-    if (!grup) return
-    obrirDetallClasses(grup)
-    carregarDetallClasses()
-  }
-
-  const carregarDetallClasses = async () => {
-    if (!classesSeleccionades.value.length) {
-      toast.add({
-        severity: 'warn',
-        summary: t('stats.classes.selectionRequired'),
-        detail: t('stats.classes.selectAtLeastOne'),
-        life: 2500
-      })
-      return
-    }
-
-    classesDetailLoading.value = true
-    try {
-      const params = {
-        ...paramsDelFiltre(),
-        grups: classesSeleccionades.value
-      }
-      const resp = await apiEstadistiques.detallClasses({ params })
-      classesDetailData.value = resp.data
-    } catch (error) {
-      console.error('Error carregant detall classes:', error)
-      avisaError(error, () => toast.add({
-        severity: 'error',
-        summary: t('common.error'),
-        detail: t('stats.errors.classesDetail'),
-        life: 3000
-      }))
-    } finally {
-      classesDetailLoading.value = false
-    }
   }
 
   const tancar = () => {
@@ -417,18 +285,6 @@ export function useEstadistiques(dependents) {
     temporalStats,
     classesStats,
     professorsResum,
-    professorDetailVisible,
-    professorDetail,
-    detailLoading,
-    frangesVisible,
-    frangesLoading,
-    frangesData,
-    frangesDia,
-    frangesHora,
-    classesDetailVisible,
-    classesDetailLoading,
-    classesDetailData,
-    classesSeleccionades,
     generantDireccio,
     generantProfessor,
     informeProfessorSeleccionat,
@@ -436,6 +292,7 @@ export function useEstadistiques(dependents) {
     informeProfessorsOpcions,
     frangesHorari,
     horesTriades,
+    paramsDelFiltre,
     diesOpcions,
     horesDisponibles,
     topAbsents,
@@ -448,16 +305,8 @@ export function useEstadistiques(dependents) {
     inicialitzarDates,
     recarregaSiCanviaElFiltre,
     carregarEstadistiques,
-    nomTipusFila,
     formatPercent,
     formatBarWidth,
-    formatProfessors,
-    obrirResumFranges,
-    carregarFranges,
-    onProfessorRowClick,
-    obrirDetallClasses,
-    onClasseRowClick,
-    carregarDetallClasses,
     tancar,
     generarInformeDireccio,
     generarInformeProfessor,

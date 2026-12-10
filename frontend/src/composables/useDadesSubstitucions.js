@@ -1,15 +1,15 @@
-import { avisaError } from '../api/errors.js'
+import { avisaError, esSenseXml } from '../api/errors.js'
 import { ref, computed } from 'vue'
 import * as apiSubstitucions from '../api/substitucions.js'
 import { llista as llistaVigilancies } from '../api/vigilancies.js'
 import * as apiPdf from '../api/pdf.js'
 import * as apiHorari from '../api/horari.js'
 import { ambDataTreball } from '../dataTreball.js'
-import { dataIso } from '../dates.js'
+import { dataCurta, dataIso, dataLlarga } from '../dates.js'
 import { ordenaAlfabeticament } from '../ordreAlfabetic.js'
 
 // Publica el dia complet amb els disponibles i descarta les càrregues antigues.
-export function useDadesSubstitucions({ dataTreball, locale, toast, t }) {
+export function useDadesSubstitucions({ dataTreball, locale }) {
   // State
   const avisosEncadenades = ref([])
   const substitucions = ref([]) // les files del dia que es veuen (les tria el backend)
@@ -21,7 +21,8 @@ export function useDadesSubstitucions({ dataTreball, locale, toast, t }) {
   // del desplegable, sense que es puguin triar, perquè qui els busqui els trobi
   const absenciesCobertes = ref([])  // [{ professor, data_final }]
   const horesDisponibles = ref([])
-  const xmlMissingNotified = ref(false)
+  // Sense XML a la data: un sol missatge a la pantalla (AvisSenseHorari)
+  const senseXml = ref(false)
   const loading = ref(false)
   const errorCarregaSubstitucions = ref(false)
   let idCarregaSubstitucions = 0
@@ -30,19 +31,10 @@ export function useDadesSubstitucions({ dataTreball, locale, toast, t }) {
   const dataISO = computed(() => dataIso(dataTreball.value))
 
   const dataFormatada = computed(() => {
-    return dataTreball.value.toLocaleDateString(locale.value || 'ca-ES', {
-      weekday: 'long',
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric'
-    })
+    return dataLlarga(dataTreball.value, locale.value)
   })
 
-  const dataISOCurta = computed(() =>
-    dataTreball.value.toLocaleDateString(locale.value || 'ca-ES', {
-      day: '2-digit', month: '2-digit', year: 'numeric'
-    })
-  )
+  const dataISOCurta = computed(() => dataCurta(dataTreball.value, locale.value))
 
 
   const substitucionsAssignades = computed(() =>
@@ -84,6 +76,7 @@ export function useDadesSubstitucions({ dataTreball, locale, toast, t }) {
     if (!silenci) {
       loading.value = true
       errorCarregaSubstitucions.value = false
+      senseXml.value = false
     }
     // La taula d'abans es queda (difuminada i sense accions) fins que arriben
     // totes les dades: es substitueix de cop, sense parpelleig ni perdre el
@@ -119,7 +112,8 @@ export function useDadesSubstitucions({ dataTreball, locale, toast, t }) {
       totesAbsencies.value = []
       vigilanciesCount.value = 0
       avisosEncadenades.value = []
-      avisaError(error, () => { errorCarregaSubstitucions.value = true })
+      if (esSenseXml(error)) senseXml.value = true
+      else avisaError(error, () => { errorCarregaSubstitucions.value = true })
     } finally {
       if (idCarrega === idCarregaSubstitucions) loading.value = false
     }
@@ -155,11 +149,9 @@ export function useDadesSubstitucions({ dataTreball, locale, toast, t }) {
   }
 
 
-  // Sense XML a la data: un sol avís per visita (el diuen tant les hores com els professors)
+  // Sense XML a la data (ho diuen tant les hores com els professors)
   const avisaSiFaltaXml = (resposta) => {
-    if (!resposta?.xml_missing || xmlMissingNotified.value) return
-    toast.add({ severity: 'warn', summary: t('common.warning'), detail: t('common.xmlMissing'), life: 4000 })
-    xmlMissingNotified.value = true
+    if (resposta?.xml_missing) senseXml.value = true
   }
 
   // Com les altres càrregues: una resposta d'un dia que ja no és a la pantalla no es publica
@@ -191,5 +183,5 @@ export function useDadesSubstitucions({ dataTreball, locale, toast, t }) {
   }
 
 
-  return { avisosEncadenades, substitucions, totesAbsencies, vigilanciesCount, professors, absenciesCobertes, horesDisponibles, loading, errorCarregaSubstitucions, dataISO, dataFormatada, dataISOCurta, substitucionsAssignades, substitucionsPendents, ordreFiles, canviaOrdre, carregarSubstitucions, carregarTotesAbsencies, carregarProfessors, carregarHores }
+  return { avisosEncadenades, substitucions, totesAbsencies, vigilanciesCount, professors, absenciesCobertes, horesDisponibles, loading, errorCarregaSubstitucions, senseXml, dataISO, dataFormatada, dataISOCurta, substitucionsAssignades, substitucionsPendents, ordreFiles, canviaOrdre, carregarSubstitucions, carregarTotesAbsencies, carregarProfessors, carregarHores }
 }

@@ -28,9 +28,11 @@ def backup_database(path, destination):
     with destination.open("xb"):
         pass
     destination.chmod(0o600)
-    with sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True) as source:
-        with sqlite3.connect(destination) as target:
-            source.backup(target)
+    with (
+        sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True) as source,
+        sqlite3.connect(destination) as target,
+    ):
+        source.backup(target)
 
 
 def run(databases, *, apply=False, backup_dir=None):

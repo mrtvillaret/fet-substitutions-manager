@@ -1,4 +1,4 @@
-import { avisaError, detallDError } from '../api/errors.js'
+import { avisaFallada, detallDError } from '../api/errors.js'
 import { computed, ref } from 'vue'
 import * as apiExamens from '../api/configuracioExamens.js'
 
@@ -61,12 +61,7 @@ export function useAfinitatsExamens({ toast, t }) {
       })
     } catch (error) {
       console.error('Error desant afinitats:', error)
-      avisaError(error, () => toast.add({
-        severity: 'error',
-        summary: t('common.error'),
-        detail: detallDError(error) || t('examConfig.errors.saveAffinities'),
-        life: 3000
-      }))
+      avisaFallada(toast, t, error, detallDError(error) || t('examConfig.errors.saveAffinities'))
     }
   }
 

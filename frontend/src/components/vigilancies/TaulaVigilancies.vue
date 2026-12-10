@@ -32,13 +32,13 @@
             />
           </th>
           <th></th>
-          <th>{{ $t('common.hour') }}</th>
-          <th>{{ $t('vigilancies.columns.level') }}</th>
-          <th>{{ $t('vigilancies.columns.type') }}</th>
-          <th>{{ $t('common.group') }}</th>
+          <th><i class="pi pi-clock icona-text" aria-hidden="true"></i>{{ $t('common.hour') }}</th>
+          <th><i class="pi pi-chart-bar icona-text" aria-hidden="true"></i>{{ $t('vigilancies.columns.level') }}</th>
+          <th><i class="pi pi-pen-to-square icona-text" aria-hidden="true"></i>{{ $t('vigilancies.columns.type') }}</th>
+          <th><i class="pi pi-graduation-cap icona-text" aria-hidden="true"></i>{{ $t('common.group') }}</th>
           <th>{{ $t('common.room') }}</th>
-          <th>{{ $t('vigilancies.columns.supervisor') }}</th>
-          <th>{{ $t('common.comments') }}</th>
+          <th><i class="pi pi-user icona-text" aria-hidden="true"></i>{{ $t('vigilancies.columns.supervisor') }}</th>
+          <th><i class="pi pi-comment icona-text" aria-hidden="true"></i>{{ $t('common.comments') }}</th>
           <th class="taula-accions"></th>
         </tr>
       </thead>
@@ -286,7 +286,7 @@ thead th {
 .taula-vigilancies__seleccio input {
   width: 1rem;
   height: 1rem;
-  accent-color: var(--primary-color, #6366f1);
+  accent-color: var(--principal-500);
   cursor: pointer;
 }
 
@@ -298,13 +298,13 @@ thead th {
 
 .taula-vigilancies__compte {
   margin-left: 0.6rem;
-  color: #4b5563;
-  font-size: 0.85rem;
+  color: var(--text-mitja);
+  font-size: var(--lletra-sm);
 }
 
 /* El bloc on es pot deixar la fila que s'arrossega */
 .taula-vigilancies__bloc--desti {
-  outline: 2px dashed var(--primary-color, #6366f1);
+  outline: 2px dashed var(--principal-500);
   outline-offset: -2px;
 }
 
@@ -316,24 +316,24 @@ thead th {
 }
 
 .taula-vigilancies__buida {
-  padding: 3rem 1rem;
-  color: #6b7280;
+  padding: 3rem var(--espai-4);
+  color: var(--text-color-secondary);
   text-align: center;
 }
 
 .taula-vigilancies__buida .pi {
-  margin-bottom: 1rem;
+  margin-bottom: var(--espai-4);
   font-size: 3rem;
   color: #ccc;
 }
 
 .taula-vigilancies__buida p {
-  margin-bottom: 0.5rem;
-  font-size: 1.1rem;
+  margin-bottom: var(--espai-2);
+  font-size: var(--lletra-subtitol);
 }
 
 /* En pantalles estretes conservem la taula i el desplaçament lateral. */
-@media (max-width: 600px) {
+@media (max-width: 720px) {
   table { min-width: 46rem; }
   .col-seleccio { width: 2rem; }
   .col-ordre { width: 2.5rem; }

@@ -387,12 +387,7 @@ def test_conserva_el_substitut_anterior_si_encara_esta_disponible(monkeypatch):
     )
     substitucions_existents = {
         "Prof_A|09:00|Matemàtiques|1-ESO-A": FilaSubstitucio(
-            **{
-                "substitut": "Prof_Antic",
-                "tipus_substitut": "alliberat (alliberat)",
-                "comentaris": "",
-                "tipus_absencia": "ABSENCIA",
-            }
+            substitut="Prof_Antic", tipus_substitut="alliberat (alliberat)", comentaris="", tipus_absencia="ABSENCIA"
         )
     }
 
@@ -428,12 +423,7 @@ def test_conserva_el_substitut_desat_encara_que_ja_no_surti_disponible(monkeypat
     )
     substitucions_existents = {
         "Prof_A|09:00|Matemàtiques|1-ESO-A": FilaSubstitucio(
-            **{
-                "substitut": "Prof_Antic",
-                "tipus_substitut": "",
-                "comentaris": "",
-                "tipus_absencia": "ABSENCIA",
-            }
+            substitut="Prof_Antic", tipus_substitut="", comentaris="", tipus_absencia="ABSENCIA"
         )
     }
 
@@ -463,12 +453,7 @@ def test_conserva_seleccio_buida_anterior_encara_que_hi_hagi_candidat(monkeypatc
     )
     substitucions_existents = {
         "Prof_A|09:00|Matemàtiques|1-ESO-A": FilaSubstitucio(
-            **{
-                "substitut": "",
-                "tipus_substitut": "",
-                "comentaris": "pendent de decidir",
-                "tipus_absencia": "ABSENCIA",
-            }
+            substitut="", tipus_substitut="", comentaris="pendent de decidir", tipus_absencia="ABSENCIA"
         )
     }
 
@@ -575,12 +560,7 @@ def test_preserva_encadenada_del_json_quan_el_pare_torna_a_tenir_el_mateix_subst
     # substitut, tenia una Guàrdia que la cobria Prof_C.
     substitucions_existents = {
         "Prof_B|09:00|Guàrdia|": FilaSubstitucio(
-            **{
-                "tipus_absencia": "ENCADENADA",
-                "substitut": "Prof_C",
-                "tipus_substitut": "",
-                "comentaris": "",
-            }
+            tipus_absencia="ENCADENADA", substitut="Prof_C", tipus_substitut="", comentaris=""
         )
     }
 
@@ -617,12 +597,7 @@ def test_encadenada_del_json_es_descarta_si_el_pare_ja_no_es_actiu(monkeypatch):
     # NO ha estat assignat com a substitut de ningú a les 09:00.
     substitucions_existents = {
         "Prof_Z|09:00|Guàrdia|": FilaSubstitucio(
-            **{
-                "tipus_absencia": "ENCADENADA",
-                "substitut": "Prof_C",
-                "tipus_substitut": "",
-                "comentaris": "",
-            }
+            tipus_absencia="ENCADENADA", substitut="Prof_C", tipus_substitut="", comentaris=""
         )
     }
 

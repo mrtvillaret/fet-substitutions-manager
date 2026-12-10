@@ -1,5 +1,5 @@
 <template>
-  <Message severity="error" :closable="false" class="error-carrega">
+  <Message severity="error" class="error-carrega">
     <div class="error-carrega-contingut">
       <span>{{ missatge }}</span>
       <Button :label="$t('substitutions.actions.retry')" icon="pi pi-refresh" size="small" @click="$emit('reintenta')" />
@@ -13,6 +13,6 @@ defineProps({ missatge: { type: String, required: true } })
 defineEmits(['reintenta'])
 </script>
 <style scoped>
-.error-carrega { margin-bottom: 1rem; }
-.error-carrega-contingut { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; width: 100%; }
+.error-carrega { margin-bottom: var(--espai-4); }
+.error-carrega-contingut { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--espai-4); width: 100%; }
 </style>

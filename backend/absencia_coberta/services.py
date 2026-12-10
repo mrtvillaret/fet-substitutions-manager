@@ -176,16 +176,16 @@ def _aplica_i_avisa(db: Session, absencia_id: int, institucio: str) -> dict:
     return {"canvis": canvis, "avisos": avisos}
 
 
-def crea(db: Session, institucio: str, professor: str, data_inici: date, data_final: date, motiu: str = "") -> dict:
+def crea(db: Session, institucio: str, professor: str, data_inici: date, data_final: date) -> dict:
     """Desa una absència coberta i l'aplica. Retorna {id, canvis, avisos}."""
-    absencia_id = AbsenciaCobertaRepository.create(db, professor, data_inici, data_final, motiu)
+    absencia_id = AbsenciaCobertaRepository.create(db, professor, data_inici, data_final)
     resultat = {"id": absencia_id, **_aplica_i_avisa(db, absencia_id, institucio)}
     db.commit()
     return resultat
 
 
 def edita(db: Session, institucio: str, absencia_id: int, **camps: Unpack[CanvisAbsenciaCoberta]) -> dict:
-    """Canvia els camps donats (professor, data_inici, data_final, motiu) i
+    """Canvia els camps donats (professor, data_inici, data_final) i
     l'aplica de nou. Retorna {canvis, avisos}."""
     if not AbsenciaCobertaRepository.update(db, absencia_id, **camps):
         raise NoTrobat("Absència coberta no trobada", codi="absencia_coberta_no_trobada")
@@ -198,3 +198,37 @@ def esborra(db: Session, absencia_id: int) -> None:
     if not AbsenciaCobertaRepository.delete(db, absencia_id):
         raise NoTrobat("Absència coberta no trobada", codi="absencia_coberta_no_trobada")
     db.commit()
+
+
+def de_fora_de_l_horari(db: Session, professors_xml: Collection[str], vigent_des_de: date) -> dict:
+    """En pujar un XML nou: les absències cobertes de qui no hi és (a partir de
+    la vigència ja no treballa al centre) que encara hi arriben. No en modifica
+    cap: la web proposa acabar-les el dia abans (`data_final_nova`) i ho fa amb
+    l'edició de sempre si l'usuari ho confirma (un XML equivocat o una versió
+    esborrada no les deixa escurçades). Les que comencen el dia de la vigència o
+    després no es poden acabar abans: només se n'avisa."""
+    a_lhorari = {nom_net(p) for p in professors_xml}
+    a_tancar, sense_tancar = [], []
+    for absencia in AbsenciaCobertaRepository.get_all(db):
+        if absencia["data_final"] < vigent_des_de or nom_net(absencia["professor"]) in a_lhorari:
+            continue
+        if absencia["data_inici"] >= vigent_des_de:
+            sense_tancar.append(
+                {
+                    "professor": absencia["professor"],
+                    "data_inici": absencia["data_inici"],
+                    "data_final": absencia["data_final"],
+                }
+            )
+            continue
+        a_tancar.append(
+            {
+                "id": absencia["id"],
+                "professor": absencia["professor"],
+                "data_final": absencia["data_final"],
+                "data_final_nova": vigent_des_de - timedelta(days=1),
+            }
+        )
+    # Només el que hi ha: sense res a dir, la resposta de la pujada és la de sempre
+    resultat = {"absencies_a_tancar": a_tancar, "absencies_fora_de_l_horari": sense_tancar}
+    return {clau: llista for clau, llista in resultat.items() if llista}

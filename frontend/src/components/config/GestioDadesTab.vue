@@ -2,13 +2,13 @@
   <div class="gestio-dades">
     <!-- ANONIMITZAR PROFESSOR -->
     <div class="anon-section">
-      <h3><i class="pi pi-user-edit" style="color: #3b82f6;" /> {{ $t('config.dataManagement.anonTitle') }}</h3>
+      <h3><i class="pi pi-user-edit" style="color: var(--principal-500);" /> {{ $t('config.dataManagement.anonTitle') }}</h3>
       <p class="descripcio">{{ $t('config.dataManagement.anonDescription') }}</p>
 
       <div v-if="professorsInactius.length" class="anon-form">
         <div class="field">
           <label :for="prefixEtiquetes + '-camp-1'">{{ $t('config.dataManagement.anonSelect') }}</label>
-          <Dropdown :filterInputProps="{ 'aria-label': $t('common.filterOptions') }" :aria-label="$t('config.dataManagement.anonSelect')" :inputId="prefixEtiquetes + '-camp-1'"
+          <Select :pt="{ pcFilter: { root: { 'aria-label': $t('common.filterOptions') } } }" :aria-label="$t('config.dataManagement.anonSelect')" :labelId="prefixEtiquetes + '-camp-1'"
             v-model="profSeleccionat"
             :options="professorsInactius"
             optionLabel="nom"
@@ -35,13 +35,13 @@
 
     <Divider />
 
-    <h3><i class="pi pi-trash" style="color: #ef4444;" /> {{ $t('config.dataManagement.title') }}</h3>
+    <h3><i class="pi pi-trash" style="color: var(--perill-500);" /> {{ $t('config.dataManagement.title') }}</h3>
     <p class="descripcio">{{ $t('config.dataManagement.description') }}</p>
 
     <div class="interval-selector">
       <div v-if="cursos.length" class="field">
         <label :for="prefixEtiquetes + '-camp-3'">{{ $t('config.dataManagement.course') }}</label>
-        <Dropdown :aria-label="$t('config.dataManagement.course')" :inputId="prefixEtiquetes + '-camp-3'"
+        <Select :aria-label="$t('config.dataManagement.course')" :labelId="prefixEtiquetes + '-camp-3'"
           v-model="cursSeleccionat"
           :options="cursos"
           optionLabel="nom"
@@ -51,11 +51,11 @@
       </div>
       <div class="field">
         <label :for="prefixEtiquetes + '-camp-4'">{{ $t('config.dataManagement.startDate') }}</label>
-        <Calendar :inputId="prefixEtiquetes + '-camp-4'" v-model="dataInici" dateFormat="dd/mm/yy" :showIcon="true" :manualInput="false" />
+        <DatePicker :inputId="prefixEtiquetes + '-camp-4'" v-model="dataInici" dateFormat="dd/mm/yy" :showIcon="true" :manualInput="false" />
       </div>
       <div class="field">
         <label :for="prefixEtiquetes + '-camp-5'">{{ $t('config.dataManagement.endDate') }}</label>
-        <Calendar :inputId="prefixEtiquetes + '-camp-5'" v-model="dataFinal" dateFormat="dd/mm/yy" :showIcon="true" :manualInput="false" />
+        <DatePicker :inputId="prefixEtiquetes + '-camp-5'" v-model="dataFinal" dateFormat="dd/mm/yy" :showIcon="true" :manualInput="false" />
       </div>
       <Button
         :label="$t('config.dataManagement.analyze')"
@@ -91,7 +91,7 @@
         <ul>
           <li v-for="v in manifest.xml_versions" :key="v.id">
             {{ v.data_inici }} → {{ v.data_fi || $t('config.dataManagement.xmlOpen') }}
-            <Tag v-if="v.bloquejat" severity="warning" :value="$t('config.dataManagement.xmlKept')" />
+            <Tag v-if="v.bloquejat" severity="warn" :value="$t('config.dataManagement.xmlKept')" />
             <Tag v-else severity="danger" :value="$t('config.dataManagement.xmlWillDelete')" />
           </li>
         </ul>
@@ -101,7 +101,6 @@
         v-for="(av, i) in avisos"
         :key="i"
         severity="warn"
-        :closable="false"
       >{{ av }}</Message>
 
       <div class="accions-purga">
@@ -119,7 +118,7 @@
 
     <!-- RESULTAT -->
     <div v-if="resultat" class="resultat">
-      <Message severity="success" :closable="false">
+      <Message severity="success">
         {{ $t('config.dataManagement.resultSuccess', {
           start: resultat.interval.inici,
           end: resultat.interval.final,
@@ -128,13 +127,13 @@
         }) }}
       </Message>
       <Message v-if="resultat.planificador.dates_tretes || resultat.planificador.ultim_horari_esborrat"
-               severity="success" :closable="false">
+               severity="success">
         {{ $t('config.dataManagement.resultPlanner', { n: resultat.planificador.dates_tretes }, resultat.planificador.dates_tretes) }}
         <template v-if="resultat.planificador.ultim_horari_esborrat">
           {{ $t('config.dataManagement.resultPlannerLast') }}
         </template>
       </Message>
-      <Message v-if="resultat.errors.length" severity="error" :closable="false">
+      <Message v-if="resultat.errors.length" severity="error">
         {{ $t('config.dataManagement.resultErrors', { errors: resultat.errors.join('; ') }) }}
       </Message>
     </div>
@@ -149,11 +148,11 @@ import { useI18n } from 'vue-i18n'
 import * as apiDades from '../../api/dades'
 import { llista as llistaCursos } from '../../api/cursos'
 import { dataIso } from '../../dates'
-import Calendar from 'primevue/calendar'
+import DatePicker from 'primevue/datepicker'
 import Button from 'primevue/button'
 import Tag from 'primevue/tag'
 import Message from 'primevue/message'
-import Dropdown from 'primevue/dropdown'
+import Select from 'primevue/select'
 import InputText from 'primevue/inputtext'
 import Divider from 'primevue/divider'
 import { useToast } from 'primevue/usetoast'
@@ -196,7 +195,7 @@ function confirmarAnon() {
     icon: 'pi pi-exclamation-triangle',
     // Anonimitzar no esborra: el botó, taronja
     // eslint-disable-next-line no-restricted-syntax
-    acceptClass: 'p-button-warning',
+    acceptClass: 'p-button-warn',
     acceptLabel: t('config.dataManagement.anonAccept'),
     rejectLabel: t('config.dataManagement.reject'),
     accept: anonimitzar,
@@ -347,19 +346,19 @@ async function purgar() {
 
 <style scoped>
 .gestio-dades {
-  padding: 0.5rem 0.25rem;
+  padding: var(--espai-2) var(--espai-1);
 }
 .gestio-dades :deep(.p-divider.p-divider-horizontal) {
   margin: 2.75rem 0;
 }
 .anon-hint {
   display: block;
-  margin-top: 0.5rem;
+  margin-top: var(--espai-2);
   color: var(--text-color-secondary);
 }
 .anon-form {
   display: flex;
-  gap: 1rem;
+  gap: var(--espai-4);
   align-items: flex-end;
   flex-wrap: wrap;
 }
@@ -370,14 +369,14 @@ async function purgar() {
 }
 .descripcio {
   color: var(--text-color-secondary);
-  margin-bottom: 1.25rem;
+  margin-bottom: var(--espai-5);
 }
 .interval-selector {
   display: flex;
-  gap: 1rem;
+  gap: var(--espai-4);
   align-items: flex-end;
   flex-wrap: wrap;
-  margin-bottom: 1.5rem;
+  margin-bottom: var(--espai-6);
 }
 .interval-selector .field {
   display: flex;
@@ -385,10 +384,10 @@ async function purgar() {
   gap: 0.35rem;
 }
 .manifest {
-  border: 1px solid var(--surface-border);
-  border-radius: 8px;
-  padding: 1rem 1.25rem;
-  background: var(--surface-50);
+  border: 1px solid var(--vora-clara);
+  border-radius: var(--radi-targeta);
+  padding: var(--espai-4) var(--espai-5);
+  background: var(--fons-suau);
 }
 .manifest h4 {
   margin-top: 0;
@@ -398,7 +397,7 @@ async function purgar() {
   padding: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.35rem 1.5rem;
+  gap: 0.35rem var(--espai-6);
 }
 .xml-list ul {
   padding-left: 1.1rem;
@@ -407,16 +406,16 @@ async function purgar() {
   margin-bottom: 0.35rem;
 }
 .accions-purga {
-  margin-top: 1rem;
+  margin-top: var(--espai-4);
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: var(--espai-3);
 }
 .res-buit {
   color: var(--text-color-secondary);
   font-style: italic;
 }
 .resultat {
-  margin-top: 1.25rem;
+  margin-top: var(--espai-5);
 }
 </style>

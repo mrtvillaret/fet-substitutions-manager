@@ -2,7 +2,7 @@ import { avisaError, detallDError } from '../api/errors.js'
 import { ref, computed, watch, onMounted } from 'vue'
 import * as apiPlanificador from '../api/planificador'
 import { debounce } from '../debounce.js'
-import { localizeBackendDayName } from '../views/scheduler/textUtils'
+import { localizeBackendDayName, nomDiaBackend } from '../dates'
 
 export function useHorariEditable(dependents) {
   const { props, emit, t, toast } = dependents
@@ -104,13 +104,12 @@ export function useHorariEditable(dependents) {
   }
 
   const getNivellColor = (curs) => {
-    return nivellColors[curs] || '#94a3b8'
+    return nivellColors[curs] || '#9ca3af'
   }
   const dayLabel = (key) => {
     if (/^\d{4}-\d{2}-\d{2}$/.test(key)) {
-      const date = new Date(key + 'T12:00:00')
-      const weekday = date.getDay()
-      const nomDia = ['Diumenge', 'Dilluns', 'Dimarts', 'Dimecres', 'Dijous', 'Divendres', 'Dissabte'][weekday]
+      const date = new Date(`${key}T12:00:00`)
+      const nomDia = nomDiaBackend(date)
       const label = localizeBackendDayName(nomDia, t)
       const dd = String(date.getDate()).padStart(2, '0')
       const mm = String(date.getMonth() + 1).padStart(2, '0')

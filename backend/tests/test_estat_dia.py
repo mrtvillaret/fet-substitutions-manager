@@ -33,8 +33,8 @@ def estat(monkeypatch):
     ]
     vigilancies = {
         "09": [
-            FilaVigilancia(**{"hora": "09", "vigilant": " Prof V "}),
-            FilaVigilancia(**{"hora": "09", "vigilant": ""}),
+            FilaVigilancia(hora="09", vigilant=" Prof V "),
+            FilaVigilancia(hora="09", vigilant=""),
         ]
     }
     monkeypatch.setattr(domain.SubstitucioRepository, "get_by_date", lambda *_: [FilaSubstitucio(**f) for f in files])

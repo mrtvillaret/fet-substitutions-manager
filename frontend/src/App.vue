@@ -66,13 +66,13 @@
               v-tooltip.bottom="$t('app.nav.prevDay')" :aria-label="$t('app.nav.prevDay')"
               @click="diaAnterior"
             />
-            <Calendar :aria-label="$t('app.nav.selectDate')"
+            <DatePicker :aria-label="$t('app.nav.selectDate')"
               v-model="dataSeleccionada"
               dateFormat="dd/mm/yy"
               :showIcon="true"
               :showButtonBar="true"
               :placeholder="$t('app.nav.selectDate')"
-              :inputProps="{ autocomplete: 'nope', 'data-form-type': 'other', 'data-lpignore': 'true' }"
+              :pt="{ pcInputText: { root: { autocomplete: 'nope', 'data-form-type': 'other', 'data-lpignore': 'true' } } }"
             />
             <Button
               icon="pi pi-chevron-right"
@@ -80,21 +80,28 @@
               v-tooltip.bottom="$t('app.nav.nextDay')" :aria-label="$t('app.nav.nextDay')"
               @click="diaSeguent"
             />
+            <Button
+              v-if="!esAvui"
+              :label="$t('app.nav.today')"
+              class="p-button-text p-button-plain nav-date-btn nav-avui-btn"
+              v-tooltip.bottom="$t('app.nav.goToday')" :aria-label="$t('app.nav.goToday')"
+              @click="anarAAvui"
+            />
           </div>
         </div>
 
         <div class="navbar-center">
-          <h1 class="logo">{{ $t('app.title') }}</h1>
+          <h1 class="logo"><i class="pi pi-book icona-text" aria-hidden="true"></i>{{ $t('app.title') }}</h1>
           <div class="config-info" v-if="config">
-            <span>👥 {{ $t('app.nav.teachers') }} {{ config.num_professors }}</span>
-            <span>🕐 {{ $t('app.nav.hours') }} {{ config.num_hores }}</span>
+            <span><i class="pi pi-users icona-text" aria-hidden="true"></i>{{ $t('app.nav.teachers') }} {{ config.num_professors }}</span>
+            <span><i class="pi pi-clock icona-text" aria-hidden="true"></i>{{ $t('app.nav.hours') }} {{ config.num_hores }}</span>
             <span
               v-if="cursos.length"
               class="curs-indicador"
               :class="{ 'curs-indicador--cap': !cursDeLaData }"
               v-tooltip.bottom="$t('app.nav.course')"
             >
-              📅 {{ cursDeLaData ? cursDeLaData.nom : $t('app.nav.courseNone') }}
+              <i class="pi pi-calendar icona-text" aria-hidden="true"></i>{{ cursDeLaData ? cursDeLaData.nom : $t('app.nav.courseNone') }}
             </span>
           </div>
         </div>
@@ -151,7 +158,7 @@
 
       <header v-else class="mobile-header">
         <div class="mobile-header-top">
-          <h1 class="logo">{{ $t('app.title') }}</h1>
+          <h1 class="logo"><i class="pi pi-book icona-text" aria-hidden="true"></i>{{ $t('app.title') }}</h1>
           <Button
             icon="pi pi-bars"
             class="p-button-rounded p-button-text p-button-plain"
@@ -166,19 +173,26 @@
             v-tooltip.bottom="$t('app.nav.prevDay')" :aria-label="$t('app.nav.prevDay')"
             @click="diaAnterior"
           />
-          <Calendar :aria-label="$t('app.nav.selectDate')"
+          <DatePicker :aria-label="$t('app.nav.selectDate')"
             v-model="dataSeleccionada"
             dateFormat="dd/mm/yy"
             :showIcon="true"
             :showButtonBar="true"
             :placeholder="$t('app.nav.selectDate')"
-            :inputProps="{ autocomplete: 'nope', 'data-form-type': 'other', 'data-lpignore': 'true' }"
+            :pt="{ pcInputText: { root: { autocomplete: 'nope', 'data-form-type': 'other', 'data-lpignore': 'true' } } }"
           />
           <Button
             icon="pi pi-chevron-right"
             class="p-button-rounded p-button-text p-button-plain nav-date-btn"
             v-tooltip.bottom="$t('app.nav.nextDay')" :aria-label="$t('app.nav.nextDay')"
             @click="diaSeguent"
+          />
+          <Button
+            v-if="!esAvui"
+            :label="$t('app.nav.today')"
+            class="p-button-text p-button-plain nav-date-btn nav-avui-btn"
+            v-tooltip.bottom="$t('app.nav.goToday')" :aria-label="$t('app.nav.goToday')"
+            @click="anarAAvui"
           />
         </div>
       </header>
@@ -360,7 +374,7 @@
 import { useI18n } from 'vue-i18n'
 import Toast from 'primevue/toast'
 import { useToast } from 'primevue/usetoast'
-import Calendar from 'primevue/calendar'
+import DatePicker from 'primevue/datepicker'
 import Button from 'primevue/button'
 import InputText from 'primevue/inputtext'
 import Password from 'primevue/password'
@@ -426,6 +440,8 @@ const {
   obrirPdfDia,
   diaAnterior,
   diaSeguent,
+  esAvui,
+  anarAAvui,
 } = useAplicacio({ t, toast })
 </script>
 

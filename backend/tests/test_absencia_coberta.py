@@ -47,7 +47,7 @@ def _client(amb_substitut):
 
 
 def _desa(client):
-    resp = client.post(URL, json={"professor": "Prof 15", "data_inici": DILLUNS, "data_final": DILLUNS, "motiu": ""})
+    resp = client.post(URL, json={"professor": "Prof 15", "data_inici": DILLUNS, "data_final": DILLUNS})
     assert resp.status_code == 200, resp.text
     return resp.json()
 
@@ -67,7 +67,7 @@ def test_amb_el_substitut_a_l_xml_no_hi_ha_cap_avis():
 def test_l_avis_tambe_surt_en_editar_la():
     client = _client(amb_substitut=False)
     baixa_id = _desa(client)["id"]
-    resp = client.put(f"{URL}/{baixa_id}", json={"motiu": "Llarga"})
+    resp = client.put(f"{URL}/{baixa_id}", json={"professor": "Prof 15"})
     assert resp.status_code == 200 and resp.json()["avisos"]
 
 
@@ -77,9 +77,20 @@ def test_una_absencia_coberta_creada_surt_a_la_llista():
     assert [a["professor"] for a in client.get(URL).json()["absencies_cobertes"]] == ["Prof 15"]
 
 
+def test_un_motiu_enviat_s_ignora_com_qualsevol_camp_desconegut():
+    # Minimització de dades: el motiu (text lliure) ja no es demana ni es desa
+    client = _client(amb_substitut=True)
+    cos = {"professor": "Prof 15", "data_inici": DILLUNS, "data_final": DILLUNS, "motiu": "text lliure"}
+    absencia_id = client.post(URL, json=cos).json()["id"]
+    assert client.put(f"{URL}/{absencia_id}", json={"motiu": "un altre"}).status_code == 200
+    assert client.get(URL).json()["absencies_cobertes"] == [
+        {"id": absencia_id, "professor": "Prof 15", "data_inici": DILLUNS, "data_final": DILLUNS}
+    ]
+
+
 def test_editar_o_esborrar_una_absencia_coberta_que_no_hi_es_dona_404():
     client = _client(amb_substitut=False)
-    assert client.put(f"{URL}/999999", json={"motiu": "x"}).status_code == 404
+    assert client.put(f"{URL}/999999", json={"professor": "Prof 15"}).status_code == 404
     assert client.delete(f"{URL}/999999").status_code == 404
 
 

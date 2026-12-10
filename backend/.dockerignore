@@ -33,3 +33,7 @@ exports/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+
+# Còpies de seguretat dels editors (p. ex. locales/*.po~): COPY . /app també
+# s'endú els fitxers que git ignora.
+**/*~

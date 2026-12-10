@@ -57,7 +57,7 @@ class AtzarRegistrat:
 
     @staticmethod
     def projeccio(valor):
-        if isinstance(valor, list) or isinstance(valor, tuple):
+        if isinstance(valor, (list, tuple)):
             return [AtzarRegistrat.projeccio(v) for v in valor]
         if hasattr(valor, "clau"):
             return valor.clau

@@ -14,11 +14,13 @@ from schema_migrations.schema import (
     CANONICAL_REVISION,
     CLEAN_REVISION,
     CURRENT_REVISION,
+    LEGACY_REVISION,
     VIGENCIA_REVISION,
     create_base,
     validate_base,
     validate_current,
     validate_historical,
+    validate_legacy,
     validate_vigencia,
 )
 
@@ -62,8 +64,8 @@ def database_state(connection, kind):
         validate_base(connection, kind, historical=False)
     elif heads == (VIGENCIA_REVISION,):
         validate_vigencia(connection, kind)
-    elif heads == (CURRENT_REVISION,):
-        validate_current(connection, kind)
+    elif heads == (LEGACY_REVISION,):
+        validate_legacy(connection, kind)
     return "pendent"
 
 

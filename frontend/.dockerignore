@@ -9,3 +9,7 @@ dist-e2e/
 .git/
 .gitignore
 *.log
+
+# Còpies de seguretat dels editors: COPY . /app s'endú també els fitxers que git ignora
+# (p. ex. public/favicon.png~ acabava publicat).
+**/*~

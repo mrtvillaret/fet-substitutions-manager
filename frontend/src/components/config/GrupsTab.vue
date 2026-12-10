@@ -112,14 +112,17 @@
     <!-- Diàleg afegir/editar abreviatura -->
     <Dialog
       v-model:visible="mostrarDialogAfegirAbreviatura"
-      :header="abreviaturaEditant ? $t('config.groups.editAbbrevTitle') : $t('config.groups.addAbbrevTitle')"
       :modal="true"
       :style="{ width: '500px' }"
+      aria-labelledby="titol-abreviatura"
     >
-      <div class="p-fluid">
+      <template #header>
+        <span id="titol-abreviatura" class="p-dialog-title"><i :class="['pi', abreviaturaEditant ? 'pi-pencil' : 'pi-plus', 'icona-text icona-titol']" aria-hidden="true"></i>{{ abreviaturaEditant ? $t('config.groups.editAbbrevTitle') : $t('config.groups.addAbbrevTitle') }}</span>
+      </template>
+      <Fluid>
         <div class="field">
           <label :for="prefixEtiquetes + '-camp-1'">{{ $t('config.groups.originalGroups') }}</label>
-          <MultiSelect :filterInputProps="{ 'aria-label': $t('common.filterOptions') }" :aria-label="$t('config.groups.originalGroups')" :inputId="prefixEtiquetes + '-camp-1'"
+          <MultiSelect :pt="{ pcFilter: { root: { 'aria-label': $t('common.filterOptions') } } }" :aria-label="$t('config.groups.originalGroups')" :inputId="prefixEtiquetes + '-camp-1'"
             v-model="grupsSeleccionats"
             :options="grupsDetectats"
             :placeholder="$t('config.groups.selectGroups')"
@@ -142,7 +145,7 @@
           />
           <small class="field-hint">{{ $t('config.groups.abbrevHintShort') }}</small>
         </div>
-      </div>
+      </Fluid>
 
       <template #footer>
         <Button
@@ -162,11 +165,12 @@
 </template>
 
 <script setup>
-import { avisaError, detallDError } from '../../api/errors.js'
+import { avisaFallada, detallDError } from '../../api/errors.js'
 import { useId } from 'vue'
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ambDataTreball, dataTreball } from '../../dataTreball'
+import { dataCurta } from '../../dates'
 import { detectaGrups } from '../../api/horari'
 import * as apiGrups from '../../api/grups'
 import { useToast } from 'primevue/usetoast'
@@ -176,6 +180,7 @@ import InputText from 'primevue/inputtext'
 import Button from 'primevue/button'
 import Tag from 'primevue/tag'
 import Divider from 'primevue/divider'
+import Fluid from 'primevue/fluid'
 
 
 const prefixEtiquetes = useId()
@@ -184,10 +189,7 @@ const toast = useToast()
 const { t, locale } = useI18n()
 
 // Data en format ISO (per l'endpoint) i text (per mostrar)
-const dataText = computed(() =>
-  dataTreball.value.toLocaleDateString(locale.value || 'ca-ES',
-    { day: '2-digit', month: '2-digit', year: 'numeric' })
-)
+const dataText = computed(() => dataCurta(dataTreball.value, locale.value))
 const xmlDataInici = ref(null)
 const xmlVersioText = computed(() => {
   if (!xmlDataInici.value) return ''
@@ -240,12 +242,7 @@ const detectarGrupsXML = async (silent = false) => {
   } catch (error) {
     console.error('Error detectant grups:', error)
     if (!silent) {
-      avisaError(error, () => toast.add({
-        severity: 'error',
-        summary: t('common.error'),
-        detail: detallDError(error) || t('config.errors.detectGroups'),
-        life: 3000
-      }))
+      avisaFallada(toast, t, error, detallDError(error) || t('config.errors.detectGroups'))
     }
   }
 }
@@ -282,12 +279,7 @@ const desarGrupsAmagats = async () => {
     })
   } catch (error) {
     console.error('Error desant grups amagats:', error)
-    avisaError(error, () => toast.add({
-      severity: 'error',
-      summary: t('common.error'),
-      detail: detallDError(error) || t('config.groups.hiddenSaveError'),
-      life: 3000
-    }))
+    avisaFallada(toast, t, error, detallDError(error) || t('config.groups.hiddenSaveError'))
   } finally {
     desantAmagats.value = false
   }
@@ -338,12 +330,7 @@ const desarAbreviatura = async () => {
     cancelarAbreviatura()
   } catch (error) {
     console.error('Error desant abreviatura:', error)
-    avisaError(error, () => toast.add({
-      severity: 'error',
-      summary: t('common.error'),
-      detail: detallDError(error) || t('config.errors.saveAbbrev'),
-      life: 3000
-    }))
+    avisaFallada(toast, t, error, detallDError(error) || t('config.errors.saveAbbrev'))
   }
 }
 
@@ -376,12 +363,7 @@ const eliminarAbreviatura = async (id) => {
     abreviatures.value = resposta.abreviatures
   } catch (error) {
     console.error('Error eliminant abreviatura:', error)
-    avisaError(error, () => toast.add({
-      severity: 'error',
-      summary: t('common.error'),
-      detail: detallDError(error) || t('config.errors.deleteAbbrev'),
-      life: 3000
-    }))
+    avisaFallada(toast, t, error, detallDError(error) || t('config.errors.deleteAbbrev'))
   }
 }
 
@@ -402,125 +384,62 @@ onMounted(async () => {
 })
 </script>
 
+<style scoped src="./configComu.css"></style>
+
 <style scoped>
-.tab-content {
-  padding: 0.5rem 0;
-  min-height: 400px;
-}
-
-.field {
-  margin-bottom: 1.5rem;
-}
-
-.field label {
-  display: block;
-  margin-bottom: 0.5rem;
-  font-weight: 500;
-  color: #374151;
-  font-size: 0.95rem;
-}
-
-.field-hint {
-  display: block;
-  margin-top: 0.35rem;
-  color: #6b7280;
-  font-size: 0.85rem;
-  font-style: italic;
-}
-
-.toolbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 1rem;
-  padding: 0.75rem;
-  background: #f9fafb;
-  border-radius: 6px;
-}
 
 .abreviatures-list {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: var(--espai-3);
   max-height: 300px;
   overflow-y: auto;
-  margin-bottom: 1rem;
+  margin-bottom: var(--espai-4);
 }
 
 .abreviatura-card {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 0.75rem 1rem;
-  background: #f9fafb;
-  border: 1px solid #e5e7eb;
-  border-radius: 6px;
+  padding: var(--espai-3) var(--espai-4);
+  background: var(--fons-suau);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radi-control);
   transition: all 0.2s;
 }
 
 .abreviatura-card:hover {
-  background: #f3f4f6;
-  border-color: #d1d5db;
+  background: var(--fons-gris);
+  border-color: var(--vora-forta);
 }
 
 .abreviatura-content {
   display: flex;
   align-items: center;
-  gap: 1rem;
+  gap: var(--espai-4);
   flex: 1;
 }
 
 .grups-originals {
   font-weight: 500;
-  color: #374151;
+  color: var(--text-fort);
   min-width: 150px;
 }
 
 .arrow-icon {
-  color: #667eea;
-  font-size: 0.9rem;
+  color: var(--principal-500);
+  font-size: var(--lletra-cos);
 }
 
 .abreviatura-text {
-  color: #667eea;
+  color: var(--principal-500);
   font-weight: 600;
-  font-size: 1.05rem;
+  font-size: var(--lletra-base);
 }
 
 .abreviatura-actions {
   display: flex;
-  gap: 0.25rem;
-}
-
-.empty-message {
-  padding: 2rem;
-  text-align: center;
-  color: #9ca3af;
-  font-style: italic;
-  background: #f9fafb;
-  border: 1px dashed #e5e7eb;
-  border-radius: 6px;
-}
-
-.info-text {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.75rem;
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
-  border-radius: 6px;
-  color: #1e40af;
-  font-size: 0.9rem;
-  margin-top: 1rem;
-}
-
-.info-text i {
-  color: #3b82f6;
-}
-
-.w-full {
-  width: 100%;
+  gap: var(--espai-1);
 }
 
 .grups-detectats {
@@ -549,28 +468,28 @@ onMounted(async () => {
   align-items: center;
   gap: 0.4rem;
   flex-wrap: wrap;
-  margin: 0 0 0.25rem;
+  margin: 0 0 var(--espai-1);
   padding: 0.4rem 0.6rem;
-  background: #f1f5f9;
-  border-radius: 6px;
-  color: #475569;
-  font-size: 0.85rem;
+  background: var(--fons-gris);
+  border-radius: var(--radi-control);
+  color: var(--text-mitja);
+  font-size: var(--lletra-sm);
 }
 
 .xml-indicator i {
-  color: #64748b;
+  color: var(--text-color-secondary);
 }
 
 .working-toolbar {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--espai-2);
   margin-bottom: 0.6rem;
 }
 
 .working-count {
   margin-left: auto;
-  color: #6b7280;
-  font-size: 0.85rem;
+  color: var(--text-color-secondary);
+  font-size: var(--lletra-sm);
 }
 </style>

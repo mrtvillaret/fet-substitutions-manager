@@ -15,21 +15,21 @@ def clau_fila(professor_absent: str, hora: str, assignatura: str, grup: str) -> 
 class FilaSubstitucio:
     """Instantània immutable: els canvis es desen pel repositori i es rellegeixen.
 
-    La lectura diària normalitza els buits; la dels recomptes conserva els
-    NULL, els identificadors enters i els timestamps SQL històrics.
+    Un text buit de la taula és sempre "" (les dues lectures); la dels
+    recomptes conserva els identificadors enters i els timestamps SQL històrics.
     """
 
     id: str | int = ""
     data: date | None = None
     hora: str = ""
     professor_absent: str = ""
-    assignatura: str | None = ""
-    grup: str | None = ""
-    aula: str | None = ""
-    substitut: str | None = ""
-    tipus_substitut: str | None = ""
-    tipus_absencia: str | None = ""
-    comentaris: str | None = ""
+    assignatura: str = ""
+    grup: str = ""
+    aula: str = ""
+    substitut: str = ""
+    tipus_substitut: str = ""
+    tipus_absencia: str = ""
+    comentaris: str = ""
     updated_at: str | None = None
     created_at: str | None = None
 

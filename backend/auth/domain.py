@@ -11,6 +11,15 @@ class Rol(StrEnum):
     USER = "user"
 
 
+def rol_de(rol: str | None) -> Rol | None:
+    """El rol d'un usuari de la BD; None si no en té cap de vàlid (buit o
+    desconegut): aquest usuari no pot entrar ni fer cap petició."""
+    try:
+        return Rol(rol) if rol is not None else None
+    except ValueError:
+        return None
+
+
 @dataclass(frozen=True)
 class UsuariActual:
     """L'usuari autenticat de la petició, tal com el veuen les rutes i els

@@ -38,10 +38,10 @@
           <Checkbox v-model="opcions.auto_assign_titulars" :binary="true" inputId="opt-titulars" />
           <label for="opt-titulars">{{ $t('scheduler.publish.optionAutoAssign') }}</label>
         </div>
-        <div class="flex align-items-center gap-2 mt-2 p-2 border-round" style="background: #fff3cd; border: 1px solid #ffc107;">
+        <div class="flex align-items-center gap-2 mt-2 p-2 border-round" style="background: var(--estat-pendent-fons); border: 1px solid #ffc107;">
           <Checkbox v-model="opcions.netejar_existents" :binary="true" inputId="opt-netejar" />
-          <label for="opt-netejar" style="color: #856404;">
-            ⚠️ {{ $t('scheduler.publish.optionClear') }}
+          <label for="opt-netejar" style="color: var(--estat-pendent-text);">
+            <i class="pi pi-exclamation-triangle icona-text" aria-hidden="true"></i>{{ $t('scheduler.publish.optionClear') }}
           </label>
         </div>
       </div>
@@ -50,17 +50,17 @@
     <!-- Pas 2: Previsualització (dry-run) -->
     <div v-else-if="previsualitzacio && !resultat" class="publicar-content">
       <div class="flex align-items-center gap-2 mb-3">
-        <i class="pi pi-eye" style="font-size: 1.5rem; color: var(--blue-500)" />
+        <i class="pi pi-eye" style="font-size: var(--lletra-titol); color: var(--principal-500)" />
         <span class="font-semibold text-lg">{{ $t('scheduler.publish.previewTitle') }}</span>
       </div>
       <p class="text-sm text-color-secondary mt-0 mb-3">{{ $t('scheduler.publish.previewDesc') }}</p>
 
       <div class="flex flex-column gap-1 mb-3">
         <span>{{ $t('scheduler.publish.datesProcessed') }} <strong>{{ previsualitzacio.dates_processades?.length || 0 }}</strong></span>
-        <span v-if="previsualitzacio.vigilancies_creades">✅ {{ $t('scheduler.publish.vigilanciesCreated') }} <strong>{{ previsualitzacio.vigilancies_creades }}</strong></span>
-        <span v-if="previsualitzacio.vigilancies_actualitzades">🔄 {{ $t('scheduler.publish.vigilanciesUpdated') }} <strong>{{ previsualitzacio.vigilancies_actualitzades }}</strong></span>
+        <span v-if="previsualitzacio.vigilancies_creades"><i class="pi pi-check-circle icona-text" aria-hidden="true"></i>{{ $t('scheduler.publish.vigilanciesCreated') }} <strong>{{ previsualitzacio.vigilancies_creades }}</strong></span>
+        <span v-if="previsualitzacio.vigilancies_actualitzades"><i class="pi pi-sync icona-text" aria-hidden="true"></i>{{ $t('scheduler.publish.vigilanciesUpdated') }} <strong>{{ previsualitzacio.vigilancies_actualitzades }}</strong></span>
         <span v-if="previsualitzacio.vigilancies_sense_canvis">— {{ $t('scheduler.publish.vigilanciesUnchanged') }} <strong>{{ previsualitzacio.vigilancies_sense_canvis }}</strong></span>
-        <span v-if="previsualitzacio.vigilancies_eliminades">🗑️ {{ $t('scheduler.publish.vigilanciesDeleted') }} <strong>{{ previsualitzacio.vigilancies_eliminades }}</strong></span>
+        <span v-if="previsualitzacio.vigilancies_eliminades"><i class="pi pi-trash icona-text" aria-hidden="true"></i>{{ $t('scheduler.publish.vigilanciesDeleted') }} <strong>{{ previsualitzacio.vigilancies_eliminades }}</strong></span>
         <span v-if="previsualitzacio.grups_alliberats_creats">{{ $t('scheduler.publish.freeGroupsCreated') }} <strong>{{ previsualitzacio.grups_alliberats_creats }}</strong></span>
       </div>
 
@@ -71,28 +71,28 @@
         </ul>
       </div>
 
-      <Message v-if="opcions.netejar_existents" severity="warn" :closable="false" class="mt-2">
-        ⚠️ {{ $t('scheduler.publish.optionClear') }}
+      <Message v-if="opcions.netejar_existents" severity="warn" class="mt-2">
+        {{ $t('scheduler.publish.optionClear') }}
       </Message>
     </div>
 
     <!-- Pas 3: Resultat final -->
     <div v-else-if="resultat" class="publicar-resultat">
       <div v-if="resultat.success" class="flex align-items-center gap-2 mb-3">
-        <i class="pi pi-check-circle" style="font-size: 1.5rem; color: var(--green-500)" />
+        <i class="pi pi-check-circle" style="font-size: var(--lletra-titol); color: var(--exit-500)" />
         <span class="font-semibold text-lg">{{ $t('scheduler.publish.successTitle') }}</span>
       </div>
       <div v-else class="flex align-items-center gap-2 mb-3">
-        <i class="pi pi-exclamation-triangle" style="font-size: 1.5rem; color: var(--red-500)" />
+        <i class="pi pi-exclamation-triangle" style="font-size: var(--lletra-titol); color: var(--perill-500)" />
         <span class="font-semibold text-lg">{{ $t('scheduler.publish.errorTitle') }}</span>
       </div>
 
       <div class="flex flex-column gap-1 mb-3">
         <span>{{ $t('scheduler.publish.datesProcessed') }} <strong>{{ resultat.dates_processades?.length || 0 }}</strong></span>
-        <span v-if="resultat.vigilancies_creades">✅ {{ $t('scheduler.publish.vigilanciesCreated') }} <strong>{{ resultat.vigilancies_creades }}</strong></span>
-        <span v-if="resultat.vigilancies_actualitzades">🔄 {{ $t('scheduler.publish.vigilanciesUpdated') }} <strong>{{ resultat.vigilancies_actualitzades }}</strong></span>
+        <span v-if="resultat.vigilancies_creades"><i class="pi pi-check-circle icona-text" aria-hidden="true"></i>{{ $t('scheduler.publish.vigilanciesCreated') }} <strong>{{ resultat.vigilancies_creades }}</strong></span>
+        <span v-if="resultat.vigilancies_actualitzades"><i class="pi pi-sync icona-text" aria-hidden="true"></i>{{ $t('scheduler.publish.vigilanciesUpdated') }} <strong>{{ resultat.vigilancies_actualitzades }}</strong></span>
         <span v-if="resultat.vigilancies_sense_canvis">— {{ $t('scheduler.publish.vigilanciesUnchanged') }} <strong>{{ resultat.vigilancies_sense_canvis }}</strong></span>
-        <span v-if="resultat.vigilancies_eliminades">🗑️ {{ $t('scheduler.publish.vigilanciesDeleted') }} <strong>{{ resultat.vigilancies_eliminades }}</strong></span>
+        <span v-if="resultat.vigilancies_eliminades"><i class="pi pi-trash icona-text" aria-hidden="true"></i>{{ $t('scheduler.publish.vigilanciesDeleted') }} <strong>{{ resultat.vigilancies_eliminades }}</strong></span>
         <span v-if="resultat.grups_alliberats_creats">{{ $t('scheduler.publish.freeGroupsCreated') }} <strong>{{ resultat.grups_alliberats_creats }}</strong></span>
         <span v-if="resultat.titulars_assignats">{{ $t('scheduler.publish.titularsAssigned') }} <strong>{{ resultat.titulars_assignats }}</strong></span>
       </div>
@@ -334,25 +334,25 @@ const anarAVigilancies = () => {
 .flex-column { flex-direction: column; }
 .align-items-center { align-items: center; }
 .justify-content-between { justify-content: space-between; }
-.gap-1 { gap: 0.25rem; }
-.gap-2 { gap: 0.5rem; }
+.gap-1 { gap: var(--espai-1); }
+.gap-2 { gap: var(--espai-2); }
 .m-0 { margin: 0; }
 .mt-0 { margin-top: 0; }
-.mt-2 { margin-top: 0.5rem; }
+.mt-2 { margin-top: var(--espai-2); }
 .mb-0 { margin-bottom: 0; }
-.mb-1 { margin-bottom: 0.25rem; }
-.mb-2 { margin-bottom: 0.5rem; }
-.mb-3 { margin-bottom: 1rem; }
-.p-2 { padding: 0.5rem; }
-.p-4 { padding: 1.5rem; }
-.pl-3 { padding-left: 1.25rem; }
-.border-round { border-radius: 6px; }
+.mb-1 { margin-bottom: var(--espai-1); }
+.mb-2 { margin-bottom: var(--espai-2); }
+.mb-3 { margin-bottom: var(--espai-4); }
+.p-2 { padding: var(--espai-2); }
+.p-4 { padding: var(--espai-6); }
+.pl-3 { padding-left: var(--espai-5); }
+.border-round { border-radius: var(--radi-control); }
 .font-semibold { font-weight: 600; }
-.text-sm { font-size: 0.875rem; }
-.text-lg { font-size: 1.125rem; }
+.text-sm { font-size: var(--lletra-sm); }
+.text-lg { font-size: var(--lletra-subtitol); }
 .text-color-secondary { color: var(--text-color-secondary, #6b7280); }
-.text-red-500 { color: #ef4444; }
-.text-red-600 { color: #dc2626; }
+.text-red-500 { color: var(--perill-500); }
+.text-red-600 { color: var(--perill-600); }
 .text-orange-500 { color: #f97316; }
 .text-orange-600 { color: #ea580c; }
 .w-full { width: 100%; }

@@ -348,7 +348,7 @@ def test_format_dia_una_taula_amb_substitucions_i_vigilancies(client):
     assert "Hora 11:30" not in text  # sense títols per hora
     assert "Prof 15" in text and "Física" in text and "Prof 21" in text
     assert "Absent / Curs" in text and "Substitut / Vigilant" in text  # una sola capçalera
-    assert "Les files en cursiva amb fons de color" in text  # nota de les vigilàncies
+    assert "En cursiva i amb fons de color: exàmens" in text  # nota de les vigilàncies
     # Sense espai a mà, només les hores amb files. Abans hi sortien totes les hores
     # amb classe, amb una fila en blanc (i una hora buida quan les seves absències no es mostraven)
     linies = [linia.strip() for linia in text.splitlines()]
@@ -360,9 +360,9 @@ def test_format_dia_una_taula_amb_substitucions_i_vigilancies(client):
 @pytest.mark.parametrize(
     "idioma, etiquetes",
     [
-        ("es", ["Ausente / Curso", "Grupo / Aula", "Sustituto / Vigilante", "vigilancias de examen"]),
-        ("en", ["Absent / Course", "Group / Classroom", "Substitute / Invigilator", "exam invigilations"]),
-        ("it", ["Assente / Anno", "Gruppo / Aula", "Supplente / Sorvegliante", "sorveglianze d"]),
+        ("es", ["Ausente / Curso", "Grupo / Aula", "Sustituto / Vigilante", "exámenes, actividades especiales"]),
+        ("en", ["Absent / Course", "Group / Classroom", "Substitute / Invigilator", "exams, special activities"]),
+        ("it", ["Assente / Anno", "Gruppo / Aula", "Supplente / Sorvegliante", "esami, attività speciali"]),
     ],
 )
 def test_la_capcalera_combinada_i_la_nota_es_tradueixen(client, centre, idioma, etiquetes):

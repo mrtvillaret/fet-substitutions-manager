@@ -6,6 +6,7 @@ Configuració de bases de dades SQLite amb SQLAlchemy
 
 import os
 import re
+from collections.abc import Iterator
 from contextlib import contextmanager
 from functools import lru_cache
 from pathlib import Path
@@ -106,7 +107,7 @@ def get_engine_for_institucio(institucio: str):
     return engine
 
 
-def get_auth_db() -> Session:
+def get_auth_db() -> Iterator[Session]:
     # Autenticar només llegeix. Els serveis que muten auth criden
     # inicia_escriptura abans de tornar a llegir usuaris i regles.
     db = AuthSessionLocal(bind=AUTH_ENGINE.execution_options(sqlite_lectura=True))

@@ -20,7 +20,6 @@
         <div class="baixa-info">
           <span class="professor-nom">{{ baixa.professor }}</span>
           <span class="baixa-dates">{{ baixa.data_inici }} → {{ baixa.data_final }}</span>
-          <span v-if="baixa.motiu" class="baixa-motiu">{{ baixa.motiu }}</span>
         </div>
         <div class="baixa-actions">
           <Button
@@ -50,15 +49,18 @@
     <!-- Diàleg afegir/editar professor de baixa -->
     <Dialog
       v-model:visible="mostrarDialogProfessorBaixa"
-      :header="professorBaixaEditant ? $t('config.absences.editTitle') : $t('config.absences.addTitle')"
       :modal="true"
       :style="{ width: '500px' }"
       :contentStyle="{ padding: '1rem 1.25rem' }"
+      aria-labelledby="titol-absencia-coberta"
     >
-      <div class="p-fluid">
+      <template #header>
+        <span id="titol-absencia-coberta" class="p-dialog-title"><i :class="['pi', professorBaixaEditant ? 'pi-pencil' : 'pi-plus', 'icona-text icona-titol']" aria-hidden="true"></i>{{ professorBaixaEditant ? $t('config.absences.editTitle') : $t('config.absences.addTitle') }}</span>
+      </template>
+      <Fluid>
         <div class="field">
           <label :for="prefixEtiquetes + '-camp-1'">{{ $t('config.absences.teacher') }}</label>
-          <Dropdown :filterInputProps="{ 'aria-label': $t('common.filterOptions') }" :aria-label="$t('config.absences.teacher')" :inputId="prefixEtiquetes + '-camp-1'"
+          <Select :pt="{ pcFilter: { root: { 'aria-label': $t('common.filterOptions') } } }" :aria-label="$t('config.absences.teacher')" :labelId="prefixEtiquetes + '-camp-1'"
             v-model="novaProfessorBaixa.professor"
             :options="professorsAll"
             :placeholder="$t('config.absences.selectTeacher')"
@@ -70,7 +72,7 @@
 
         <div class="field">
           <label :for="prefixEtiquetes + '-camp-2'">{{ $t('config.absences.startDate') }}</label>
-          <Calendar :inputId="prefixEtiquetes + '-camp-2'"
+          <DatePicker :inputId="prefixEtiquetes + '-camp-2'"
             v-model="novaProfessorBaixa.data_inici"
             dateFormat="yy-mm-dd"
             :showIcon="true"
@@ -80,7 +82,7 @@
 
         <div class="field">
           <label :for="prefixEtiquetes + '-camp-3'">{{ $t('config.absences.endDate') }}</label>
-          <Calendar :inputId="prefixEtiquetes + '-camp-3'"
+          <DatePicker :inputId="prefixEtiquetes + '-camp-3'"
             v-model="novaProfessorBaixa.data_final"
             dateFormat="yy-mm-dd"
             :showIcon="true"
@@ -88,18 +90,10 @@
           />
         </div>
 
-        <div class="field">
-          <label :for="prefixEtiquetes + '-camp-4'">{{ $t('config.absences.reasonOptional') }}</label>
-          <InputText :id="prefixEtiquetes + '-camp-4'"
-            v-model="novaProfessorBaixa.motiu"
-            :placeholder="$t('config.absences.reasonPlaceholder')"
-          />
-        </div>
-
-        <Message v-if="comencaAbansDAvui" severity="warn" :closable="false">
+        <Message v-if="comencaAbansDAvui" severity="warn">
           {{ $t('config.absences.startsInPast') }}
         </Message>
-      </div>
+      </Fluid>
 
       <template #footer>
         <Button
@@ -119,7 +113,7 @@
 </template>
 
 <script setup>
-import { avisaError, detallDError } from '../../api/errors.js'
+import { avisaFallada, detallDError } from '../../api/errors.js'
 import { useId } from 'vue'
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -130,13 +124,13 @@ import { dataIso } from '../../dates'
 import { useToast } from 'primevue/usetoast'
 import { avisaSubstitutsTrets, dataCurta } from '../../substitutsTrets'
 import Dialog from 'primevue/dialog'
-import Dropdown from 'primevue/dropdown'
-import InputText from 'primevue/inputtext'
-import Calendar from 'primevue/calendar'
+import Select from 'primevue/select'
+import DatePicker from 'primevue/datepicker'
 import Button from 'primevue/button'
 
 import Tag from 'primevue/tag'
 import Message from 'primevue/message'
+import Fluid from 'primevue/fluid'
 
 const prefixEtiquetes = useId()
 
@@ -150,8 +144,7 @@ const professorBaixaEditant = ref(null)
 const novaProfessorBaixa = ref({
   professor: '',
   data_inici: null,
-  data_final: null,
-  motiu: ''
+  data_final: null
 })
 
 // Convertir string YYYY-MM-DD a Date object
@@ -229,8 +222,7 @@ const desarProfessorBaixa = async () => {
     const baixaData = {
       professor: novaProfessorBaixa.value.professor,
       data_inici: dateToString(novaProfessorBaixa.value.data_inici),
-      data_final: dateToString(novaProfessorBaixa.value.data_final),
-      motiu: novaProfessorBaixa.value.motiu || ''
+      data_final: dateToString(novaProfessorBaixa.value.data_final)
     }
 
     if (professorBaixaEditant.value) {
@@ -265,12 +257,7 @@ const desarProfessorBaixa = async () => {
     cancelarProfessorBaixa()
   } catch (error) {
     console.error('Error desant professor baixa:', error)
-    avisaError(error, () => toast.add({
-      severity: 'error',
-      summary: t('common.error'),
-      detail: detallDError(error) || t('config.errors.saveAbsence'),
-      life: 3000
-    }))
+    avisaFallada(toast, t, error, detallDError(error) || t('config.errors.saveAbsence'))
   }
 }
 
@@ -279,8 +266,7 @@ const editarProfessorBaixa = (baixa) => {
   novaProfessorBaixa.value = {
     professor: baixa.professor,
     data_inici: stringToDate(baixa.data_inici),
-    data_final: stringToDate(baixa.data_final),
-    motiu: baixa.motiu || ''
+    data_final: stringToDate(baixa.data_final)
   }
   mostrarDialogProfessorBaixa.value = true
 }
@@ -301,12 +287,7 @@ const eliminarProfessorBaixa = async (id) => {
     professorsBaixa.value = resposta.absencies_cobertes
   } catch (error) {
     console.error('Error eliminant professor baixa:', error)
-    avisaError(error, () => toast.add({
-      severity: 'error',
-      summary: t('common.error'),
-      detail: detallDError(error) || t('config.errors.deleteAbsence'),
-      life: 3000
-    }))
+    avisaFallada(toast, t, error, detallDError(error) || t('config.errors.deleteAbsence'))
   }
 }
 
@@ -316,8 +297,7 @@ const cancelarProfessorBaixa = () => {
   novaProfessorBaixa.value = {
     professor: '',
     data_inici: null,
-    data_final: null,
-    motiu: ''
+    data_final: null
   }
 }
 
@@ -327,27 +307,15 @@ onMounted(() => {
 })
 </script>
 
-<style scoped>
-.tab-content {
-  padding: 0.5rem 0;
-  min-height: 400px;
-}
+<style scoped src="./configComu.css"></style>
 
-.toolbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 1rem;
-  padding: 0.75rem;
-  background: #f9fafb;
-  border-radius: 6px;
-}
+<style scoped>
 
 .baixa-list {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
-  margin: 1rem 0;
+  gap: var(--espai-3);
+  margin: var(--espai-4) 0;
   max-height: 400px;
   overflow-y: auto;
 }
@@ -356,87 +324,38 @@ onMounted(() => {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 0.75rem 1rem;
-  background: #f9fafb;
-  border: 1px solid #e5e7eb;
-  border-radius: 6px;
+  padding: var(--espai-3) var(--espai-4);
+  background: var(--fons-suau);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radi-control);
   transition: all 0.2s;
 }
 
 .baixa-card:hover {
-  background: #f3f4f6;
-  border-color: #d1d5db;
+  background: var(--fons-gris);
+  border-color: var(--vora-forta);
 }
 
 .baixa-info {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: var(--espai-1);
   flex: 1;
 }
 
 .professor-nom {
   font-weight: 600;
-  color: #374151;
-  font-size: 1.05rem;
+  color: var(--text-fort);
+  font-size: var(--lletra-base);
 }
 
 .baixa-dates {
-  color: #6b7280;
-  font-size: 0.9rem;
-}
-
-.baixa-motiu {
-  color: #9ca3af;
-  font-size: 0.85rem;
-  font-style: italic;
+  color: var(--text-color-secondary);
+  font-size: var(--lletra-cos);
 }
 
 .baixa-actions {
   display: flex;
-  gap: 0.25rem;
-}
-
-.empty-message {
-  padding: 2rem;
-  text-align: center;
-  color: #9ca3af;
-  font-style: italic;
-  background: #f9fafb;
-  border: 1px dashed #e5e7eb;
-  border-radius: 6px;
-}
-
-.info-text {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.75rem;
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
-  border-radius: 6px;
-  color: #1e40af;
-  font-size: 0.9rem;
-  margin-top: 1rem;
-}
-
-.info-text i {
-  color: #3b82f6;
-}
-
-.field {
-  margin-bottom: 1.5rem;
-}
-
-.field label {
-  display: block;
-  margin-bottom: 0.5rem;
-  font-weight: 500;
-  color: #374151;
-  font-size: 0.95rem;
-}
-
-.w-full {
-  width: 100%;
+  gap: var(--espai-1);
 }
 </style>

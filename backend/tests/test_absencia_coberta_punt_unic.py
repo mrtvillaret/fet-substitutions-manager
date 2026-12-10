@@ -23,9 +23,15 @@ BACKEND = Path(__file__).resolve().parent.parent
 PROHIBIT = re.compile(
     r"\b(AbsenciaCobertaRepository|absents_coberts_en|PROFESSORS_BAIXA|professors_de_baixa|esta_de_baixa|GestorBaixes)\b"
 )
-# La taula, fora del mòdul: el model i la migració dels noms
+# La taula, fora del mòdul: el model, la migració dels noms i les de l'esquema
+# (la 0006 en treu el motiu)
 TAULA = re.compile(r"\bprofessors_baixa\b")
-TAULA_PERMESA = {"models.py", "migracions/noms_nets.py"}
+TAULA_PERMESA = {
+    "models.py",
+    "migracions/noms_nets.py",
+    "schema_migrations/schema.py",
+    "schema_migrations/versions/0006_fora_motiu_absencies.py",
+}
 # (el model, AbsenciaCoberta, també el fan servir la purga de dades,
 # dades/services.py, i l'informe de direcció, que en compta els registres:
 # pdf/repositories.py)

@@ -2,17 +2,20 @@
     <!-- Diàleg d'importació des de l'XML -->
     <Dialog
       v-model:visible="mostrarDialegImport"
-      :header="$t('examConfig.import.title')"
       :modal="true"
       :style="{ width: '950px', maxHeight: '85vh' }"
+      aria-labelledby="titol-importacio"
     >
+      <template #header>
+        <span id="titol-importacio" class="p-dialog-title"><i class="pi pi-file-import icona-text icona-titol" aria-hidden="true"></i>{{ $t('examConfig.import.title') }}</span>
+      </template>
       <div v-if="carregantPropostes" class="loading">
-        <i class="pi pi-spin pi-spinner" style="font-size: 2rem;"></i>
+        <i class="pi pi-spin pi-spinner" style="font-size: var(--lletra-pagina);"></i>
         <p>{{ $t('examConfig.import.loading') }}</p>
       </div>
 
       <div v-else>
-        <Message severity="info" :closable="false">
+        <Message severity="info">
           {{ $t('examConfig.import.helpText') }}
         </Message>
 
@@ -26,7 +29,7 @@
             display="chip"
             class="filtre-dropdown"
           />
-          <MultiSelect :filterInputProps="{ 'aria-label': $t('common.filterOptions') }" :aria-label="$t('examConfig.assignments.filterSubject')"
+          <MultiSelect :pt="{ pcFilter: { root: { 'aria-label': $t('common.filterOptions') } } }" :aria-label="$t('examConfig.assignments.filterSubject')"
             v-model="filtreAssignaturaImport"
             :options="assignaturesImport"
             :placeholder="$t('examConfig.assignments.filterSubject')"
@@ -36,7 +39,7 @@
             :filter="true"
             class="filtre-dropdown"
           />
-          <Dropdown :aria-label="$t('examConfig.import.status')"
+          <Select :aria-label="$t('examConfig.import.status')"
             v-model="filtreEstatImport"
             :options="[
               { value: '', label: $t('common.all') },
@@ -62,7 +65,6 @@
           :rowsPerPageOptions="[15, 30, 50, 100]"
           stripedRows
           showGridlines
-          responsiveLayout="scroll"
           class="assignacions-table p-datatable-sm"
         >
           <Column style="width: 3rem">
@@ -84,11 +86,13 @@
           </Column>
           <Column field="nivell" :header="$t('examConfig.tabs.levels')" sortable style="min-width: 100px" />
           <Column field="assignatura" :header="$t('common.subject')" sortable style="min-width: 180px">
+            <template #header><span class="p-datatable-column-title"><i class="pi pi-book icona-text" aria-hidden="true"></i>{{ $t('common.subject') }}</span></template>
             <template #editor="{ data, field }">
               <InputText :aria-label="field === 'titular' ? $t('examConfig.assignments.selectTeacher') : $t('examConfig.assignments.selectRoom')" v-model="data[field]" class="w-full p-inputtext-sm" />
             </template>
           </Column>
           <Column field="grup" :header="$t('common.group')" sortable style="min-width: 120px">
+            <template #header><span class="p-datatable-column-title"><i class="pi pi-graduation-cap icona-text" aria-hidden="true"></i>{{ $t('common.group') }}</span></template>
             <template #editor="{ data, field }">
               <InputText :aria-label="field === 'titular' ? $t('examConfig.assignments.selectTeacher') : $t('examConfig.assignments.selectRoom')" v-model="data[field]" class="w-full p-inputtext-sm" />
             </template>
@@ -98,7 +102,7 @@
           <Column field="ja_existeix" :header="$t('examConfig.import.status')" style="min-width: 110px">
             <template #body="slotProps">
               <Tag v-if="slotProps.data.ja_existeix" severity="secondary" :value="$t('examConfig.import.alreadyExists')" />
-              <Tag v-else-if="slotProps.data.descartada" severity="warning" :value="$t('examConfig.import.previouslyDismissed')" />
+              <Tag v-else-if="slotProps.data.descartada" severity="warn" :value="$t('examConfig.import.previouslyDismissed')" />
               <Tag v-else severity="success" :value="$t('examConfig.import.newProposal')" />
             </template>
           </Column>
@@ -129,17 +133,20 @@
     <!-- Diàleg de resum PREVI (abans d'escriure res): cal confirmar o cancel·lar -->
     <Dialog
       v-model:visible="mostrarResumPrevi"
-      :header="$t('examConfig.import.previewTitle')"
       :modal="true"
       :closable="false"
       :style="{ width: '600px', maxHeight: '85vh' }"
+      aria-labelledby="titol-importacio-previ"
     >
+      <template #header>
+        <span id="titol-importacio-previ" class="p-dialog-title"><i class="pi pi-search icona-text icona-titol" aria-hidden="true"></i>{{ $t('examConfig.import.previewTitle') }}</span>
+      </template>
       <div v-if="resumPrevi" class="resum-import">
-        <Message severity="info" :closable="false">
+        <Message severity="info">
           {{ $t('examConfig.import.previewHelp') }}
         </Message>
 
-        <Message v-if="resumPreviSobreescriu" severity="warn" :closable="false">
+        <Message v-if="resumPreviSobreescriu" severity="warn">
           <div class="resum-avis-sobreescriu">
             <span>{{ $t('examConfig.import.overwriteBackupWarning') }}</span>
             <Button
@@ -174,7 +181,6 @@
         <Message
           v-if="resumPrevi.avisos && resumPrevi.avisos.length"
           severity="warn"
-          :closable="false"
           class="resum-avisos"
         >
           <ul>
@@ -198,11 +204,14 @@
     <!-- Diàleg de resum FINAL (breu, després d'importar de veritat) -->
     <Dialog
       v-model:visible="mostrarResumFinal"
-      :header="$t('examConfig.import.summaryTitle')"
       :modal="true"
       :closable="false"
       :style="{ width: '500px' }"
+      aria-labelledby="titol-importacio-resum"
     >
+      <template #header>
+        <span id="titol-importacio-resum" class="p-dialog-title"><i class="pi pi-check-circle icona-text icona-titol" aria-hidden="true"></i>{{ $t('examConfig.import.summaryTitle') }}</span>
+      </template>
       <div v-if="resumFinal">
         <p>{{ $t('examConfig.import.doneBrief', {
           nivells: resumFinal.nivells_creats.length,
@@ -217,7 +226,6 @@
         <Message
           v-if="resumFinal.avisos && resumFinal.avisos.length"
           severity="warn"
-          :closable="false"
           class="resum-avisos"
         >
           <ul>
@@ -243,7 +251,7 @@ import Dialog from 'primevue/dialog'
 import Button from 'primevue/button'
 import Message from 'primevue/message'
 import MultiSelect from 'primevue/multiselect'
-import Dropdown from 'primevue/dropdown'
+import Select from 'primevue/select'
 import Tag from 'primevue/tag'
 import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'

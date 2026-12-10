@@ -4,7 +4,7 @@ export function rodaSenseCanviarValor(event, desplegable) {
   event.stopImmediatePropagation()
   if (!desplegable?.overlayVisible) return
   event.preventDefault()
-  const llista = desplegable.overlay?.querySelector('[data-pc-section="wrapper"]')
+  const llista = desplegable.overlay?.querySelector('[data-pc-section="listcontainer"]')
   if (!llista) return
   // WheelEvent pot expressar el desplaçament en píxels, línies o pàgines.
   const unitat = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? llista.clientHeight : 1

@@ -29,6 +29,23 @@ export default [
       // `_nom`: paràmetre que es rep però no es fa servir; i el patró
       // `({ a, b, ...rest }) => rest` per treure camps d'un objecte.
       'no-unused-vars': ['error', { argsIgnorePattern: '^_', ignoreRestSiblings: true }],
+      // Simplificacions, com les de ruff al backend: const si no es reassigna, plantilles
+      // en lloc de concatenar, { a } en lloc de { a: a }, === (llevat de == null)...
+      'prefer-const': 'error',
+      'no-var': 'error',
+      eqeqeq: ['error', 'smart'],
+      'object-shorthand': 'error',
+      'prefer-template': 'error',
+      'prefer-arrow-callback': 'error',
+      'no-else-return': 'error',
+      'no-lonely-if': 'error',
+      'no-useless-return': 'error',
+      'no-useless-rename': 'error',
+      'no-useless-concat': 'error',
+      'no-unneeded-ternary': 'error',
+      // A la plantilla, cap nom que n'amagui un altre; propietats en camelCase
+      'vue/no-template-shadow': 'error',
+      'vue/prop-name-casing': 'error',
     },
   },
   {

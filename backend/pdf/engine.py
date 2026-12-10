@@ -181,12 +181,11 @@ class PDFCompletExporter:
 
             if subs_reals and vigilancies_reals:
                 return f"{data_curta}_substitucions_vigilancies_{timestamp}.pdf"
-            elif subs_reals:
+            if subs_reals:
                 return f"{data_curta}_substitucions_{timestamp}.pdf"
-            elif vigilancies_reals:
+            if vigilancies_reals:
                 return f"{data_curta}_vigilancies_{timestamp}.pdf"
-            else:
-                return f"{data_curta}_document_buit_{timestamp}.pdf"
+            return f"{data_curta}_document_buit_{timestamp}.pdf"
 
         @staticmethod
         def get_title(tipus_pdf: str) -> str:
@@ -419,7 +418,9 @@ class PDFCompletExporter:
         self, substitucions: Sequence[FilaSubstitucio], vigilancies: Sequence[FilaVigilancia]
     ) -> dict:
         """Organitza substitucions i vigilàncies per hora"""
-        dades_per_hora = defaultdict(lambda: {"substitucions": [], "vigilancies": []})
+        dades_per_hora: defaultdict[str, dict[str, list]] = defaultdict(
+            lambda: {"substitucions": [], "vigilancies": []}
+        )
 
         for sub in substitucions:
             if hora := sub.hora:
@@ -495,9 +496,9 @@ class PDFCompletExporter:
         vigilancies_per_dia, dies_ordenats = self._sort_vigilancies_by_date(vigilancies)
 
         # Organize substitutions by date if provided
-        substitucions_per_dia = {}
+        substitucions_per_dia: dict[str, defaultdict[str, list]] = {}
         if substitucions:
-            subs_per_dia = defaultdict(lambda: defaultdict(list))
+            subs_per_dia: defaultdict[str, defaultdict[str, list]] = defaultdict(lambda: defaultdict(list))
             for sub in substitucions:
                 dia = sub.dia_interval
                 hora = sub.hora
@@ -510,7 +511,7 @@ class PDFCompletExporter:
         for n, dia in enumerate(dies_ordenats):
             if n and self.dia_per_pagina:
                 story.append(PageBreak())
-            subs_dia = substitucions_per_dia.get(dia, {})
+            subs_dia: dict[str, list] = substitucions_per_dia.get(dia, {})
             story.extend(self._generate_day_section(dia, vigilancies_per_dia[dia], subs_dia))
 
             # Espai entre dies - aplicar compressió només si està activada

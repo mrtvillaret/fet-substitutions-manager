@@ -79,7 +79,7 @@ def hash_fictici() -> str:
     return _hasher.hash("contrasenya fictícia per igualar el temps del login")
 
 
-def create_access_token(data: dict[str, Any], expira: datetime = None) -> str:
+def create_access_token(data: dict[str, Any], expira: datetime | None = None) -> str:
     """`expira`: per defecte, d'aquí a SESSIO_INACTIVITAT_MINUTS."""
     ara = rellotge.ara(UTC)
     to_encode = data.copy()
@@ -94,7 +94,7 @@ def _caducitat(inici: float, ara: datetime) -> datetime:
     return min(ara + timedelta(minutes=get_config_auth().sessio_inactivitat_minuts), limit)
 
 
-def testimoni_de_sessio(user, institucio: str = None) -> str:
+def testimoni_de_sessio(user, institucio: str | None = None) -> str:
     """Testimoni de sessió d'un usuari, amb el seu id («uid», que l'identifica:
     el nom pot canviar o passar a un altre usuari), la versió de sessió actual
     i l'hora d'entrada («ini»), que fixa el màxim de la sessió."""

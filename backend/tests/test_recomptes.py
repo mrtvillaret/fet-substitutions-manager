@@ -17,15 +17,13 @@ def _sub(
     data: date, tipus="ABSENCIA", absent="Prof 1", substitut="", grup="1-ESO-A", hora="08:00", assignatura="Català"
 ):
     return FilaSubstitucio(
-        **{
-            "data": data,
-            "hora": hora,
-            "professor_absent": absent,
-            "substitut": substitut,
-            "grup": grup,
-            "assignatura": assignatura,
-            "tipus_absencia": tipus,
-        }
+        data=data,
+        hora=hora,
+        professor_absent=absent,
+        substitut=substitut,
+        grup=grup,
+        assignatura=assignatura,
+        tipus_absencia=tipus,
     )
 
 

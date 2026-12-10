@@ -78,9 +78,8 @@ def test_una_sessio_de_lectura_no_pot_escriure_i_la_seguent_si(centre, escriu):
 
 
 def test_una_sessio_de_lectura_no_pot_passar_a_escriptura(centre):
-    with get_data_db_session(centre, nomes_lectura=True) as db:
-        with pytest.raises(RuntimeError, match="només lectura"):
-            inicia_escriptura(db)
+    with get_data_db_session(centre, nomes_lectura=True) as db, pytest.raises(RuntimeError, match="només lectura"):
+        inicia_escriptura(db)
 
 
 def test_la_ruta_de_lectura_no_espera_qui_te_l_escriptura(centre):

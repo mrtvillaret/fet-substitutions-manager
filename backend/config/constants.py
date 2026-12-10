@@ -60,7 +60,7 @@ class _Vista:
     def __repr__(self):
         return repr(self._valor())
 
-    __hash__ = None
+    __hash__ = None  # type: ignore[assignment]  # una vista mutable no es pot fer servir de clau
 
 
 class _VistaDict(_Vista, _Mapping):

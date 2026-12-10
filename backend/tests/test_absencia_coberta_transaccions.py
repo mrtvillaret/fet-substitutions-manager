@@ -99,7 +99,7 @@ def test_crear_desfa_l_absencia_i_tots_els_efectes_si_falla_a_mig_aplicar(client
 
     resposta = client.post(
         URL,
-        json={"professor": "Prof 3", "data_inici": PASSAT, "data_final": FUTUR, "motiu": ""},
+        json={"professor": "Prof 3", "data_inici": PASSAT, "data_final": FUTUR},
     )
 
     assert resposta.status_code == 500
@@ -109,7 +109,7 @@ def test_crear_desfa_l_absencia_i_tots_els_efectes_si_falla_a_mig_aplicar(client
 def test_editar_desfa_l_edicio_i_tots_els_efectes_si_falla_a_mig_aplicar(client, centre, monkeypatch):
     resposta = client.post(
         URL,
-        json={"professor": "Prof 3", "data_inici": PASSAT, "data_final": PASSAT, "motiu": "Inicial"},
+        json={"professor": "Prof 3", "data_inici": PASSAT, "data_final": PASSAT},
     )
     assert resposta.status_code == 200, resposta.text
     absencia_id = resposta.json()["id"]
@@ -119,7 +119,7 @@ def test_editar_desfa_l_edicio_i_tots_els_efectes_si_falla_a_mig_aplicar(client,
 
     resposta = client.put(
         f"{URL}/{absencia_id}",
-        json={"professor": "Prof 3", "data_inici": PASSAT, "data_final": FUTUR, "motiu": "Editada"},
+        json={"professor": "Prof 3", "data_inici": PASSAT, "data_final": FUTUR},
     )
 
     assert resposta.status_code == 500

@@ -1,26 +1,15 @@
 import clientApi from './client.js'
 
-export const llegeixAmb = async (client) => (await client.get('/api/settings')).data
-export const llegeix = () => llegeixAmb(clientApi)
-export const idiomesAmb = async (client) => (await client.get('/api/settings/idiomes')).data
-export const idiomes = () => idiomesAmb(clientApi)
-export const versionsXmlAmb = async (client) => (await client.get('/api/settings/xml-versions')).data
-export const versionsXml = () => versionsXmlAmb(clientApi)
-export const logoAmb = async (client, ts) =>
-  (await client.get('/api/files/logo', { responseType: 'blob', params: { ts }, _silent: [404] })).data
-export const logo = (ts) => logoAmb(clientApi, ts)
-export const editaVersioXmlAmb = async (client, id, cos) =>
-  (await client.put(`/api/settings/xml-versions/${id}`, cos)).data
-export const editaVersioXml = (id, cos) => editaVersioXmlAmb(clientApi, id, cos)
-export const esborraVersioXmlAmb = async (client, id) =>
-  (await client.delete(`/api/settings/xml-versions/${id}`)).data
-export const esborraVersioXml = (id) => esborraVersioXmlAmb(clientApi, id)
+export const llegeix = async () => (await clientApi.get('/api/settings')).data
+export const idiomes = async () => (await clientApi.get('/api/settings/idiomes')).data
+export const versionsXml = async () => (await clientApi.get('/api/settings/xml-versions')).data
+export const logo = async (ts) =>
+  (await clientApi.get('/api/files/logo', { responseType: 'blob', params: { ts }, _silent: [404] })).data
+export const editaVersioXml = async (id, cos) => (await clientApi.put(`/api/settings/xml-versions/${id}`, cos)).data
+export const esborraVersioXml = async (id) => (await clientApi.delete(`/api/settings/xml-versions/${id}`)).data
 const multipart = { headers: { 'Content-Type': 'multipart/form-data' } }
-export const pujaLogoAmb = async (client, formData) =>
-  (await client.post('/api/files/upload-logo', formData, multipart)).data
-export const pujaLogo = (formData) => pujaLogoAmb(clientApi, formData)
-export const desaAmb = async (client, cos) => (await client.put('/api/settings', cos)).data
-export const desa = (cos) => desaAmb(clientApi, cos)
-export const pujaXmlAmb = async (client, formData) =>
-  (await client.post('/api/files/upload-xml', formData, multipart)).data
-export const pujaXml = (formData) => pujaXmlAmb(clientApi, formData)
+export const pujaLogo = async (formData) => (await clientApi.post('/api/files/upload-logo', formData, multipart)).data
+export const desa = async (cos) => (await clientApi.put('/api/settings', cos)).data
+// Els 400 de la pujada els diu la pantalla (SystemTab): uns són preguntes, no errors
+export const pujaXml = async (formData) =>
+  (await clientApi.post('/api/files/upload-xml', formData, { ...multipart, _silent: [400] })).data

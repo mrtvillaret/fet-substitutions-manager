@@ -1,6 +1,8 @@
 // Textos de PrimeVue que, si falten, es mostren en anglès. Les dates i els
 // noms de dies/mesos continuen al catàleg de cada idioma d'i18n.js.
 export const textosPrimeVueCa = {
+  fileChosenMessage: '{0} fitxers',
+  noFileChosenMessage: 'No s’ha triat cap fitxer',
   startsWith: 'Comença per',
   contains: 'Conté',
   notContains: 'No conté',

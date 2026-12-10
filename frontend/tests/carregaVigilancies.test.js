@@ -6,7 +6,7 @@ import { carregaBlocVista } from './support/carregaBlocVista.js'
 function prepara() {
   const lots=[],llistes=[],configs=[],avisos=[]
   const pendent=llista=>()=>new Promise((resolve,reject)=>llista.push({resolve,reject}))
-  const dependents={dataISO:ref('2026-04-20'),loading:ref(false),error:ref(null),vigilancies:ref([]),seleccionades:ref([]),substitucionsCount:ref(0),problemes:ref([]),carregarDisponiblesPerLlista:async(files,{vigent,alhora})=>{await new Promise((resolve,reject)=>lots.push({resolve,reject}));if(vigent())alhora()},publicaConfig:c=>configs.push(c),oblidaAjudes:()=>{},t:x=>x}
+  const dependents={dataISO:ref('2026-04-20'),loading:ref(false),error:ref(null),senseXml:ref(false),vigilancies:ref([]),seleccionades:ref([]),substitucionsCount:ref(0),problemes:ref([]),carregarDisponiblesPerLlista:async(files,{vigent,alhora})=>{await new Promise((resolve,reject)=>lots.push({resolve,reject}));if(vigent())alhora()},publicaConfig:c=>configs.push(c),oblidaAjudes:()=>{},t:x=>x}
   const deps={dependents,watch,apiVigilancies:{configuracio:async()=>({}),analisi:async()=>[{tipus:"prova",files:["2"],missatge:"Avís"}],llista:pendent(llistes)},llistaSubstitucions:async()=>[],console:{error:(...a)=>avisos.push(a)}}
   return {...dependents,...carregaBlocVista('useCarregaVigilancies', deps),lots,llistes,configs,avisos,deps}
 }

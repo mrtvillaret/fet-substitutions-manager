@@ -42,7 +42,8 @@ def no_substituir(_usuari=Depends(get_current_user)):
 
 @_textos.get("/api/prova/textos")
 def textos(_usuari=Depends(get_current_user)):
-    return {"dia": i18n_setup.translate("Dilluns"), "idioma": i18n_setup.idioma_actual(), "traduccio": _("Professor")}
+    # Textos que el codi tradueix de debò (el PDF): el catàleg no en té d'orfes
+    return {"dia": i18n_setup.translate("Dl."), "idioma": i18n_setup.idioma_actual(), "traduccio": _("Substitut")}
 
 
 @pytest.fixture(scope="module")
@@ -112,8 +113,8 @@ def test_les_prioritats_no_es_barregen_entre_institucions(servidor):
 def test_l_idioma_no_es_barreja_entre_institucions(servidor):
     port, a, b, galetes = servidor
     esperat = {
-        a: {"dia": "Dilluns", "idioma": "ca", "traduccio": "Professor"},
-        b: {"dia": "Lunes", "idioma": "es", "traduccio": "Profesor"},
+        a: {"dia": "Dl.", "idioma": "ca", "traduccio": "Substitut"},
+        b: {"dia": "Lun.", "idioma": "es", "traduccio": "Sustituto"},
     }
 
     def una(inst):

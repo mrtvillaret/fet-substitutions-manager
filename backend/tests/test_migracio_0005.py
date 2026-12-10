@@ -9,7 +9,7 @@ import sqlite3
 import pytest
 from alembic import command
 from sqlalchemy import create_engine
-from suport_schema_history import preserved_rows
+from suport_schema_history import preserved_rows, sense_columnes_esborrades
 
 from schema_migrations.runner import alembic_config, database_state, initialize_database
 from schema_migrations.schema import (
@@ -85,7 +85,7 @@ def test_la_0005_esborra_les_taules_legacy_i_buida_els_textos_antics(tmp_path):
     despres = preserved_rows(path)
     assert not set(LEGACY_TABLES) & set(despres)
     tocades = ("vigilancies", "substitucions", *LEGACY_TABLES)
-    assert _sense(despres, *tocades) == _sense(abans, *tocades)
+    assert _sense(despres, *tocades) == _sense(sense_columnes_esborrades(abans), *tocades)
     with sqlite3.connect(path) as connection:
         assert connection.execute("SELECT id, vigilant FROM vigilancies ORDER BY id").fetchall() == [
             (1, ""),

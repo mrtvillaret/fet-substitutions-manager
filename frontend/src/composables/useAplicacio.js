@@ -1,8 +1,8 @@
 import { ref, onMounted, onBeforeUnmount, nextTick, computed, watch } from 'vue'
 import { ambDataTreball, dataTreball } from '../dataTreball'
 import { dataIso } from '../dates'
-import { missatgeDError, avisaError, marcaAvisat, esErrorSilencios, esDetallDePantalla } from '../api/errors.js'
-import clientHttp from '../api/client'
+import { missatgeDError, avisaError, marcaAvisat } from '../api/errors.js'
+import { configuraClient } from '../api/client'
 import * as apiUsuaris from '../api/usuaris'
 import { configuracio as configuracioHorari } from '../api/horari'
 import { llista as llistaCursos } from '../api/cursos'
@@ -11,6 +11,7 @@ import { DIALEGS, llegeixAdreca, escriuAdreca, pasHistorial, dataDeIso } from '.
 import { dialegInternObert, tancaDialegIntern } from '../dialegsInterns'
 import { vigilaVersio } from '../versioApp'
 import { setLocale } from '../i18n'
+import { TALL_MOBIL, finsA } from '../puntsDeTall'
 
 export function useAplicacio(dependents) {
   const { t, toast } = dependents
@@ -248,39 +249,30 @@ export function useAplicacio(dependents) {
 
   onMounted(async () => {
     deixaDeVigilarVersio = vigilaVersio(() => { versioNova.value = true })
-    clientHttp.defaults.withCredentials = true
-    // Les crides a l'API van a la instal·lació on s'ha obert la pàgina ('' o '/demo')
-    clientHttp.defaults.baseURL = BASE.replace(/\/$/, '')
-    mediaQuery = window.matchMedia('(max-width: 720px)')
+    configuraClient({
+      base: BASE,
+      sessioPerduda: (error) => {
+        // Si hi havia una sessió oberta, diu per què s'ha de tornar a entrar
+        // (sense activitat el navegador ja ha esborrat la cookie: «No autenticat»).
+        // Pel codi de l'error; el text, només si la resposta no en porta.
+        if (autenticat.value) {
+          const dades = error.response?.data
+          const tancada = dades?.codi ? dades.codi === 'sessio_tancada' : dades?.detail === 'Sessió tancada'
+          loginError.value = tancada ? t('app.login.sessionClosed') : t('app.login.sessionExpired')
+        }
+        if (autenticat.value || !apiUsuaris.esEntrada(error.config?.url)) marcaAvisat(error)
+        netejarToken()
+      },
+      avisa: async (error) => {
+        const msg = await missatgeDError(error, t)
+        avisaError(error, () => toast.add({ severity: 'error', summary: t('app.errors.title'), detail: msg, life: 5000 }))
+      }
+    })
+    mediaQuery = window.matchMedia(finsA(TALL_MOBIL))
     actualitzarModeMobil()
     mediaQuery.addEventListener('change', actualitzarModeMobil)
     window.addEventListener('popstate', enNavegar)
     window.addEventListener('obre-configuracio-examens', obreConfiguracioExamensDesDeVista)
-
-    clientHttp.interceptors.response.use(
-      (response) => response,
-      async (error) => {
-        const status = error?.response?.status
-        if (status === 401) {
-          // Si hi havia una sessió oberta, diu per què s'ha de tornar a entrar
-          // (sense activitat el navegador ja ha esborrat la cookie: «No autenticat»).
-          // Pel codi de l'error; el text, només si la resposta no en porta.
-          if (autenticat.value) {
-            const dades = error.response?.data
-            const tancada = dades?.codi ? dades.codi === 'sessio_tancada' : dades?.detail === 'Sessió tancada'
-            loginError.value = tancada ? t('app.login.sessionClosed') : t('app.login.sessionExpired')
-          }
-          if (autenticat.value || !apiUsuaris.esEntrada(error.config?.url)) marcaAvisat(error)
-          netejarToken()
-          return Promise.reject(error)
-        }
-        if (!esErrorSilencios(error) && !esDetallDePantalla(error)) {
-          const msg = await missatgeDError(error, t)
-          avisaError(error, () => toast.add({ severity: 'error', summary: t('app.errors.title'), detail: msg, life: 5000 }))
-        }
-        return Promise.reject(error)
-      }
-    )
 
     try {
       await carregarPerfil()
@@ -418,6 +410,12 @@ export function useAplicacio(dependents) {
     dataSeleccionada.value = novaData
   }
 
+  // El botó «Avui» només surt quan la data de treball no és la d'avui
+  const esAvui = computed(() => dataIso(dataSeleccionada.value) === avui())
+  const anarAAvui = () => {
+    dataSeleccionada.value = new Date()
+  }
+
   return {
     config,
     autenticat,
@@ -464,5 +462,7 @@ export function useAplicacio(dependents) {
     obrirPdfDia,
     diaAnterior,
     diaSeguent,
+    esAvui,
+    anarAAvui,
   }
 }

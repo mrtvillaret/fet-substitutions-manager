@@ -175,10 +175,6 @@ msgstr "Grupo {grup}"
 msgid "Aplicat límit de professor: fins '{professor}' ({count} professors)"
 msgstr "Aplicat límit de profesor: fins '{professor}' ({count} profesores)"
 
-#: horari_web.py:147
-msgid "Professor límit '{professor}' no trobat, en carregar tots"
-msgstr "Profesor límit '{professor}' no encontrado, cargando todos"
-
 #: horari_web.py:151
 #, python-brace-format
 msgid "Sense límit de professor o '{professor}' no trobat"
@@ -242,18 +238,6 @@ msgstr "   🟡 _assignar_substitucions_per_hora(): dia='{}', hora='{}', {} subs
 msgid "      📊 {} candidats trobats per hora {}"
 msgstr "      📊 {} candidatos encontrados por hora {}"
 
-#: core/vigilancia_core.py:161
-msgid "ABSENT"
-msgstr "ABSENT"
-
-#: core/vigilancia_core.py:167
-msgid "OCUPAT VIGILÀNCIA"
-msgstr "VIGILANCIA"
-
-#: core/vigilancia_core.py:171
-msgid "JA ASSIGNAT"
-msgstr "JA ASSIGNAT"
-
 #: pdf/validacions.py:43
 #, python-brace-format
 msgid "🔄 {hora}: {vigilant} assignat {count} vegades com a vigilant"
@@ -299,8 +283,8 @@ msgid "absent"
 msgstr "ausente"
 
 #: pdf/taula.py:138
-msgid "Les files en cursiva amb fons de color són vigilàncies d'examen."
-msgstr "Las filas en cursiva con fondo de color son vigilancias de examen."
+msgid "En cursiva i amb fons de color: exàmens, activitats especials…"
+msgstr "En cursiva y con fondo de color: exámenes, actividades especiales…"
 
 #: pdf/informe_direccio.py:380
 msgid "Abs"
@@ -442,10 +426,6 @@ msgstr "Intensidad: proporción respecto al máximo del curso"
 msgid "Mes"
 msgstr "Mes"
 
-#: pdf/informe_direccio.py:675
-msgid "Nivell"
-msgstr "Nivel"
-
 #: pdf/informe_professors.py:427
 msgid "Pendent"
 msgstr "Pendiente"
@@ -481,10 +461,6 @@ msgstr "Servicios / comisiones"
 #: pdf/informe_professors.py:249
 msgid "Subs. fetes"
 msgstr "Sust. hechas"
-
-#: pdf/informe_direccio.py:225 pdf/informe_direccio.py:255
-msgid "Substitucions"
-msgstr "Sustituciones"
 
 #: pdf/informe_professors.py:475 pdf/informe_professors.py:487
 msgid "Substitucions fetes"
@@ -597,86 +573,21 @@ msgstr "sustituye"
 msgid "vigila"
 msgstr "vigila"
 
-#: gui/configuracio_dialog.py:541 gui/estadistiques_dialog.py:163
-#: gui/estadistiques_dialog.py:378 gui/widgets.py:92 gui/widgets.py:108
-msgid "Professor"
-msgstr "Profesor"
+#: horari/services.py
+msgid "Aquest horari té més d'un dia per a: {dies}. No està admès: a FET, posa el mateix nom als dos dies o ajunta'ls."
+msgstr "Este horario tiene más de un día para: {dies}. No está admitido: en FET, pon el mismo nombre a los dos días o júntalos."
 
-#: gui/configuracio_dialog.py:797
-msgid "pes"
-msgstr "peso"
+#: horari/services.py
+msgid "Aquest horari té més de set dies i no se'n reconeixen els noms (per exemple, matí i tarda separats). No està admès."
+msgstr "Este horario tiene más de siete días y no se reconocen sus nombres (por ejemplo, mañana y tarde separadas). No está admitido."
 
-#: gui/configuracio_dialog.py:1111 gui/configuracio_dialog.py:1162
-#: gui/vigilancia/combo_manager.py:143 gui/vigilancia/combo_manager.py:146
-msgid "alliberat"
-msgstr "liberado"
+#: horari/services.py
+msgid "No es reconeixen els noms dels dies d'aquest horari: es llegiran per ordre"
+msgstr "No se reconocen los nombres de los días de este horario: se leerán por orden"
 
-#: gui/configuracio_dialog.py:1819
-msgid "desactivat"
-msgstr "desactivado"
+#: horari/services.py
+msgid "Aquest horari no té aquests dies: {dies}. Aquells dies no hi haurà classes ni substitucions."
+msgstr "Este horario no tiene estos días: {dies}. Esos días no habrá clases ni sustituciones."
 
-#: gui/dialogs.py:94 gui/grups_widget.py:97 gui/widgets.py:65
-msgid "Cap"
-msgstr "Ninguno"
-
-#: gui/dialogs.py:99 gui/grups_widget.py:102
-msgid "ESO"
-msgstr "ESO"
-
-#: gui/estadistiques_dialog.py:253 gui/estadistiques_dialog.py:324
-msgid " "
-msgstr " "
-
-#: gui/estadistiques_dialog.py:330
-msgid "Classe"
-msgstr "Clase"
-
-#: gui/estadistiques_dialog.py:989
-msgid "Dilluns"
-msgstr "Lunes"
-
-#: gui/estadistiques_dialog.py:989
-msgid "Dimarts"
-msgstr "Martes"
-
-#: gui/estadistiques_dialog.py:989
-msgid "Dimecres"
-msgstr "Miércoles"
-
-#: gui/estadistiques_dialog.py:989
-msgid "Dijous"
-msgstr "Jueves"
-
-#: gui/estadistiques_dialog.py:989
-msgid "Divendres"
-msgstr "Viernes"
-
-#: gui/ui_helpers.py:47 gui/vigilancia_unificada.py:416
-#: gui/vigilancia_unificada.py:699 gui/vigilancia/combo_manager.py:41
-#: gui/vigilancia/combo_manager.py:367 gui/vigilancia/combo_manager.py:548
-msgid "-- selecciona vigilant --"
-msgstr "-- seleccionar vigilante --"
-
-#: gui/vigilancia/assignment_engine.py:141
-msgid "titulars"
-msgstr "titulares"
-
-#: gui/vigilancia/assignment_engine.py:662
-msgid "assignacions"
-msgstr "asignaciones"
-
-#: gui/vigilancia/combo_manager.py:98
-msgid " [VIGILÀNCIA]"
-msgstr " [VIGILANCIA]"
-
-#: gui/vigilancia/combo_manager.py:159
-msgid "disponible"
-msgstr "disponible"
-
-#: gui/vigilancia/combo_manager.py:175 gui/vigilancia/combo_manager.py:183
-msgid "lliure"
-msgstr "libre"
-
-#: gui/vigilancia/combo_manager.py:264
-msgid " [JA ASSIGNAT]"
-msgstr " [YA ASIGNADO]"
+msgid "L'últim professor configurat ({professor}) no és en aquest horari: es carregaran tots els professors."
+msgstr "El último profesor configurado ({professor}) no está en este horario: se cargarán todos los profesores."

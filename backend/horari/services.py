@@ -19,7 +19,7 @@ from defusedxml import DefusedXmlException  # type: ignore[import-untyped]
 from sqlalchemy.orm import Session
 
 import rellotge
-from absencia_coberta.services import absencies_cobertes_del_dia
+from absencia_coberta.services import absencies_cobertes_del_dia, de_fora_de_l_horari
 from configuracio.repositories import ConfiguracioRepository
 from database import get_data_db_session, get_data_dir_for_institucio
 from errors_domini import MissingXmlError, NoTrobat, NoValid
@@ -136,8 +136,8 @@ def grups(dia: Dia) -> dict:
 
         # Detecció: TOTS els grups de l'XML (no només els visibles), perquè el
         # selector de configuració els pugui oferir tots.
-        grups_raw = sorted(list(horari.tots_grups_raw))
-        grups_abreviats = sorted(list(horari.tots_grups))
+        grups_raw = sorted(horari.tots_grups_raw)
+        grups_abreviats = sorted(horari.tots_grups)
 
         # Versió d'XML carregada, per poder-la indicar a la configuració
         xml_data_inici = dia.versio_des_de
@@ -187,7 +187,7 @@ def assignatures(dia: Dia) -> dict:
         xml_data_inici = dia.versio_des_de
 
         return {
-            "assignatures": sorted(list(assignatures)),
+            "assignatures": sorted(assignatures),
             "total": len(assignatures),
             "te_buits": te_buits,
             "amb_grup": sorted(amb_grup),
@@ -262,7 +262,73 @@ def _avisos_xml(institucio: str, versio: XMLVersion | None = None) -> dict:
     return {"avisos": avisos, "recomptes": recomptes}
 
 
-def puja_xml(institucio: str, nom_fitxer: str | None, fitxer: BinaryIO, data_inici: date | None) -> dict:
+def _comprova_horari(horari: GestorHorariWeb, institucio: str, confirma: bool) -> None:
+    """L'horari, abans de desar res: el que no s'admet, sempre; el que canvia
+    com es llegeix (dies que falten, dies per ordre, un últim professor que no
+    hi és), només si no es confirma, i tot en una sola pregunta (el primer
+    avís, amb la resta a `seguents`). Després de desar-lo ja no es podria
+    tornar a pujar el bo el mateix dia."""
+    revisio = horari.revisio_dies()
+    if revisio.repetits:
+        dies = ",".join(revisio.repetits)
+        raise NoValid(
+            _(
+                "Aquest horari té més d'un dia per a: {dies}. No està admès: a FET, posa el mateix nom als dos dies "
+                "o ajunta'ls."
+            ).format(dies=dies),
+            codi="xml_dies_repetits",
+            params={"dies": dies},
+        )
+    if revisio.massa_dies:
+        raise NoValid(
+            _(
+                "Aquest horari té més de set dies i no se'n reconeixen els noms (per exemple, matí i tarda separats). "
+                "No està admès."
+            ),
+            codi="xml_massa_dies",
+        )
+    if confirma:
+        return
+    avisos: list[tuple[str, str, dict]] = []  # (missatge, codi, params)
+    if revisio.per_ordre:
+        avisos.append(
+            (_("No es reconeixen els noms dels dies d'aquest horari: es llegiran per ordre"), "xml_dies_per_ordre", {})
+        )
+    if revisio.falten:
+        dies = ",".join(revisio.falten)
+        avisos.append(
+            (
+                _(
+                    "Aquest horari no té aquests dies: {dies}. Aquells dies no hi haurà classes ni substitucions."
+                ).format(dies=dies),
+                "xml_dies_que_falten",
+                {"dies": dies},
+            )
+        )
+    # El límit de Configuració: si no hi és, el lector carrega tots els professors
+    with get_data_db_session(institucio, lectura=True) as db:
+        ultim = nom_net(ConfiguracioRepository.get(db, "ultim_professor_subs"))
+    if ultim and ultim not in horari.tots_professors:
+        avisos.append(
+            (
+                _(
+                    "L'últim professor configurat ({professor}) no és en aquest horari: es carregaran tots els "
+                    "professors."
+                ).format(professor=ultim),
+                "xml_sense_ultim_professor",
+                {"professor": ultim},
+            )
+        )
+    if avisos:
+        (missatge, codi, params), *resta = avisos
+        if resta:
+            params = {**params, "seguents": [{"codi": c, "params": p} for _m, c, p in resta]}
+        raise NoValid(missatge, codi=codi, params=params)
+
+
+def puja_xml(
+    institucio: str, nom_fitxer: str | None, fitxer: BinaryIO, data_inici: date | None, *, confirma: bool = False
+) -> dict:
     """
     Desa un XML de FET i el versiona a partir d'una data de vigència.
 
@@ -310,6 +376,7 @@ def puja_xml(institucio: str, nom_fitxer: str | None, fitxer: BinaryIO, data_ini
                 _("L'XML d'horari ha de contenir almenys un professor, un dia i una hora"),
                 codi="xml_estructura_incompleta",
             )
+        _comprova_horari(horari, institucio, confirma)
 
         # Actualitzar configuració amb el nou path i versionar XML
         with get_data_db_session(institucio) as db:
@@ -388,6 +455,8 @@ def puja_xml(institucio: str, nom_fitxer: str | None, fitxer: BinaryIO, data_ini
             # L'anterior es tanca el dia abans que entri en vigor la nova; el
             # punter "actual" només es mou si la nova ja és vigent avui
             encadena_i_sincronitza(db, institucio)
+            # Qui no és a l'XML nou, a partir d'aquell dia ja no hi treballa: se'n proposa acabar les absències
+            absencies = de_fora_de_l_horari(db, horari.tots_professors, vigent_des_de)
             db.commit()
             es_vigent_avui = vigent_des_de <= rellotge.avui()
             db.refresh(nova_versio)
@@ -403,6 +472,7 @@ def puja_xml(institucio: str, nom_fitxer: str | None, fitxer: BinaryIO, data_ini
             "data_inici": vigent_des_de,
             "vigent_avui": es_vigent_avui,
             "message": f"Fitxer '{nom_original}' pujat correctament",
+            **absencies,
             **_avisos_xml(institucio, nova_versio),
         }
 

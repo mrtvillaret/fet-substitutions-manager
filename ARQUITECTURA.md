@@ -69,7 +69,7 @@ locals per fixtures, monkeypatch i recàrregues amb entorn aïllat.
 ┌──────────────────────────────────────────────────────────────────┐
 │                        FRONTEND (Vue 3)                          │
 │                                                                  │
-│  main.js → App.vue (i18n, PrimeVue) — navegació per tabs  │
+│  main.js → App.vue (i18n, PrimeVue 4) — navegació per tabs       │
 │  adreca.js ← adreça per pantalla i diàleg (sense vue-router)     │
 │                                                                  │
 │  VISTES PRINCIPALS                                               │
@@ -84,11 +84,17 @@ locals per fixtures, monkeypatch i recàrregues amb entorn aïllat.
 │        ├── useSchedulerRestrictions.js                           │
 │        ├── useSchedulerSlotsConfig.js                            │
 │        ├── useAlliberamentsPerNivell.js                          │
-│        ├── analysisParsers.js                                    │
+│        ├── incidencies.js / missatges.js ← incidències i         │
+│        │                     diagnòstic com a dades, traduïts    │
+│        ├── informesAnalisi.js   ← textos dels informes           │
+│        ├── costos.js / costDesglossament.js ← costos             │
+│        ├── restriccionsDesades.js / motors.js / duradaExamen.js  │
 │        ├── dateUtils.js / idUtils.js / textUtils.js              │
 │        ├── incidentFormatters.js                                 │
-│        └── steps/: SchedulerDialogs, StepConfig, StepGroups,     │
-│                    StepRestrictions, StepAnalysis, StepResults   │
+│        └── steps/: SchedulerDialogs, SchedulerStepConfig,        │
+│                    SchedulerStepGroups,                          │
+│                    SchedulerStepRestrictions,                    │
+│                    SchedulerStepAnalysis, SchedulerStepResults   │
 │                                                                  │
 │  COMPONENTS                                                      │
 │  ├── ConfiguracioDialog.vue                                      │
@@ -117,7 +123,7 @@ locals per fixtures, monkeypatch i recàrregues amb entorn aïllat.
 │                                                                  │
 │  main.py  ← punt d'entrada, registra tots els routers            │
 │                                                                  │
-│  MÒDULS (estructura nova; vegeu «Estructura d'un mòdul»)         │
+│  MÒDULS (vegeu «Estructura d'un mòdul»)                          │
 │  ├── auth/               → entrar, sortir, perfil propi, cookie  │
 │  │                         JWT i Depends de l'usuari i del rol   │
 │  ├── usuaris/            → gestió d'usuaris (admin i superadmin) │
@@ -177,23 +183,20 @@ locals per fixtures, monkeypatch i recàrregues amb entorn aïllat.
 │        └── repositories.py  ← claus de configuració, restriccions│
 │                               i costos                           │
 │                                                                  │
-│  CONTEXT DEL DIA                                                │
+│  CONTEXT DEL DIA                                                 │
 │  ├── horari/domain.py       ← Dia: data, centre i XML vigent     │
 │  ├── horari/context.py      ← resolució i memòria cau d’horaris  │
 │  └── substitucions/context.py ← gestors nous per petició         │
 │                                                                  │
 │  CAPA DE LÒGICA DE NEGOCI                                        │
-│  ├── horari/lector.py                ← GestorHorariWeb (parser XML  │
-│  │                                  FET + abreviatures BD;       │
-│  │                                  memòria cau a horari/        │
-│  │                                  context.py: get_horari())     │
-│  ├── grups/disponibilitat.py           ← grups, professors i          │
-│  │                                  activitats alliberats;       │
-│  │                                  sense_classe (qui no té      │
-│  │                                  classe a una hora)           │
-│  ├── substitucions/necessitats.py            ← filtre absències reals       │
-│  ├── vigilancies/context.py      ← lògica vigilàncies           │
-│  └── vigilancies/prioritats.py                               │
+│  ├── horari/lector.py          ← GestorHorariWeb (parser XML FET │
+│  │                               + abreviatures BD; memòria cau a│
+│  │                               horari/context.py: get_horari())│
+│  ├── grups/disponibilitat.py   ← grups, professors i activitats  │
+│  │                               alliberats; sense_classe (qui no│
+│  │                               té classe a una hora)           │
+│  ├── substitucions/necessitats.py ← filtre absències reals       │
+│  └── vigilancies/context.py    ← lògica vigilàncies              │
 │                                                                  │
 │  MOTOR DEL PLANIFICADOR (backend/planificador/motor/)            │
 │  ├── construccio.py         ← el problema i la partició en ítems │
@@ -213,17 +216,16 @@ locals per fixtures, monkeypatch i recàrregues amb entorn aïllat.
 │                                                                  │
 │  CAPA D'ACCÉS A DADES                                            │
 │  ├── database.py          ← sessions SQLAlchemy (auth + dades)   │
-│  ├── schema_migrations/   ← Alembic, base congelada i validació │
-│  ├── */repositories.py    ← consultes pròpies de cada mòdul     │
+│  ├── schema_migrations/   ← Alembic, base congelada i validació  │
+│  ├── */repositories.py    ← consultes pròpies de cada mòdul      │
 │  ├── models.py            ← models SQLAlchemy (taules principals)│
-│  └── schemas.py           ← models Pydantic (request/response)   │
+│  └── */schemas.py         ← models Pydantic de cada mòdul        │
 │                                                                  │
 │  EXPORTACIÓ PDF                                                  │
 │  └── pdf/ (mòdul)                 ← rutes, casos d'ús, dibuix    │
-│        ├── estils.py              ← estils comuns (config/pdf.json)│
+│        ├── estils.py              ← estils comuns (pdf.json)     │
 │        ├── icones.py, icones/     ← emojis dels avisos → PNG     │
 │        ├── text.py                ← escapat únic per a ReportLab │
-│        ├── domain.py              ← directori temporal únic      │
 │        ├── router.py              ← rutes /api/pdf/*             │
 │        ├── informes.py            ← rutes /api/informes/*        │
 │        ├── generacio.py           ← dia, vigilàncies, interval   │
@@ -231,7 +233,8 @@ locals per fixtures, monkeypatch i recàrregues amb entorn aïllat.
 │        ├── services.py            ← dades de cada informe (els   │
 │        │                            recomptes, a recomptes/)     │
 │        ├── repositories.py        ← preferències, consultes      │
-│        ├── domain.py              ← opcions, resultat, errors    │
+│        ├── domain.py              ← opcions, resultat, errors i  │
+│        │                            directori temporal únic      │
 │        ├── validacions.py         ← conflictes i avisos          │
 │        ├── engine.py              ← motor principal              │
 │        ├── taula.py               ← model de la taula del dia    │
@@ -257,7 +260,7 @@ locals per fixtures, monkeypatch i recàrregues amb entorn aïllat.
 │  │                           comuns de les rutes                 │
 │  ├── errors_domini.py     ← errors de les regles (NoTrobat,      │
 │  │                           NoPermes, NoValid, Conflicte)       │
-│  ├── dates.py             ← lectura i format de dates           │
+│  ├── dates.py             ← lectura i format de dates            │
 │  ├── textos.py      ← noms i franges purs                        │
 │  ├── grups/abreviatures.py ← abreviatures dels grups             │
 └──────────────────────────────────────────────────────────────────┘
@@ -273,8 +276,7 @@ locals per fixtures, monkeypatch i recàrregues amb entorn aïllat.
                     ├── auth.db
                     └── {institucio}/
                         ├── gestor.db
-                        ├── *.xml  (horari FET)
-                        └── exports/
+                        └── *.xml  (horari FET; els PDF no es desen)
 ```
 
 ## Files del domini
@@ -337,11 +339,13 @@ una carpeta de còpies per aplicar; cada BD es migra en una transacció SQLite
 explícita. Les inicialitzacions concurrents se serialitzen dins del procés i
 amb el bloqueig de SQLite entre processos.
 
-L’esquema vigent és el de la `0005_fora_taules_legacy`: la base congelada
+L’esquema vigent és el de la `0006_fora_motiu_absencies`: la base congelada
 (`base_schema.json`, que no es toca) amb `no_substituir` substituïda pel DDL de
 `vigencia_schema.json` (l’esquema de la 0004: `vigencia_schema_statements`,
-`validate_vigencia`) i sense les taules `LEGACY_TABLES` (`schema.current_statements`
-i `current_signature`; `validate_current` per a una BD vigent). La 0004 només parteix del canònic exacte
+`validate_vigencia`), sense les taules `LEGACY_TABLES` (l’esquema de la 0005:
+`legacy_statements`, `validate_legacy`) i amb `professors_baixa` substituïda pel DDL de
+`sense_motiu_schema.json` (`schema.current_statements` i `current_signature`;
+`validate_current` per a una BD vigent). La 0004 només parteix del canònic exacte
 de la 0003: canvia el nom de la taula antiga (cap FK hi apunta), crea la nova amb
 el DDL congelat, hi copia les files per rowid amb les dates nul·les (vàlides des
 de sempre), esborra l’antiga i crea `idx_no_substituir_assignatura`. Si la taula
@@ -352,6 +356,11 @@ són a `exam_restriccions`) i deixa buits els textos del desplegable antic desat
 com a dades (vigilant «--…», substitut «---»/«PENDENT»). Des de llavors cap
 lectura no els reconeix; només l’entrada de Vigilàncies desa buit un «--…».
 Tests: `tests/test_migracio_0005.py`.
+La 0006 només parteix de l’esquema exacte de la 0005: treu `professors_baixa.motiu`
+(`ALTER TABLE … DROP COLUMN`, SQLite >= 3.35) amb el que hi hagués. Era un text lliure
+opcional de les absències cobertes on es podien acabar escrivint motius de salut; cap
+regla no el feia servir i, per minimització de dades, l’aplicació ja no el demana (si
+l’API el rep, l’ignora com qualsevol camp desconegut). Tests: `tests/test_migracio_0006.py`.
 
 ### «No substituir» per data: una sola porta
 
@@ -381,13 +390,13 @@ No hi ha configuració global en fitxer: la de cada centre (també l’idioma) �
 a la seva BD, el centre per defecte del servidor és `APP_INSTITUCIO` i el perfil PDF
 versionat és un recurs estàtic de només lectura. El contenidor executa el
 backend amb UID/GID `10001:10001`; els volums de dades han de tenir permisos
-per a aquest usuari. Procediment, demo, còpies i reversió: [DESPLEGAMENT.md](DESPLEGAMENT.md).
+per a aquest usuari.
 
 ## Adreça de cada pantalla i diàleg
 
 Sense vue-router. L'adreça és `<base><pantalla>?data=AAAA-MM-DD&obert=<diàleg>`
-(p. ex. `/vigilancies?data=2026-11-12&obert=estadistiques`; a la demo,
-`/demo/vigilancies...`). Pantalles: `substitucions` (també `/`), `grups`,
+(p. ex. `/vigilancies?data=2026-11-12&obert=estadistiques`; servida sota un
+subcamí, `/subcami/vigilancies...`). Pantalles: `substitucions` (també `/`), `grups`,
 `vigilancies` i `scheduler`. Diàlegs: `configuracio`, `configuracio-examens`,
 `estadistiques`, `perfil`, `ajuda` i `menu` (el del mòbil). La data d'avui no
 s'escriu. Els diàlegs de dins de cada pantalla (PDF, absències...) no tenen adreça,
@@ -432,6 +441,24 @@ però sí entrada a l'historial: «Enrere» els tanca (`src/dialegsInterns.js`).
 - Servidor: Nginx (`try_files ... /index.html`) i `vite dev`/`preview` ja
   serveixen l'`index.html` per a qualsevol camí, també sota el `base`.
 
+## Estils del frontend
+
+- `temaPrimeVue.js`: preset del tema Lara de PrimeVue 4 (`@primeuix/themes`): el primari és la mateixa escala
+  que `--principal-*`, els grisos són `gray` i hi ha les mides dels camps i dels botons; sense mode fosc.
+  `primevueCa.js`: textos en català dels components.
+- `capes.css`: ordre de les capes, `reset, primevue`. El reinici (`* { margin: 0; padding: 0 }`) va a `reset` i
+  el tema a `primevue`; el CSS de l'aplicació, fora de capes, hi guanya per especificitat.
+- `paleta.css`: els colors (escala `--principal-50…900`, la barra de dalt, fons, textos i vores).
+- `mides.css`: escales de lletra (`--lletra-*`), radis (`--radi-*`) i espais (`--espai-*`).
+- `puntsDeTall.js`: `TALL_MOBIL` (720) i `TALL_COMPACTE` (520) per al JS. Les `@media` del CSS fan servir els
+  mateixos números i 1024 (dins de `@media` no hi val `var()`).
+- `app.css`, a la `<style>` d'`App.vue` (després dels estils dels components): barra, pestanyes, diàlegs (a
+  pantalla completa al mòbil) i desplegables de tota l'aplicació.
+- `taules.css` (taules de dades), `desplegables.css` (llistes d'opcions compactes) i `perill.css` (botons que
+  esborren), importats a `main.js`.
+- Cada vista i component: `<style scoped>` o un `.css` propi importat amb scope. Un full sense scope
+  (`SchedulerView.css`) posa les regles de noms genèrics sota l'arrel de la vista (`.scheduler-view`).
+
 ## Vista de substitucions
 
 `SubstitucionsView.vue` coordina la data de treball, la generació, la taula i
@@ -458,9 +485,9 @@ la taula existent i cinc composables: `usePdfVigilancies`,
 `useDisponiblesVigilancies`, `useFiltresVigilancies`, `useEdicioVigilancies` i
 `useAssignacioVigilancies`. Els diàlegs PDF i els avisos de titulars són a
 `components/vigilancies/PdfVigilanciesDialogs.vue` i
-`AvisosTitularsVigilancies.vue`. La memòria cau, els lots i el fallback dels
-disponibles mantenen el comportament anterior; el control de respostes
-antigues i el reintent queden pendents de decisió.
+`AvisosTitularsVigilancies.vue`. Els disponibles es guarden en una memòria per
+consulta: primer la de la fila (amb els titulars) i, si no hi és, la genèrica
+de l'hora.
 
 `ConfiguracioExamensDialog.vue` conserva l'obertura, el tancament, les
 pestanyes i la càrrega inicial en el mateix ordre. `useCatalegsExamens` gestiona
@@ -479,15 +506,18 @@ resums). Els selectors CSS existents tenen una única font a
 ## Flux típic d'una petició
 
 ```
-Navegador → Caddy → Nginx (frontend) → Vue component
-                  → FastAPI (backend) → route → core/lògica → SQLite
-                                              → pdf/ → FileResponse
+Navegador → Caddy ─┬─ /api/* → FastAPI: router → services → repositories → SQLite
+                   │                     (els PDF: pdf/ → resposta amb el fitxer)
+                   └─ /*     → Nginx: fitxers estàtics del frontend (Vue)
 ```
+
+Sense Caddy (`docker-compose.local.yml`), el Nginx del frontend també passa
+`/api/` al backend; en desenvolupament ho fa el proxy de Vite.
 
 ## Estructura d'un mòdul del backend
 
-El backend es va reorganitzant per mòduls de domini. Cada mòdul és una carpeta
-a `backend/` amb aquests fitxers (només els que necessita):
+El backend s'organitza per mòduls de domini. Cada mòdul és una carpeta a
+`backend/` amb aquests fitxers (només els que necessita):
 
 | Fitxer | Què hi va |
 |---|---|
@@ -534,25 +564,21 @@ fan servir `get_config_auth()`; els tests substitueixen aquest únic objecte
 amb una configuració validada. `auth.security.get_auth_token` centralitza la
 lectura del nom de galeta, també per a `main.py`.
 
-Mòduls migrats: `auth/` (entrar, sessió, perfil propi), `usuaris/` (gestió
-d'usuaris de l'admin i el superadmin) i `prioritats/` (categories i pesos de
-prioritat, «No substituir» i la seva càrrega pública a memòria,
-`prioritats.memoria.carrega_prioritats`, independent d'auth i HTTP),
-`grups/` (dos routers: `router`, `/api/grups/*`, per a qualsevol usuari, la
-gestió de cada dia; `router_admin`, només admins, amb les URL de sempre:
-`/api/grups-amagats` i `/api/prioritats/activitats-alliberables`; la
-reconciliació de substitucions i cobertures després de cada canvi, a
-`services.py`) i `absencia_coberta/` (abans «baixes»: `/api/absencies-cobertes`,
-i el punt únic que treu l'absent de l'horari de cada data), `vigilancies/` i
-`substitucions/` (absències, substitucions, encadenades i cobertures; el motor
-d'assignació és a `assignacio.py`, les regles del dia —`DiaEscolar`— a
-`domain.py`, i les consultes i la presentació del llistat a `_consultes.py`) i
-`pdf/` (`/api/pdf/*` i `/api/informes/*`: rutes primes a `router.py` i
-`informes.py`; els PDF del dia, de vigilàncies i de l'interval a
-`generacio.py` i el de disponibles a `disponibles.py`; les dades de cada
-informe a `services.py` i les consultes a `repositories.py`; els
-renderitzadors amb ReportLab, a `engine.py`, `informe_direccio.py` i
-`informe_professors.py`), `recomptes/` i `estadistiques/`.
+Tots els mòduls segueixen aquesta estructura. Alguns detalls: `prioritats/`
+exposa la càrrega a memòria de categories, pesos i «No substituir»
+(`prioritats.memoria.carrega_prioritats`, independent d'auth i HTTP); `grups/`
+té dos routers: `router` (`/api/grups/*`, per a qualsevol usuari, la gestió de
+cada dia) i `router_admin` (només admins: `/api/grups-amagats` i
+`/api/prioritats/activitats-alliberables`), i la reconciliació de substitucions
+i cobertures després de cada canvi és a `services.py`; `absencia_coberta/`
+(`/api/absencies-cobertes`) és el punt únic que treu l'absent de l'horari de
+cada data; a `substitucions/`, el motor d'assignació és a `assignacio.py`, les
+regles del dia (`DiaEscolar`) a `domain.py`, i les consultes i la presentació
+del llistat a `_consultes.py`; a `pdf/` (`/api/pdf/*` i `/api/informes/*`), les
+rutes primes són a `router.py` i `informes.py`, els PDF del dia, de vigilàncies
+i de l'interval a `generacio.py`, el de disponibles a `disponibles.py`, les
+dades de cada informe a `services.py` i els renderitzadors amb ReportLab a
+`engine.py`, `informe_direccio.py` i `informe_professors.py`.
 
 `DiaEscolar.dia` és el `Dia` rebut; `nom_del_dia` és el nom del dia a l'XML.
 L'horari es llegeix només des del `Dia`, amb càrrega diferida i errors
@@ -626,7 +652,6 @@ l'avís perquè l'usuari ho revisi.
 .env.example          ← plantilla variables d'entorn
 docker-compose.yml.example ← plantilla Docker Compose
 Caddyfile.example     ← plantilla reverse proxy (HTTPS automàtic)
-DESPLEGAMENT.md       ← migracions, permisos, còpies i reversió
 backend/Dockerfile    ← imatge backend (UID/GID 10001:10001)
 frontend/Dockerfile   ← imatge frontend (Nginx)
 frontend/nginx.conf   ← config Nginx del frontend
@@ -702,7 +727,7 @@ substitucions/router.py  POST /api/substitucions/{data}/generar
 
 ## Tests
 
-`backend/tests/`: més de 600 tests amb pytest, sobre institucions temporals amb
+`backend/tests/`: més de 2.600 tests amb pytest, sobre institucions temporals amb
 l'horari d'exemple (`data/exemple/teachers.xml`). La majoria passen per l'API
 (com la pantalla) i comproven el que queda desat a la BD; els del motor i del
 planificador fan servir dades simulades.
@@ -716,15 +741,22 @@ pytest tests/
 
 ### Fluxos de navegador (Playwright)
 
-`frontend/e2e/` conté la configuració i cinc fluxos amb Chromium:
-sessió, canvi de dia (següent/anterior/calendari), assignació de substitut i
-vigilant, descàrrega del PDF del dia, i l'adreça («Enrere» amb un diàleg obert,
-també la fitxa d'absències i el PDF de dins de Substitucions,
-recàrrega i enllaç directe amb pantalla, data i diàleg). Cadascun s’executa a
-1440 × 900 i a 390 × 844 amb tacte (deu casos). Cada flux entra de nou, i el
-backend només deixa entrar 5 cops per minut a cada usuari: un sisè flux per
-dispositiu necessitaria un altre usuari de prova o reaprofitar la sessió. Les assignacions es comproven també per
-l’API i després de recarregar; `pdfinfo` valida les pàgines del PDF descarregat.
+`frontend/e2e/` conté la configuració i 3 fitxers amb 8 fluxos amb Chromium.
+`fluxos.spec.js` (5): sessió, canvi de dia (següent/anterior/calendari),
+assignació de substitut i vigilant, descàrrega del PDF del dia, i l'adreça
+(«Enrere» amb un diàleg obert, també la fitxa d'absències i el PDF de dins de
+Substitucions, recàrrega i enllaç directe amb pantalla, data i diàleg).
+`planificador.spec.js` (2): el desglossament del cost total (quantitat × pes =
+punts) i les incidències i els informes d'«Analitzar» traduïts.
+`planificadorCarrega.spec.js` (1): si la càrrega del planificador falla, «Desa»
+no hi escriu res i es pot tornar a carregar. Cada flux s’executa a 1440 × 900 i
+a 390 × 844 amb tacte (16 casos). Cada flux entra de nou, i el backend només
+deixa entrar 5 cops per minut a cada usuari: per això cada dispositiu té el seu
+usuari a `fluxos.spec.js`, el planificador fa servir el de la preparació (com a
+molt 2 proves) i la càrrega fallida en té un de propi; un flux més per usuari
+necessitaria un altre usuari de prova o reaprofitar la sessió. Les
+assignacions es comproven també per l’API i després de recarregar; `pdfinfo`
+valida les pàgines del PDF descarregat.
 
 Requisits: Python 3.13, Node 22 i `pdfinfo` (`poppler-utils` a Debian/Ubuntu).
 Des d’un clon, sense cap `.env` ni servidor arrencat:
@@ -760,9 +792,9 @@ fallada; cada execució en crea de noves. Les dates del navegador són fixes i
 cada dispositiu treballa en dies diferents.
 
 Les proves esperen la pantalla i les respostes HTTP, sense pauses fixes ni
-classes CSS de PrimeVue. Els botons d’icona de la capçalera encara no tenen
-noms accessibles descriptius: s’acoten pel rol `banner` i l’ordre de navegació;
-la resta fa servir rols i noms accessibles. 
+classes CSS de PrimeVue. Els botons d’icona de la capçalera s’acoten pel rol
+`banner` i l’ordre de navegació; la resta fa servir rols i noms accessibles.
+
 Les captures i traces de fallada són a `frontend/test-results/`, i l’informe
 HTML a `frontend/playwright-report/` (tots dos fora de git). Per obrir-los:
 
@@ -772,7 +804,7 @@ npx playwright show-report
 npx playwright show-trace test-results/<cas>/trace.zip
 ```
 
-Executar els e2e, les suites i els arnesos en sèrie.
+Executeu els e2e i les suites en sèrie.
 
 El job `e2e` de `.github/workflows/ci.yml` s’executa a cada push i pull
 request, després dels jobs `backend` i `frontend`. Instal·la Python 3.13,
@@ -785,8 +817,6 @@ mateix proxy), no el servidor de desenvolupament. Si falla, es desa
 `playwright-fallada` amb `test-results/` i `playwright-report/` durant set
 dies. El resum de GitHub Actions registra tant el temps de les proves
 (serveis inclosos) com el del job complet, amb la preparació.
-
-En local, els vuit casos triguen uns 21 s amb els serveis (uns 23 s amb el build).
 
 El job `auditoria` passa `pip-audit` sobre `backend/requirements*.txt` i
 `npm audit --omit=dev --audit-level=high` al frontend. Les vulnerabilitats ja

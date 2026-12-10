@@ -10,7 +10,6 @@ from pathlib import Path
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_CENTER, TA_LEFT, TA_RIGHT
 from reportlab.lib.pagesizes import A4
-from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import cm
 from reportlab.platypus import (
     Flowable,
@@ -24,9 +23,11 @@ from reportlab.platypus import (
 )
 
 import rellotge
+from dates import LABORABLES, nom_dia_setmana
 from i18n_setup import setup_translation
 from i18n_setup import translate as _
 from pdf.dies import dies_capcalera
+from pdf.estils import estil as _s
 from pdf.text import _text
 from textos import normalitzar_hora as _normalitzar_hora
 
@@ -46,11 +47,7 @@ PAGE_W = A4[0]
 MARGIN = 1.5 * cm
 CONTENT_W = PAGE_W - 2 * MARGIN
 
-DIES_ORDRE = ["Dilluns", "Dimarts", "Dimecres", "Dijous", "Divendres"]
-
-
-def _s(name, **kw):
-    return ParagraphStyle(name, **kw)
+DIES_ORDRE = LABORABLES
 
 
 def _fmt_data(d: date | None) -> str:
@@ -58,8 +55,7 @@ def _fmt_data(d: date | None) -> str:
 
 
 def _dia_setmana(d: date | None) -> str:
-    dies = ["Dilluns", "Dimarts", "Dimecres", "Dijous", "Divendres", "Dissabte", "Diumenge"]
-    return dies[d.weekday()] if d is not None else ""
+    return nom_dia_setmana(d) if d is not None else ""
 
 
 def _heatmap(value: int, max_val: int, base_color: tuple) -> colors.Color:
@@ -280,8 +276,8 @@ def _grid_horari(absencies: list, subs_fetes: list, hores_xml: list[str] | None)
     ]
 
     # Comptatge per (dia, hora)
-    abs_grid = defaultdict(int)
-    sub_grid = defaultdict(int)
+    abs_grid: defaultdict[tuple[str, str], int] = defaultdict(int)
+    sub_grid: defaultdict[tuple[str, str], int] = defaultdict(int)
 
     for a in absencies:
         dia = _dia_setmana(a.data)

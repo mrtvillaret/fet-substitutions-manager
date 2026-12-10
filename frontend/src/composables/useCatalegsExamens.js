@@ -1,4 +1,4 @@
-import { avisaError, detallDError } from '../api/errors.js'
+import { avisaFallada, detallDError } from '../api/errors.js'
 import { ref } from 'vue'
 import * as apiExamens from '../api/configuracioExamens.js'
 import * as apiPlanificador from '../api/planificador.js'
@@ -48,6 +48,9 @@ export function useCatalegsExamens({ toast, t, confirmaEsborrar, assignacions, c
 
   const totsGrups = ref([])
 
+  // Grups de cada nivell segons la configuració: el filtre de nivell de les assignacions els fa servir.
+  const grupsPerNivell = ref({})
+
   const professors = ref([])
 
   const carregarNivells = async () => {
@@ -56,12 +59,7 @@ export function useCatalegsExamens({ toast, t, confirmaEsborrar, assignacions, c
       nivells.value = response.nivells
     } catch (error) {
       console.error('Error carregant nivells:', error)
-      avisaError(error, () => toast.add({
-        severity: 'error',
-        summary: t('common.error'),
-        detail: t('examConfig.errors.loadLevels'),
-        life: 3000
-      }))
+      avisaFallada(toast, t, error, t('examConfig.errors.loadLevels'))
     }
   }
 
@@ -98,12 +96,7 @@ export function useCatalegsExamens({ toast, t, confirmaEsborrar, assignacions, c
       await carregarNivells()
     } catch (error) {
       console.error('Error afegint nivell:', error)
-      avisaError(error, () => toast.add({
-        severity: 'error',
-        summary: t('common.error'),
-        detail: detallDError(error) || t('examConfig.errors.addLevel'),
-        life: 3000
-      }))
+      avisaFallada(toast, t, error, detallDError(error) || t('examConfig.errors.addLevel'))
     }
   }
 
@@ -132,11 +125,11 @@ export function useCatalegsExamens({ toast, t, confirmaEsborrar, assignacions, c
 
   const eliminarAmbAssignacions = async (tipus, codi) => {
     const e = ELIMINAR[tipus]
-    let quantes = 0
+    let quantes
     try {
       quantes = (await apiExamens.comptaAssignacions(e.url(codi))).assignacions
     } catch (error) {
-      avisaError(error, () => toast.add({ severity: 'error', summary: t('common.error'), detail: detallDError(error) || t(e.error), life: 3000 }))
+      avisaFallada(toast, t, error, detallDError(error) || t(e.error))
       return
     }
     if (quantes) {
@@ -164,7 +157,7 @@ export function useCatalegsExamens({ toast, t, confirmaEsborrar, assignacions, c
       await e.recarrega()
     } catch (error) {
       console.error(`Error eliminant ${tipus}:`, error)
-      avisaError(error, () => toast.add({ severity: 'error', summary: t('common.error'), detail: detallDError(error) || t(e.error), life: 3000 }))
+      avisaFallada(toast, t, error, detallDError(error) || t(e.error))
     }
   }
 
@@ -187,7 +180,7 @@ export function useCatalegsExamens({ toast, t, confirmaEsborrar, assignacions, c
       await carregarNivells()
     } catch (error) {
       console.error('Error movent el nivell:', error)
-      avisaError(error, () => toast.add({ severity: 'error', summary: t('common.error'), detail: detallDError(error) || t('examConfig.errors.moveLevel'), life: 3000 }))
+      avisaFallada(toast, t, error, detallDError(error) || t('examConfig.errors.moveLevel'))
     }
   }
 
@@ -211,12 +204,7 @@ export function useCatalegsExamens({ toast, t, confirmaEsborrar, assignacions, c
       await carregarAssignatures()
     } catch (error) {
       console.error('Error afegint assignatura:', error)
-      avisaError(error, () => toast.add({
-        severity: 'error',
-        summary: t('common.error'),
-        detail: detallDError(error) || t('examConfig.errors.addSubject'),
-        life: 3000
-      }))
+      avisaFallada(toast, t, error, detallDError(error) || t('examConfig.errors.addSubject'))
     }
   }
 
@@ -241,12 +229,7 @@ export function useCatalegsExamens({ toast, t, confirmaEsborrar, assignacions, c
           await carregarAssignatures()
         } catch (error) {
           console.error('Error eliminant assignatura:', error)
-          avisaError(error, () => toast.add({
-            severity: 'error',
-            summary: t('common.error'),
-            detail: t('examConfig.errors.deleteSubject'),
-            life: 3000
-          }))
+          avisaFallada(toast, t, error, t('examConfig.errors.deleteSubject'))
         }
       }
     })
@@ -258,6 +241,7 @@ export function useCatalegsExamens({ toast, t, confirmaEsborrar, assignacions, c
     try {
       const response = await apiExamens.grups(nivellSeleccionatGrups.value)
       grups.value = response.grups
+      grupsPerNivell.value = { ...grupsPerNivell.value, [nivellSeleccionatGrups.value]: response.grups }
     } catch (error) {
       console.error('Error carregant grups:', error)
       grups.value = []
@@ -284,12 +268,7 @@ export function useCatalegsExamens({ toast, t, confirmaEsborrar, assignacions, c
       await carregarGrups()
     } catch (error) {
       console.error('Error afegint grup:', error)
-      avisaError(error, () => toast.add({
-        severity: 'error',
-        summary: t('common.error'),
-        detail: detallDError(error) || t('examConfig.errors.addGroup'),
-        life: 3000
-      }))
+      avisaFallada(toast, t, error, detallDError(error) || t('examConfig.errors.addGroup'))
     }
   }
 
@@ -325,12 +304,7 @@ export function useCatalegsExamens({ toast, t, confirmaEsborrar, assignacions, c
       await carregarAules()
     } catch (error) {
       console.error('Error afegint aula:', error)
-      avisaError(error, () => toast.add({
-        severity: 'error',
-        summary: t('common.error'),
-        detail: detallDError(error) || t('examConfig.errors.addRoom'),
-        life: 3000
-      }))
+      avisaFallada(toast, t, error, detallDError(error) || t('examConfig.errors.addRoom'))
     }
   }
 
@@ -356,12 +330,7 @@ export function useCatalegsExamens({ toast, t, confirmaEsborrar, assignacions, c
           await carregarAules()
         } catch (error) {
           console.error('Error eliminant aula:', error)
-          avisaError(error, () => toast.add({
-            severity: 'error',
-            summary: t('common.error'),
-            detail: t('examConfig.errors.deleteRoom'),
-            life: 3000
-          }))
+          avisaFallada(toast, t, error, t('examConfig.errors.deleteRoom'))
         }
       }
     })
@@ -383,16 +352,18 @@ export function useCatalegsExamens({ toast, t, confirmaEsborrar, assignacions, c
 
   const carregarTotsGrups = async () => {
     // Carregar tots els grups de tots els nivells
-    const grupsSet = new Set()
+    const grupsSet = new Set(), perNivell = {}
     for (const nivell of nivells.value) {
       try {
         const response = await apiExamens.grups(nivell)
+        perNivell[nivell] = response.grups
         response.grups.forEach(g => grupsSet.add(g))
       } catch (error) {
         console.error(`Error carregant grups de ${nivell}:`, error)
       }
     }
     totsGrups.value = Array.from(grupsSet).sort()
+    grupsPerNivell.value = perNivell
   }
 
   const horariPlanificacio = ref(null)
@@ -499,14 +470,9 @@ export function useCatalegsExamens({ toast, t, confirmaEsborrar, assignacions, c
       mostrarDialogRenomItem.value = false
     } catch (error) {
       console.error('Error reanomenant:', error)
-      avisaError(error, () => toast.add({
-        severity: 'error',
-        summary: t('common.error'),
-        detail: detallDError(error) || t('common.error'),
-        life: 3000
-      }))
+      avisaFallada(toast, t, error, detallDError(error) || t('common.error'))
     }
   }
 
-  return { nivells, itemEditant, mostrarDialogRenomItem, renomValor, mostrarDialogAfegirNivell, nouNivell, nivellSeleccionat, assignatures, mostrarDialogAfegirAssignatura, novaAssignatura, nivellSeleccionatGrups, grups, mostrarDialogAfegirGrup, nouGrup, aules, mostrarDialogAfegirAula, novaAula, totesAssignatures, totsGrups, professors, carregarNivells, carregarAssignatures, afegirNivell, ELIMINAR, esborrantAmbAssignacions, esborra, eliminarNivell, mouNivell, afegirAssignatura, eliminarAssignatura, carregarGrups, afegirGrup, eliminarGrup, carregarAules, afegirAula, eliminarAula, carregarTotesAssignatures, carregarTotsGrups, horariPlanificacio, carregarProfessors, prepararRenomAssignatura, prepararRenomGrup, prepararRenomAula, reanomenarItem }
+  return { nivells, itemEditant, mostrarDialogRenomItem, renomValor, mostrarDialogAfegirNivell, nouNivell, nivellSeleccionat, assignatures, mostrarDialogAfegirAssignatura, novaAssignatura, nivellSeleccionatGrups, grups, mostrarDialogAfegirGrup, nouGrup, aules, mostrarDialogAfegirAula, novaAula, totesAssignatures, totsGrups, grupsPerNivell, professors, carregarNivells, carregarAssignatures, afegirNivell, ELIMINAR, esborrantAmbAssignacions, esborra, eliminarNivell, mouNivell, afegirAssignatura, eliminarAssignatura, carregarGrups, afegirGrup, eliminarGrup, carregarAules, afegirAula, eliminarAula, carregarTotesAssignatures, carregarTotsGrups, horariPlanificacio, carregarProfessors, prepararRenomAssignatura, prepararRenomGrup, prepararRenomAula, reanomenarItem }
 }

@@ -41,9 +41,10 @@ def test_every_historical_snapshot_reaches_canonical_with_same_values(tmp_path, 
     create_snapshot(path, data_snapshot)
     if completed != "original":
         engine = create_engine(f"sqlite:///{path}")
-        # Els models d'abans de la 0004: no_substituir i les taules LEGACY (que
-        # els models ja no tenen), amb la forma congelada de la base.
-        congelades = {"no_substituir", *LEGACY_TABLES}
+        # Els models d'abans de la 0004: no_substituir, les taules LEGACY (que
+        # els models ja no tenen) i professors_baixa (amb motiu, fins a la
+        # 0006), amb la forma congelada de la base.
+        congelades = {"no_substituir", "professors_baixa", *LEGACY_TABLES}
         Base.metadata.create_all(
             engine, tables=[t for t in Base.metadata.sorted_tables if t.name not in {"users", *congelades}]
         )

@@ -10,14 +10,19 @@ extend-exclude = ["venv*", "data*", "exports"]
 
 [tool.ruff.lint]
 # Errors, imports, bugbear, tipus moderns i imports interiors controlats pel guardià de capes;
-# codi comentat (ERA001) i arguments sense ús (ARG).
-select = ["E4", "E7", "E9", "F", "I", "B", "UP", "PLC0415", "ERA001", "ARG"]
+# codi comentat (ERA001), arguments sense ús (ARG) i simplificacions (SIM, C4, RET, PIE).
+select = ["E4", "E7", "E9", "F", "I", "B", "UP", "PLC0415", "ERA001", "ARG", "SIM", "C4", "RET", "PIE"]
 # `current_user` de les rutes: el Depends ja fa la feina (exigeix la sessió o el rol)
 # encara que la funció no el llegeixi. Com els noms que comencen per _.
 dummy-variable-rgx = "^(_+|(_+[a-zA-Z0-9_]*[a-zA-Z0-9]+?)|current_user)$"
 ignore = [
     # FastAPI declara les dependències com a valor per defecte: Depends(...).
     "B008",
+    # `dict(clau=valor)` i un if/else en diverses línies es llegeixen bé: no cal canviar-los.
+    "C408",
+    "SIM108",
+    # Compara amb el valor esperat a la dreta, encara que l'esquerra sigui una constant en majúscules.
+    "SIM300",
 ]
 
 [tool.ruff.format]
@@ -36,6 +41,10 @@ quote-style = "double"
 "tests/conftest.py" = ["E402"]
 # i aquest test, que també s'executa sol (unittest), després d'afegir backend/ al sys.path.
 "tests/test_scheduler_regression.py" = ["E402"]
+# El planificador està aparcat: les regles de simplificació s'hi aplicaran quan es reprengui
+# (amb l'arnès del motor).
+"planificador/**" = ["SIM", "C4", "RET", "PIE"]
+"scheduler_engine/**" = ["SIM", "C4", "RET", "PIE"]
 
 [tool.mypy]
 python_version = "3.13"
@@ -56,19 +65,24 @@ files = [
     "grups/disponibilitat.py",
     "grups/domain.py",
     "grups/lectures.py",
+    "grups/repositories.py",
     "grups/router.py",
     "grups/schemas.py",
     "grups/services.py",
     "substitucions/__init__.py",
     "substitucions/_consultes.py",
     "substitucions/absencies.py",
+    "substitucions/assignacio.py",
+    "substitucions/cobertures.py",
     "substitucions/context.py",
     "substitucions/domain.py",
     "substitucions/encadenades.py",
     "substitucions/files.py",
+    "substitucions/generacio.py",
     "substitucions/necessitats.py",
     "substitucions/prioritat.py",
     "substitucions/reconciliacio.py",
+    "substitucions/repositories.py",
     "substitucions/router.py",
     "substitucions/schemas.py",
     "substitucions/services.py",
@@ -76,23 +90,33 @@ files = [
     "substitucions/visibilitat.py",
     "vigilancies/__init__.py",
     "vigilancies/analisi.py",
+    "vigilancies/assignacio.py",
     "vigilancies/context.py",
     "vigilancies/domain.py",
     "vigilancies/files.py",
+    "vigilancies/repositories.py",
+    "vigilancies/router.py",
     "vigilancies/schemas.py",
+    "vigilancies/services.py",
     "recomptes",
     "estadistiques",
     "pdf/__init__.py",
     "pdf/dies.py",
+    "pdf/disponibles.py",
     "pdf/domain.py",
+    "pdf/engine.py",
+    "pdf/estils.py",
     "pdf/files.py",
     "pdf/generacio.py",
     "pdf/icones.py",
+    "pdf/informe_direccio.py",
+    "pdf/informe_professors.py",
     "pdf/informes.py",
     "pdf/repositories.py",
     "pdf/router.py",
     "pdf/schemas.py",
     "pdf/services.py",
+    "pdf/taula.py",
     "pdf/text.py",
     "pdf/validacions.py",
     "planificador/__init__.py",
@@ -109,7 +133,52 @@ files = [
     "planificador/router.py",
     "planificador/schemas.py",
     "planificador/services.py",
+    "errors_domini.py",
+    "i18n_setup.py",
+    "nivells.py",
+    "noms.py",
+    "ordre_curs.py",
+    "rellotge.py",
+    "textos.py",
+    "database.py",
+    "errors_servidor.py",
+    "main.py",
+    "rate_limit.py",
+    "migracions",
+    "scripts",
+    "centres",
+    "config/__init__.py",
+    "config/access_log.py",
+    "config/auth.py",
+    "config/constants.py",
+    "config/context.py",
+    "config/settings.py",
+    "auth/__init__.py",
+    "auth/dependencies.py",
+    "auth/domain.py",
+    "auth/repositories.py",
+    "auth/router.py",
+    "auth/schemas.py",
+    "auth/security.py",
+    "auth/services.py",
+    "usuaris/__init__.py",
+    "usuaris/router.py",
+    "usuaris/schemas.py",
+    "usuaris/services.py",
+    "configuracio_examens/__init__.py",
+    "configuracio_examens/importacio.py",
+    "configuracio_examens/propostes.py",
+    "configuracio_examens/repositories.py",
+    "configuracio_examens/router.py",
+    "configuracio_examens/schemas.py",
+    "configuracio_examens/services.py",
 ]
 follow_imports = "silent"
 check_untyped_defs = true
 strict_equality = true
+
+
+# ReportLab no publica tipus: els seus imports no es comproven (el codi que el fa servir, sí)
+[[tool.mypy.overrides]]
+module = "reportlab.*"
+ignore_missing_imports = true
