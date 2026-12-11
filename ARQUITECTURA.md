@@ -808,7 +808,7 @@ Executeu els e2e i les suites en sèrie.
 
 El job `e2e` de `.github/workflows/ci.yml` s’executa a cada push i pull
 request, després dels jobs `backend` i `frontend`. Instal·la Python 3.13,
-Node 22, `poppler-utils` i només Chromium amb les dependències del sistema;
+Node 24, `poppler-utils` i només Chromium amb les dependències del sistema;
 la cache del navegador està vinculada al sistema, l’arquitectura i el
 `package-lock.json`. Playwright arrenca tots dos serveis; a la CI el frontend
 és el build de producció (`npm run e2e:build`: `vite build` a
