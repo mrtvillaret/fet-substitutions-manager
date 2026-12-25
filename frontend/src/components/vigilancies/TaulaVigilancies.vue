@@ -3,8 +3,10 @@
        paginació ni ordenació per columnes: l'ordre el canvien «Ordena» i
        l'arrossegament (només dins del bloc de la mateixa hora). -->
   <div class="taula-vigilancies taula-dades" :class="{ 'taula-vigilancies--carregant': carregant }" :aria-busy="carregant">
-    <!-- Un sol gestor per a tota la taula: el toc d'una fila (pantalles tàctils) -->
-    <table @click="tocaTaula">
+    <!-- Un sol gestor per a tota la taula: el toc d'una fila (pantalles tàctils);
+         els camps i botons de cada fila ja són controls amb teclat -->
+    <!-- eslint-disable-next-line vuejs-accessibility/click-events-have-key-events, vuejs-accessibility/no-static-element-interactions -->
+    <table @click="tocaTaula" @keydown="teclaTaula">
       <colgroup>
         <col class="col-seleccio" />
         <col class="col-ordre" />
@@ -30,16 +32,18 @@
             />
           </th>
           <th></th>
-          <th>{{ $t('common.hour') }}</th>
-          <th>{{ $t('vigilancies.columns.level') }}</th>
-          <th>{{ $t('vigilancies.columns.type') }}</th>
-          <th>{{ $t('common.group') }}</th>
+          <th><i class="pi pi-clock icona-text" aria-hidden="true"></i>{{ $t('common.hour') }}</th>
+          <th><i class="pi pi-chart-bar icona-text" aria-hidden="true"></i>{{ $t('vigilancies.columns.level') }}</th>
+          <th><i class="pi pi-pen-to-square icona-text" aria-hidden="true"></i>{{ $t('vigilancies.columns.type') }}</th>
+          <th><i class="pi pi-graduation-cap icona-text" aria-hidden="true"></i>{{ $t('common.group') }}</th>
           <th>{{ $t('common.room') }}</th>
-          <th>{{ $t('vigilancies.columns.supervisor') }}</th>
-          <th>{{ $t('common.comments') }}</th>
+          <th><i class="pi pi-user icona-text" aria-hidden="true"></i>{{ $t('vigilancies.columns.supervisor') }}</th>
+          <th><i class="pi pi-comment icona-text" aria-hidden="true"></i>{{ $t('common.comments') }}</th>
           <th class="taula-accions"></th>
         </tr>
       </thead>
+      <!-- Destí d'arrossegar files entre hores (ratolí); l'ordre també es pot desar amb «Ordena» -->
+      <!-- eslint-disable-next-line vuejs-accessibility/no-static-element-interactions -->
       <tbody
         v-for="bloc in blocs"
         :key="bloc.hora"
@@ -73,6 +77,7 @@
           :etiqueta-vigilant="etiquetaVigilantDe(fila)"
           :seleccionada="esSeleccionada(fila)"
           :activa="esActiva(String(fila.id))"
+          :pista-accions="tactil ? idPistaAccions : null"
           :ressaltada="ressaltades.has(String(fila.id))"
           :titular-lliure="titularsLliures.has(String(fila.id))"
           :mobil="ordreEditable"
@@ -91,7 +96,9 @@
     </table>
 
     <!-- Pantalles tàctils: les accions de la fila tocada -->
-    <AccionsFila :element="activa?.element" :x="activa?.x" :accions="accionsFilaActiva" @tanca="tanca" />
+    <AccionsFila :element="activa?.element" :x="activa?.x" :accions="accionsFilaActiva" :enfoca="!!activa?.origen" @tanca="tanca" />
+    <!-- Pantalles tàctils: el que diu la cel·la enfocable de cada fila (aria-describedby) -->
+    <span v-if="tactil" :id="idPistaAccions" class="nomes-lectors">{{ $t('common.rowActions') }}</span>
 
     <div v-if="!files.length" class="taula-vigilancies__buida">
       <i class="pi pi-inbox" aria-hidden="true"></i>
@@ -102,7 +109,8 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { blocsPerHora } from '../../blocsPerHora'
+import { computed, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import FilaVigilancia from './FilaVigilancia.vue'
 import AccionsFila from '../AccionsFila.vue'
@@ -111,7 +119,6 @@ import { useFilaTactil } from '../../composables/useFilaTactil'
 
 const props = defineProps({
   files: { type: Array, required: true }, // les que es veuen (filtrades), en l'ordre desat
-  hores: { type: Array, default: () => [] }, // l'ordre dels blocs (les hores de l'horari)
   data: { type: String, required: true },
   opcions: { type: Object, required: true },
   disponiblesDe: { type: Function, required: true }, // fila -> opcions del vigilant
@@ -125,21 +132,7 @@ const seleccionades = defineModel('seleccionades', { type: Array, default: () =>
 // canvi(fila, camp, valor) · afegeix(fila) · esborra(fila) · mou(hora, ids)
 const emit = defineEmits(['canvi', 'afegeix', 'esborra', 'mou'])
 
-// Blocs per hora, en l'ordre de l'horari (una hora que no hi és, al final)
-const blocs = computed(() => {
-  const perHora = new Map()
-  for (const fila of props.files) {
-    if (!perHora.has(fila.hora)) perHora.set(fila.hora, [])
-    perHora.get(fila.hora).push(fila)
-  }
-  const posicio = (hora) => {
-    const i = props.hores.indexOf(hora)
-    return i === -1 ? Number.POSITIVE_INFINITY : i
-  }
-  return [...perHora.entries()]
-    .sort(([a], [b]) => posicio(a) - posicio(b) || String(a).localeCompare(String(b)))
-    .map(([hora, files]) => ({ hora, files }))
-})
+const blocs = computed(() => blocsPerHora(props.files))
 
 // ------------------------------------------------------------ selecció
 
@@ -166,12 +159,8 @@ const seleccionaFiles = (files, marcar) => {
 // En tocar una fila (no un camp) surten les seves accions: afegeix, esborra i,
 // si l'ordre es pot canviar, les fletxes; a l'ordinador, a la fila mateixa
 const { t } = useI18n()
-const { activa, tocaFila, tanca, esActiva } = useFilaTactil()
-
-const tocaTaula = (event) => {
-  const tr = event.target.closest('tr[data-fila-id]')
-  if (tr) tocaFila(event, tr.dataset.filaId)
-}
+const { tactil, activa, tocaTaula, teclaTaula, tanca, esActiva } = useFilaTactil()
+const idPistaAccions = useId()
 
 const accionsFilaActiva = computed(() => {
   const id = activa.value?.clau
@@ -289,7 +278,7 @@ thead th {
 .taula-vigilancies__seleccio input {
   width: 1rem;
   height: 1rem;
-  accent-color: var(--primary-color, #6366f1);
+  accent-color: var(--principal-500);
   cursor: pointer;
 }
 
@@ -301,13 +290,13 @@ thead th {
 
 .taula-vigilancies__compte {
   margin-left: 0.6rem;
-  color: #4b5563;
-  font-size: 0.85rem;
+  color: var(--text-mitja);
+  font-size: var(--lletra-sm);
 }
 
 /* El bloc on es pot deixar la fila que s'arrossega */
 .taula-vigilancies__bloc--desti {
-  outline: 2px dashed var(--primary-color, #6366f1);
+  outline: 2px dashed var(--principal-500);
   outline-offset: -2px;
 }
 
@@ -319,19 +308,34 @@ thead th {
 }
 
 .taula-vigilancies__buida {
-  padding: 3rem 1rem;
-  color: #6b7280;
+  padding: 3rem var(--espai-4);
+  color: var(--text-color-secondary);
   text-align: center;
 }
 
 .taula-vigilancies__buida .pi {
-  margin-bottom: 1rem;
+  margin-bottom: var(--espai-4);
   font-size: 3rem;
-  color: #ccc;
+  color: var(--text-buit);
 }
 
 .taula-vigilancies__buida p {
-  margin-bottom: 0.5rem;
-  font-size: 1.1rem;
+  margin-bottom: var(--espai-2);
+  font-size: var(--lletra-subtitol);
+}
+
+/* En pantalles estretes conservem la taula i el desplaçament lateral. */
+@media (max-width: 720px) {
+  table { min-width: 46rem; }
+  .col-seleccio { width: 2rem; }
+  .col-ordre { width: 2.5rem; }
+  .col-hora { width: 4.5rem; }
+  .col-nivell { width: 4rem; }
+  .col-tipus { width: 7rem; }
+  .col-grups { width: 5rem; }
+  .col-aula { width: 4rem; }
+  .col-vigilant { width: 10rem; }
+  .col-observacions { width: 7rem; min-width: 0; }
+  .col-accions { width: 0; }
 }
 </style>

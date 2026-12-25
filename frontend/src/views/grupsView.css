@@ -1,0 +1,439 @@
+.grups-view {
+  width: 100%;
+}
+
+.view-header {
+  margin-bottom: var(--espai-6);
+}
+
+.view-header h2 {
+  font-size: var(--lletra-pagina);
+  color: var(--text-color-primary);
+  margin-bottom: var(--espai-2);
+}
+
+.subtitle {
+  color: var(--text-color-secondary);
+  font-size: var(--lletra-cos);
+  margin-bottom: var(--espai-2);
+}
+
+.instructions {
+  color: var(--text-color-secondary);
+  font-size: var(--lletra-cos);
+  font-style: italic;
+  margin: 0;
+}
+
+.actions-group {
+  display: flex;
+  gap: var(--espai-2);
+}
+
+.save-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--espai-4);
+}
+
+/* Editor */
+.content-card {
+  background: white;
+  border-radius: var(--radi-panell);
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  padding: var(--espai-6);
+}
+
+/* Taula */
+.table-container {
+  overflow: auto;
+  max-height: calc(100vh - 16rem);
+  min-height: 12rem;
+  margin-bottom: var(--espai-4);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radi-targeta);
+}
+
+.grups-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--lletra-cos);
+}
+
+.grups-table thead {
+  background: var(--fons-suau);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.grups-table th {
+  padding: var(--espai-3) var(--espai-2);
+  text-align: center;
+  font-weight: 600;
+  color: var(--text-fort);
+  border-bottom: 2px solid var(--border-color);
+  white-space: nowrap;
+}
+
+.grups-table th.grup-col {
+  text-align: left;
+  padding-left: var(--espai-4);
+  min-width: 180px;
+  position: sticky;
+  left: 0;
+  background: var(--fons-suau);
+  z-index: 11;
+}
+
+/* width: el de sempre (venia de SchedulerView.css, que no és scoped); reparteix les columnes */
+.grups-table th.hora-col {
+  width: 55px;
+  min-width: 70px;
+}
+
+.grups-table tbody tr {
+  border-bottom: 1px solid var(--fons-gris);
+}
+
+.grups-table tbody tr:hover {
+  background: var(--fons-suau);
+}
+
+.grups-table td {
+  padding: var(--espai-2);
+  text-align: center;
+}
+
+.grups-table td.grup-name {
+  text-align: left;
+  padding-left: var(--espai-4);
+  font-weight: 500;
+  position: sticky;
+  left: 0;
+  background: white;
+  cursor: pointer;
+  user-select: none;
+}
+
+.grups-table tr:hover td.grup-name {
+  background: var(--fons-suau);
+}
+
+/* Noms de grup i hores que marquen la fila o la columna: botons amb l'aspecte del text */
+.boto-capcalera {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.boto-capcalera:hover {
+  color: var(--principal-500);
+  text-decoration: underline;
+}
+
+.boto-capcalera:focus-visible {
+  outline: 2px solid var(--principal-500);
+  outline-offset: 2px;
+}
+
+.grups-table td.grup-name:hover .clickable {
+  color: var(--principal-500);
+  text-decoration: underline;
+}
+
+.checkbox-cell {
+  padding: var(--espai-1);
+}
+
+.cell-inner {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+}
+
+/* Professors alliberats sense el seu grup */
+.teachers-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  border: none;
+  background: transparent;
+  color: var(--text-tenue);
+  cursor: pointer;
+  padding: 0.15rem var(--espai-1);
+  border-radius: var(--radi-control);
+  font-size: var(--lletra-xs);
+}
+
+.teachers-btn:hover {
+  color: var(--principal-500);
+  background: var(--principal-50);
+}
+
+.teachers-btn.active {
+  color: var(--blanc);
+  background: var(--exit-600);
+}
+
+.teachers-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espai-2);
+  margin-bottom: var(--espai-4);
+}
+
+.teachers-summary-label {
+  font-weight: 600;
+  color: var(--text-fort);
+}
+
+.reforc-estat {
+  color: var(--text-color-secondary);
+  margin-left: auto;
+  padding-left: var(--espai-3);
+}
+
+/* més específic que .grups-table td.grup-name */
+.grups-table td.grup-name.reforc-avui-nom {
+  font-weight: 400;
+  color: var(--text-mitja);
+  font-size: var(--lletra-sm);
+  padding-left: 1.75rem;
+}
+
+/* més específic que .grups-table td */
+.grups-table td.perdef-cell {
+  text-align: left;
+  color: var(--text-mitja);
+  font-size: var(--lletra-sm);
+}
+
+.perdef-cell .p-button {
+  margin-left: var(--espai-3);
+}
+
+.reforc-hint {
+  color: var(--text-color-secondary);
+  font-size: var(--lletra-cos);
+  margin: 0 0 var(--espai-4);
+  line-height: 1.4;
+}
+
+.reforc-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espai-3);
+  margin-bottom: var(--espai-4);
+}
+
+.reforc-toolbar-filtre {
+  justify-content: space-between;
+  padding-bottom: var(--espai-3);
+  border-bottom: 1px solid var(--border-color);
+}
+
+.reforc-vista {
+  display: inline-flex;
+  gap: var(--espai-1);
+}
+
+.reforc-tots {
+  max-height: 55vh;
+  overflow-y: auto;
+}
+
+.reforc-legend {
+  display: flex;
+  gap: var(--espai-6);
+  font-size: var(--lletra-sm);
+  color: var(--text-mitja);
+  margin-bottom: var(--espai-3);
+}
+
+.reforc-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.reforc-swatch {
+  display: inline-block;
+  width: 0.9rem;
+  height: 0.9rem;
+  border-radius: var(--radi-petit);
+  border: 1px solid var(--exit-600);
+  background: var(--exit-100);
+}
+
+.reforc-swatch.amb {
+  border-color: var(--principal-600);
+  background: var(--principal-100);
+}
+
+.reforc-setmana-cell {
+  vertical-align: top;
+  min-width: 7rem;
+}
+
+.reforc-setmana-cell .reforc-slot {
+  display: block;
+  width: 100%;
+  margin-bottom: 0.2rem;
+  text-align: left;
+}
+
+.reforc-slot.reforc-slot-petit {
+  width: auto;
+  min-width: 0;
+  padding: 0.15rem 0.45rem;
+}
+
+.reforc-teacher {
+  min-width: 16rem;
+}
+
+.reforc-option {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--espai-4);
+  width: 100%;
+}
+
+.reforc-count {
+  color: var(--text-color-secondary);
+  white-space: nowrap;
+}
+
+.reforc-summary {
+  color: var(--text-mitja);
+  font-size: var(--lletra-cos);
+}
+
+.reforc-grid td.grup-name {
+  font-weight: 600;
+}
+
+.reforc-slot {
+  width: 100%;
+  min-width: 6.5rem;
+  border: 1px solid var(--exit-600);
+  background: var(--exit-100);
+  color: var(--exit-900);
+  border-radius: var(--radi-control);
+  padding: 0.3rem 0.4rem;
+  cursor: pointer;
+  font-size: var(--lletra-petita);
+  line-height: 1.2;
+}
+
+.reforc-slot.amb {
+  border-color: var(--principal-600);
+  background: var(--principal-100);
+  color: var(--principal-900);
+}
+
+.reforc-slot:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.section-row.section-hours td {
+  text-align: center;
+}
+
+.section-row.section-hours td:first-child {
+  text-align: left;
+}
+
+.section-row td {
+  background: var(--fons-gris);
+  font-weight: 600;
+  color: var(--text-fort);
+  text-align: left;
+  padding: 0.4rem var(--espai-4);
+}
+
+.teachers-panel {
+  min-width: 220px;
+}
+
+.teachers-panel-hint {
+  color: var(--text-color-secondary);
+  font-size: var(--lletra-sm);
+  margin: var(--espai-1) 0 var(--espai-3);
+  max-width: 280px;
+}
+
+.teachers-panel-row {
+  display: flex;
+  align-items: center;
+  gap: var(--espai-2);
+  padding: var(--espai-1) 0;
+}
+
+/* Resum */
+.summary {
+  display: flex;
+  justify-content: center;
+  padding-top: var(--espai-4);
+  border-top: 1px solid var(--border-color);
+}
+
+.unsaved-message {
+  display: flex;
+  gap: var(--espai-3);
+  align-items: flex-start;
+  margin: 0;
+  line-height: 1.5;
+}
+
+.unsaved-message .pi {
+  color: var(--avis-500);
+  font-size: var(--lletra-titol);
+}
+
+.unsaved-tag {
+  height: 2.4rem;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--espai-3);
+}
+
+/* Responsiu */
+@media (max-width: 720px) {
+  .grups-table {
+    font-size: var(--lletra-petita);
+  }
+
+  .grups-table th,
+  .grups-table td {
+    padding: 0.4rem 0.3rem;
+  }
+
+  .grups-table th.grup-col {
+    min-width: 120px;
+  }
+
+  .grups-table th.hora-col {
+    min-width: 50px;
+  }
+}
+
+@media (max-width: 720px) {
+  .view-header { display: flex; flex-direction: column; align-items: flex-start; gap: 0.4rem; }
+  .view-header > * { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+}
+
+/* Pantalla tàctil o estreta: la zona de toc del botó de professors s'allarga fins a ~40px
+   d'alt sense fer la fila més alta (amb un botó de 40px, al mòbil es veia una fila menys);
+   de costat no, que trepitjaria la casella */
+@media (hover: none), (max-width: 720px) {
+  .teachers-btn { position: relative; }
+  .teachers-btn::after { content: ''; position: absolute; left: 0; right: 0; top: -11px; bottom: -11px; }
+}

@@ -1,0 +1,34 @@
+/* Mides de tota l'aplicació: lletra, radis i espais. Els noms i els valors són
+   els de l'escala proposada (informe de Codex del 04/12/2026); de moment només
+   els fan servir les declaracions que ja tenien exactament aquest valor. Els
+   punts de tall no hi són: dins de @media no s'hi pot fer servir var() (al CSS
+   són números; al JS, puntsDeTall.js). */
+:root {
+  /* Escala de lletra (pas 5 del CSS): 11, 12, 13, 14, 15, 16, 18, 20, 24, 28 i 32 px */
+  --lletra-mini: 0.6875rem;
+  --lletra-xs: 0.75rem;
+  --lletra-petita: 0.8125rem;
+  --lletra-sm: 0.875rem;
+  --lletra-cos: 0.9375rem;
+  --lletra-base: 1rem;
+  --lletra-subtitol: 1.125rem;
+  --lletra-gran: 1.25rem;
+  --lletra-titol: 1.5rem;
+  --lletra-titol-gran: 1.75rem;
+  --lletra-pagina: 2rem;
+
+  /* Radis (pas 5 del CSS): 4, 6, 8, 12 i càpsula */
+  --radi-petit: 4px;
+  --radi-control: 6px;
+  --radi-targeta: 8px;
+  --radi-panell: 12px;
+  --radi-capsula: 999px;
+
+  --espai-1: 0.25rem;
+  --espai-2: 0.5rem;
+  --espai-3: 0.75rem;
+  --espai-4: 1rem;
+  --espai-5: 1.25rem;
+  --espai-6: 1.5rem;
+  --espai-7: 2rem;
+}

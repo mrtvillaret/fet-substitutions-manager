@@ -1,6 +1,7 @@
 <template>
   <Dialog
     :visible="visible"
+    aria-labelledby="titol-perfil"
     @update:visible="handleVisibleChange"
     :modal="true"
     :style="{ width: '440px' }"
@@ -10,7 +11,7 @@
     <template #header>
       <div class="profile-header">
         <i class="pi pi-user" />
-        <span>{{ $t('profile.title') }}</span>
+        <span id="titol-perfil">{{ $t('profile.title') }}</span>
       </div>
     </template>
     <div class="profile-form">
@@ -21,13 +22,13 @@
 
       <div v-if="isSuperAdmin" class="field">
         <label for="institucio-select">{{ $t('profile.institution') }}</label>
-        <Dropdown
-          id="institucio-select"
+        <Select :aria-label="$t('profile.institution')"
+          labelId="institucio-select"
           v-model="institucioSeleccionada"
           :options="institucionsOptions"
           optionLabel="label"
           optionValue="value"
-          class="w-full"
+
         />
         <div class="profile-actions">
           <Button
@@ -42,37 +43,28 @@
 
       <div class="field">
         <label for="current-password">{{ $t('profile.currentPassword') }}</label>
-        <Password
+        <CampContrasenya
           inputId="current-password"
           v-model="currentPassword"
-          :feedback="false"
-          toggleMask
           :inputProps="{ autocomplete: 'current-password', 'data-form-type': 'other', 'data-lpignore': 'true' }"
-          class="w-full password-with-eye"
         />
       </div>
 
       <div class="field">
         <label for="new-password">{{ $t('profile.newPassword') }}</label>
-        <Password
+        <CampContrasenya
           inputId="new-password"
           v-model="newPassword"
-          :feedback="false"
-          toggleMask
           :inputProps="{ autocomplete: 'new-password', 'data-form-type': 'other', 'data-lpignore': 'true' }"
-          class="w-full password-with-eye"
         />
       </div>
 
       <div class="field">
         <label for="confirm-password">{{ $t('profile.confirmPassword') }}</label>
-        <Password
+        <CampContrasenya
           inputId="confirm-password"
           v-model="confirmPassword"
-          :feedback="false"
-          toggleMask
           :inputProps="{ autocomplete: 'new-password', 'data-form-type': 'other', 'data-lpignore': 'true' }"
-          class="w-full password-with-eye"
         />
       </div>
 
@@ -89,8 +81,11 @@
         </div>
       </div>
 
-      <p v-if="errorMessage" class="profile-error">{{ errorMessage }}</p>
-      <p v-if="successMessage" class="profile-success">{{ successMessage }}</p>
+      <p v-if="errorMessage" class="profile-error" aria-hidden="true">{{ errorMessage }}</p>
+      <p v-if="successMessage" class="profile-success" aria-hidden="true">{{ successMessage }}</p>
+      <!-- Regions vives (sempre hi són, fora del flux): els lectors de pantalla llegeixen els missatges -->
+      <p class="nomes-lectors" role="alert">{{ errorMessage }}</p>
+      <p class="nomes-lectors" role="status">{{ successMessage }}</p>
     </div>
 
     <template #footer>
@@ -111,13 +106,15 @@
 </template>
 
 <script setup>
+import { avisaError, detallDError } from '../api/errors.js'
 import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import axios from 'axios'
+import * as apiUsuaris from '../api/usuaris'
+import * as apiCentres from '../api/centres'
 import Dialog from 'primevue/dialog'
-import Password from 'primevue/password'
 import Button from 'primevue/button'
-import Dropdown from 'primevue/dropdown'
+import Select from 'primevue/select'
+import CampContrasenya from './CampContrasenya.vue'
 
 const { t } = useI18n()
 
@@ -194,16 +191,16 @@ const guardarPassword = async () => {
   errorMessage.value = ''
   successMessage.value = ''
   try {
-    await axios.put('/api/users/profile/password', {
+    await apiUsuaris.canviaContrasenya({
       current_password: currentPassword.value,
       new_password: newPassword.value
-    })
+    }, { _silent: true })
     successMessage.value = t('profile.passwordUpdated')
     currentPassword.value = ''
     newPassword.value = ''
     confirmPassword.value = ''
   } catch (error) {
-    errorMessage.value = error.response?.data?.detail || t('profile.passwordError')
+    avisaError(error, () => { errorMessage.value = detallDError(error) || t('profile.passwordError') })
   } finally {
     saving.value = false
   }
@@ -223,7 +220,7 @@ watch(
 
 const carregarInstitucions = async () => {
   try {
-    const response = await axios.get('/api/settings/institucions')
+    const response = await apiCentres.llista()
     institucions.value = response.data?.institucions || []
     institucioSeleccionada.value = props.institucio || response.data?.actual || ''
   } catch (error) {
@@ -238,10 +235,10 @@ const tancarAltresSessions = async () => {
   errorMessage.value = ''
   successMessage.value = ''
   try {
-    await axios.post('/api/users/profile/tancar-altres-sessions')
+    await apiUsuaris.tancaAltresSessions(undefined, { _silent: true })
     successMessage.value = t('profile.otherSessionsClosed')
   } catch (error) {
-    errorMessage.value = error.response?.data?.detail || t('profile.otherSessionsError')
+    avisaError(error, () => { errorMessage.value = detallDError(error) || t('profile.otherSessionsError') })
   } finally {
     tancantSessions.value = false
   }
@@ -255,13 +252,13 @@ const canviarInstitucio = async () => {
   errorMessage.value = ''
   successMessage.value = ''
   try {
-    await axios.post('/api/users/profile/institucio', {
+    await apiUsuaris.canviaCentre({
       institucio: institucioSeleccionada.value
-    })
+    }, { _silent: true })
     successMessage.value = t('profile.institutionSwitched')
     emit('institucio-canviada')
   } catch (error) {
-    errorMessage.value = error.response?.data?.detail || t('profile.institutionError')
+    avisaError(error, () => { errorMessage.value = detallDError(error) || t('profile.institutionError') })
   } finally {
     canviantInstitucio.value = false
   }
@@ -291,74 +288,45 @@ const canviarInstitucio = async () => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: #f3f4f6;
-  border-radius: 8px;
-  padding: 0.5rem 0.75rem;
-  font-size: 0.9rem;
+  background: var(--fons-gris);
+  border-radius: var(--radi-targeta);
+  padding: var(--espai-2) var(--espai-3);
+  font-size: var(--lletra-cos);
 }
 
 .profile-label {
-  color: #6b7280;
+  color: var(--text-color-secondary);
   font-weight: 600;
 }
 
 .profile-help {
-  color: #6b7280;
-  font-size: 0.85rem;
+  color: var(--text-color-secondary);
+  font-size: var(--lletra-sm);
 }
 
 .profile-value {
-  color: #111827;
+  color: var(--text-titol);
   font-weight: 600;
 }
 
 .profile-error {
-  color: #b91c1c;
-  font-size: 0.9rem;
+  color: var(--perill-700);
+  font-size: var(--lletra-cos);
 }
 
 .profile-success {
-  color: #166534;
-  font-size: 0.9rem;
+  color: var(--exit-800);
+  font-size: var(--lletra-cos);
 }
 
 :deep(.p-password) {
   width: 100%;
 }
 
-:deep(.password-with-eye) {
-  width: 100%;
-}
-
-:deep(.password-with-eye .p-password),
-:deep(.password-with-eye.p-icon-field) {
-  position: relative;
-  width: 100%;
-}
-
-:deep(.password-with-eye .p-password-input),
-:deep(.password-with-eye.p-icon-field-right > .p-inputtext) {
-  width: 100%;
-  height: 2.25rem;
-  line-height: 2.25rem;
-  padding-right: 2.75rem;
-}
-
-:deep(.password-with-eye .p-input-icon),
-:deep(.password-with-eye .p-password-show-icon),
-:deep(.password-with-eye .p-password-hide-icon) {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  right: 0.75rem;
-  line-height: 1;
-  cursor: pointer;
-}
-
 .profile-header {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--espai-2);
   font-weight: 600;
 }
 </style>

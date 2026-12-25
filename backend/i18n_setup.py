@@ -1,11 +1,9 @@
-import builtins
 import gettext
-import logging
 import os
 from contextvars import ContextVar
 
-# Dominis de traducció modular
-DOMAINS = ["messages", "gui", "core", "export", "utils", "manual"]
+# Un sol catàleg per llengua: locales/<llengua>/LC_MESSAGES/messages.mo
+DOMINI = "messages"
 
 # Camí al directori de traduccions
 LOCALE_DIR = os.path.join(os.path.dirname(__file__), "locales")
@@ -24,31 +22,12 @@ _traductors: dict = {}
 
 
 def _carrega(language: str):
-    """Funció gettext per a un idioma, combinant tots els dominis."""
-    if language in _traductors:
-        return _traductors[language]
-    traductor = gettext.gettext
-    try:
-        translations = []
-        for domain in DOMAINS:
-            try:
-                translations.append(
-                    gettext.translation(domain, localedir=LOCALE_DIR, languages=[language], fallback=True)
-                )
-            except FileNotFoundError:
-                logging.warning(f"No s'ha trobat el domini '{domain}' per a l'idioma '{language}'")
-        if translations:
-            combined_translation = translations[0]
-            for trans in translations[1:]:
-                combined_translation.add_fallback(trans)
-            traductor = combined_translation.gettext
-            logging.info(f"Traduccions per a l'idioma '{language}' carregades des de {LOCALE_DIR}.")
-        else:
-            logging.warning(f"No s'ha pogut carregar cap traducció per a '{language}'. S'utilitzarà el text original.")
-    except Exception as e:
-        logging.error(f"S'ha produït un error en carregar les traduccions: {e}")
-    _traductors[language] = traductor
-    return traductor
+    """Funció gettext per a un idioma (sense catàleg, el text original)."""
+    if language not in _traductors:
+        _traductors[language] = gettext.translation(
+            DOMINI, localedir=LOCALE_DIR, languages=[language], fallback=True
+        ).gettext
+    return _traductors[language]
 
 
 def carrega_idioma(language: str) -> None:
@@ -60,7 +39,7 @@ def idioma_actual() -> str:
     return _idioma_peticio.get() or IDIOMA_PER_DEFECTE
 
 
-def setup_translation(language: str = "ca"):
+def setup_translation(language: str | None = "ca"):
     """Fixa l'idioma de la petició en curs (o del context on es cridi) i en
     carrega les traduccions si cal.
 
@@ -77,15 +56,5 @@ def translate(text: str) -> str:
     return _carrega(idioma_actual())(text)
 
 
-# Alguns mòduls fan servir `_` directament (sense importar-la): abans
-# gettext.install() la desava a builtins en cada canvi d'idioma. Ara és
-# sempre `translate`, que tria l'idioma de la petició.
+# Import explícit: la funció tria l'idioma de la petició.
 _ = translate
-builtins._ = translate
-
-
-def __getattr__(nom):
-    # Compatibilitat: i18n_setup.CURRENT_LANGUAGE és l'idioma de la petició.
-    if nom == "CURRENT_LANGUAGE":
-        return idioma_actual()
-    raise AttributeError(nom)

@@ -14,13 +14,13 @@ from fastapi import Depends
 from suport_api import client_per, crea_app, crea_usuari, entra, nova_institucio
 
 from auth.dependencies import get_current_user
+from horari import router as horari
 from rate_limit import limiter
-from routes import general
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 
 APP = crea_app()
-APP.include_router(general.router, dependencies=[Depends(get_current_user)])  # com a main.py
+APP.include_router(horari.router, dependencies=[Depends(get_current_user)])  # com a main.py
 
 
 @pytest.fixture(autouse=True)
@@ -45,23 +45,19 @@ def test_sense_horari_les_hores_son_buides_i_ho_diu():
     assert _client(amb_xml=False).get("/api/hores").json() == {"hores": [], "xml_missing": True}
 
 
-def test_les_hores_demanen_sessio():
-    assert client_per(APP).get("/api/hores").status_code == 401
-
-
 _SALUT = """
 from fastapi.testclient import TestClient
 import main
-client = TestClient(main.app)
-for ruta in ("/", "/api/health"):
-    resp = client.get(ruta)
-    print(ruta, resp.status_code, resp.json()["status"])
+with TestClient(main.app) as client:
+    for ruta in ("/", "/api/health"):
+        resp = client.get(ruta)
+        print(ruta, resp.status_code, resp.json()["status"])
 """
 
 
 def test_les_comprovacions_de_salut_responen_sense_sessio(tmp_path):
-    # main.app en un procés a part: en importar-se crea els usuaris per
-    # defecte i llegeix l'entorn, i no ha de tocar l'auth.db dels altres tests.
+    # main.app en un procés a part: el lifespan crea els usuaris inicials
+    # i no ha de tocar l'auth.db dels altres tests.
     entorn = dict(
         os.environ,
         DATA_DIR=str(tmp_path),

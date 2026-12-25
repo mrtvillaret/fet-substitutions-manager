@@ -1,0 +1,454 @@
+.estadistiques-container {
+  padding: var(--espai-3) var(--espai-3) var(--espai-2);
+}
+
+.informes-container {
+  padding: var(--espai-2) 0;
+}
+
+.informe-bloc {
+  padding: var(--espai-4) 0;
+}
+
+.informe-bloc__titol {
+  font-size: var(--lletra-base);
+  font-weight: 600;
+  color: var(--navy);
+  display: flex;
+  align-items: center;
+  gap: var(--espai-2);
+  margin-bottom: 0.4rem;
+}
+
+.informe-bloc__desc {
+  font-size: var(--lletra-sm);
+  color: var(--text-color-secondary);
+  margin-bottom: var(--espai-3);
+}
+
+.informe-prof-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--espai-4);
+  flex-wrap: wrap;
+}
+
+.informe-check {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: var(--lletra-sm);
+  color: var(--text-fort);
+}
+
+.periode-selector {
+  display: flex;
+  flex-wrap: wrap; /* a la pantalla estreta, els camps passen a la línia següent */
+  gap: var(--espai-4);
+  align-items: flex-end;
+  margin-bottom: var(--espai-5);
+}
+
+.periode-selector .field {
+  flex: 1 1 10rem; /* prou ample perquè es llegeixi la data sencera */
+  min-width: 10rem;
+}
+
+.periode-selector .field :deep(.p-datepicker),
+.periode-selector .field :deep(.p-select),
+.periode-selector .field :deep(.p-multiselect) {
+  width: 100%;
+}
+
+.periode-selector .field label {
+  display: block;
+  margin-bottom: var(--espai-2);
+  font-weight: 500;
+  color: var(--text-fort);
+  font-size: var(--lletra-cos);
+}
+
+.stats-content {
+  padding: var(--espai-2) 0;
+}
+
+.stats-cards {
+  display: grid;
+  /* 190px: a l'escriptori hi caben les quatre en una fila */
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: var(--espai-4);
+  margin-bottom: var(--espai-6);
+}
+
+.stat-card {
+  display: flex;
+  align-items: center;
+  gap: var(--espai-4);
+  padding: var(--espai-3);
+  border-radius: var(--radi-panell);
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  transition: transform 0.2s;
+}
+
+.stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+
+.stat-card.primary {
+  background: linear-gradient(135deg, var(--principal-500) 0%, var(--pla-lila) 100%);
+  color: white;
+}
+
+.stat-card.success {
+  background: linear-gradient(135deg, var(--pla-turquesa) 0%, var(--pla-verd-clar) 100%);
+  color: white;
+}
+
+.stat-card.info {
+  background: linear-gradient(135deg, var(--pla-blau) 0%, var(--pla-blau-fosc) 100%);
+  color: white;
+}
+
+.stat-card.warning {
+  background: linear-gradient(135deg, var(--avis-500) 0%, var(--pla-taronja-fosc) 100%);
+  color: white;
+}
+
+.stat-icon {
+  font-size: var(--lletra-pagina);
+  opacity: 0.9;
+}
+
+.stat-icon .pi {
+  font-size: var(--lletra-pagina);
+}
+
+.stat-content {
+  flex: 1;
+}
+
+.stat-value {
+  font-size: var(--lletra-titol);
+  font-weight: 700;
+  margin-bottom: var(--espai-1);
+}
+
+.stat-label {
+  font-size: var(--lletra-sm);
+  opacity: 0.9;
+  font-weight: 500;
+}
+
+.stat-detail {
+  font-size: var(--lletra-xs);
+  opacity: 0.85;
+  margin-top: var(--espai-1);
+}
+
+.top-lists {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: var(--espai-6);
+}
+
+.top-list h3 {
+  font-size: var(--lletra-subtitol);
+  font-weight: 600;
+  color: var(--pissarra);
+  margin-bottom: var(--espai-4);
+  padding-bottom: var(--espai-2);
+  border-bottom: 2px solid var(--border-color);
+}
+
+.rank {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  background: var(--principal-500);
+  color: white;
+  border-radius: 50%;
+  font-weight: 700;
+  font-size: var(--lletra-sm);
+  flex-shrink: 0;
+}
+
+.name {
+  flex: 1;
+  font-weight: 500;
+  color: var(--text-fort);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bar-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.bar-row {
+  display: grid;
+  grid-template-columns: 32px 1fr 140px 36px;
+  gap: 0.6rem;
+  align-items: center;
+  padding: 0.35rem var(--espai-2);
+  background: var(--fons-suau);
+  border-radius: var(--radi-targeta);
+}
+
+.bar-track {
+  height: 8px;
+  background: var(--border-color);
+  border-radius: var(--radi-capsula);
+  overflow: hidden;
+}
+
+.bar-fill {
+  height: 100%;
+  border-radius: var(--radi-capsula);
+  transition: width 0.2s ease;
+}
+
+.bar-fill.warning {
+  background: linear-gradient(90deg, var(--avis-500), var(--taronja-500));
+}
+
+.bar-fill.success {
+  background: linear-gradient(90deg, var(--exit-500), var(--exit-500));
+}
+
+.bar-fill.info {
+  background: linear-gradient(90deg, var(--principal-500), var(--principal-500));
+}
+
+.bar-value {
+  text-align: right;
+  font-weight: 600;
+  color: var(--text-fort);
+}
+
+.temporal-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: var(--espai-6);
+}
+
+.temporal-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--espai-4);
+}
+
+.classes-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: var(--espai-3);
+}
+
+.temporal-card {
+  background: var(--blanc);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radi-panell);
+  padding: var(--espai-4) var(--espai-5);
+  box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+}
+
+.temporal-card h3 {
+  margin: 0 0 var(--espai-4);
+  font-size: var(--lletra-base);
+  color: var(--text-color-primary);
+}
+
+.top-list__hint {
+  display: block;
+  margin: -0.35rem 0 0.6rem;
+  color: var(--text-color-secondary);
+  font-size: var(--lletra-xs);
+}
+
+.temporal-legend {
+  display: flex;
+  gap: var(--espai-3);
+  font-size: var(--lletra-petita);
+  font-weight: 600;
+  color: var(--text-color-secondary);
+  margin: -0.35rem 0 var(--espai-3);
+}
+
+/* La barra és la de les hores a cobrir */
+.temporal-legend .legend-to-cover {
+  color: var(--principal-600);
+}
+
+.temporal-legend .legend-subs {
+  color: var(--maragda-600);
+}
+
+.temporal-legend .legend-vigs {
+  color: var(--text-color-secondary);
+}
+
+.temporal-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.temporal-row {
+  display: grid;
+  grid-template-columns: 90px 1fr 100px;
+  gap: 0.6rem;
+  align-items: center;
+}
+
+.temporal-label {
+  font-weight: 600;
+  color: var(--text-fort);
+  font-size: var(--lletra-cos);
+}
+
+.temporal-bar {
+  height: 8px;
+  background: var(--border-color);
+  border-radius: var(--radi-capsula);
+  overflow: hidden;
+}
+
+.temporal-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--principal-500) 0%, var(--indigo-600) 100%);
+  border-radius: var(--radi-capsula);
+}
+
+.temporal-values {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.4rem;
+  font-size: var(--lletra-sm);
+}
+
+.temporal-values .to-cover {
+  font-weight: 600;
+  color: var(--principal-600);
+}
+
+.temporal-values .subs {
+  color: var(--maragda-600);
+}
+
+.temporal-values .vigs {
+  color: var(--text-color-secondary);
+}
+
+.classes-table {
+  border-radius: var(--radi-panell);
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+}
+
+:deep(.classes-table .p-datatable-tbody > tr) {
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+:deep(.classes-table .p-datatable-tbody > tr:hover) {
+  background: var(--principal-50);
+}
+
+.professors-section {
+  margin-top: var(--espai-6);
+}
+
+.section-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--espai-4);
+  margin-bottom: var(--espai-3);
+}
+
+.section-header h3 {
+  margin: 0;
+  font-size: var(--lletra-subtitol);
+  color: var(--text-color-primary);
+}
+
+.section-header small {
+  color: var(--text-color-secondary);
+}
+
+.section-header__hints {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  text-align: right;
+}
+
+/* A la pantalla estreta, les ajudes sota el títol (si no, el títol fa tres línies) */
+@media (max-width: 720px) {
+  .section-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--espai-1);
+  }
+
+  .section-header__hints {
+    align-items: flex-start;
+    text-align: left;
+  }
+}
+
+.professors-table {
+  border-radius: var(--radi-panell);
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+}
+
+:deep(.professors-table .p-datatable-tbody > tr) {
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+:deep(.professors-table .p-datatable-tbody > tr:hover) {
+  background: var(--principal-50);
+}
+
+:deep(.professors-table .p-datatable-thead > tr > th) {
+  background: var(--fons-suau);
+  color: var(--text-color-primary);
+  font-weight: 700;
+  text-align: center;
+  padding: var(--espai-3) 0.6rem;
+}
+
+:deep(.professors-table .p-datatable-tbody > tr > td) {
+  padding: 0.7rem 0.6rem;
+  text-align: center;
+  font-weight: 500;
+  color: var(--text-fort);
+}
+
+:deep(.professors-table .p-datatable-tbody > tr > td:first-child),
+:deep(.professors-table .p-datatable-thead > tr > th:first-child) {
+  text-align: left;
+  font-weight: 600;
+}
+
+/* Els totals: total d'absències, substitucions fetes i balanç */
+:deep(.professors-table .p-datatable-tbody > tr > td:nth-child(4)),
+:deep(.professors-table .p-datatable-tbody > tr > td:nth-child(5)),
+:deep(.professors-table .p-datatable-tbody > tr > td:nth-child(7)) {
+  font-weight: 700;
+  color: var(--text-titol);
+}
+
+@media (max-width: 720px) {
+  .stats-cards, .top-lists, .temporal-grid { grid-template-columns: minmax(0, 1fr); }
+  .bar-row { grid-template-columns: 28px minmax(0, 1fr) 40px 32px; gap: 0.4rem; }
+  .name { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+  .temporal-grid > *, .top-list { min-width: 0; }
+}

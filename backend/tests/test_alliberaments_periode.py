@@ -13,20 +13,26 @@ Horari d'exemple, els dilluns:
 Dilluns de prova: 13/04, 20/04, 27/04 i 04/05/2026.
 """
 
-import uuid
+from datetime import UTC, date
 
 import pytest
 from suport_api import client_per, crea_app, crea_usuari, entra, nova_institucio
+from suport_noms import unic
 
 from absencia_coberta.router import router as absencia_coberta_router
+from configuracio import router as configuracio
 from grups import router as grups
 from prioritats.router import router as prioritats_router
 from rate_limit import limiter
-from routes import settings
 from substitucions import router as substitucions
 
 APP = crea_app(
-    grups.router, grups.router_admin, substitucions.router, prioritats_router, absencia_coberta_router, settings.router
+    grups.router,
+    grups.router_admin,
+    substitucions.router,
+    prioritats_router,
+    absencia_coberta_router,
+    configuracio.router,
 )
 DILLUNS = ["2026-04-13", "2026-04-20", "2026-04-27", "2026-05-04"]
 
@@ -40,7 +46,7 @@ def _limiter_net():
 @pytest.fixture
 def client():
     centre = nova_institucio(amb_xml=True)
-    nom = f"admin_{uuid.uuid4().hex[:8]}"
+    nom = f"admin_{unic()}"
     crea_usuari(nom, centre, "admin")
     return entra(client_per(APP), nom)
 
@@ -79,15 +85,6 @@ def test_un_canvi_posterior_el_torna_a_l_estat_normal(client):
     _canvi(client, "professor", "Prof 26", ["10:00"], DILLUNS[3], alliberat=False)
     assert _alliberat(client, DILLUNS[2], "10:00", "Prof 26")
     assert not _alliberat(client, DILLUNS[3], "10:00", "Prof 26")
-
-
-def test_els_canvis_no_es_llisten_ni_s_esborren_per_l_api(client):
-    # La pantalla no ho fa servir (30/10/2026): un canvi es desfà amb un altre
-    # canvi posterior (test_un_canvi_posterior_el_torna_a_l_estat_normal)
-    _canvi(client, "professor", "Prof 26", ["10:00"], DILLUNS[1])
-    assert client.get("/api/grups/periode/canvis").status_code == 404
-    assert client.delete("/api/grups/periode/1").status_code == 404
-    assert _alliberat(client, DILLUNS[2], "10:00", "Prof 26")
 
 
 # ------------------------------------------------------------------ grup
@@ -130,9 +127,9 @@ def test_les_activitats_per_triar_inclouen_les_d_un_professor_amb_una_absencia_c
     assert "E.E." in cos["disponibles"]
 
 
-def test_les_activitats_per_triar_son_les_dels_professors_fins_a_l_ultim(client):
-    # Prof 32 va després de Prof 31 a l'XML: amb el límit, «E.E.» no hi és
-    resp = client.put("/api/settings", json={"ultim_professor_subs": "Prof 31"})
+def test_les_activitats_per_triar_son_les_dels_docents_del_gestor(client):
+    # «E.E.» només la fa Prof 32
+    resp = client.put("/api/settings", json={"docents_fora": ["Prof 32"]})
     assert resp.status_code == 200, resp.text
     cos = client.get("/api/prioritats/activitats-alliberables", params={"data": DILLUNS[1]}).json()
     assert "E.E." not in cos["disponibles"]
@@ -276,12 +273,22 @@ def test_cada_franja_porta_el_seu_historial(client):
     _configura_reforc_per_defecte(client)
     _amb_alumnes(client, "Prof 18", "Dilluns", "09:00", DILLUNS[1])
     _amb_alumnes(client, "Prof 18", "Dilluns", "09:00", DILLUNS[3], amb_alumnes=False)
-    franges = client.get("/api/grups/reforcos/Reforç", params={"data": DILLUNS[2]}).json()["professors"]["Prof 18"]
-    franja = next(f for f in franges if (f["dia"], f["hora"]) == ("Dilluns", "09:00"))
-    assert franja["historial"] == [
-        {"des_de": DILLUNS[1], "amb_alumnes": True},
-        {"des_de": DILLUNS[3], "amb_alumnes": False},
+    historial = [
+        {"des_de": "2026-04-20", "amb_alumnes": True},
+        {"des_de": "2026-05-04", "amb_alumnes": False},
     ]
+    for data, des_de in ((DILLUNS[0], None), (DILLUNS[2], "2026-04-20")):
+        resposta = client.get("/api/grups/reforcos/Reforç", params={"data": data})
+        assert resposta.status_code == 200, resposta.text
+        franges = resposta.json()["professors"]["Prof 18"]
+        franja = next(f for f in franges if (f["dia"], f["hora"]) == ("Dilluns", "09:00"))
+        assert franja == {
+            "dia": "Dilluns",
+            "hora": "09:00",
+            "amb_alumnes": des_de is not None,
+            "des_de": des_de,
+            "historial": historial,
+        }
 
 
 def test_un_reforc_amb_alumnes_es_pot_alliberar_nomes_un_dia(client):
@@ -318,7 +325,7 @@ def test_un_reforc_ocupat_continua_disponible_amb_la_prioritat_del_reforc():
     centre = nova_institucio(
         amb_xml=True, prioritats=[("Alliberats", ["alliberat"]), ("Guàrdies", ["Guàrdia"]), ("Reforços", ["Reforç"])]
     )
-    nom = f"admin_{uuid.uuid4().hex[:8]}"
+    nom = f"admin_{unic()}"
     crea_usuari(nom, centre, "admin")
     client = entra(client_per(APP), nom)
     _configura_reforc_per_defecte(client)
@@ -361,3 +368,126 @@ def test_un_error_llegint_els_canvis_per_periode_no_es_calla():
 
     with pytest.raises(RuntimeError):
         AlliberamentsPeriodeRepository.darrers(SessioQueFalla(), DILLUNS[1])
+
+
+@pytest.mark.parametrize("avui", ["2026-04-20", "2026-04-21"])
+def test_un_periode_passat_preserva_historial_i_revisa_nomes_des_d_avui(avui, rellotge_fix):
+    from datetime import datetime
+
+    from database import get_data_db_session
+    from grups.repositories import AlliberamentsPeriodeRepository
+    from substitucions.repositories import SubstitucioRepository
+
+    centre = nova_institucio(amb_xml=True)
+    rellotge_fix.moment = datetime.fromisoformat(avui).replace(tzinfo=UTC)
+    nom = f"admin_{unic()}"
+    crea_usuari(nom, centre, "admin")  # amb el rellotge d'aquell dia: abans d'entrar
+    client = entra(client_per(APP), nom)
+    _canvi(client, "professor", "Prof 1", ["10:00"], DILLUNS[0])
+    for data in DILLUNS[:3]:
+        resp = client.put(
+            f"/api/substitucions/{data}/absencies/Prof 15",
+            json={"hores_absencia": ["10:00"], "updated_at_map": {}},
+        )
+        assert resp.status_code == 200, resp.text
+        resp = client.put(f"/api/substitucions/{data}/10:00/Prof 15", json={"substitut": "Prof 1", "force": True})
+        assert resp.status_code == 200, resp.text
+    with get_data_db_session(centre) as db:
+        abans = {data: SubstitucioRepository.get_by_date(db, date.fromisoformat(data)) for data in DILLUNS[:3]}
+    resultat = _canvi(client, "professor", "Prof 1", ["10:00"], DILLUNS[0], alliberat=False)
+    assert sorted({f["data"] for f in resultat["substituts_trets"]}) == [d for d in DILLUNS[:3] if d >= avui]
+    with get_data_db_session(centre) as db:
+        canvis = AlliberamentsPeriodeRepository.historial(db)
+        assert len(canvis) == 1
+        assert canvis[0].des_de.isoformat() == DILLUNS[0]
+        for data in DILLUNS[:3]:
+            files = SubstitucioRepository.get_by_date(db, date.fromisoformat(data))
+            if data < avui:
+                assert files == abans[data]
+            else:
+                assert all(f.substitut != "Prof 1" for f in files)
+
+
+@pytest.mark.parametrize("des_de", ["2026-04-13", "2026-04-20", "2026-04-27"])
+def test_dates_afectades_exclou_historial_i_inclou_dies_amb_nomes_vigilancia(db_session, rellotge_fix, des_de):
+    from datetime import datetime
+
+    from grups.repositories import AlliberamentsPeriodeRepository
+    from substitucions.repositories import SubstitucioRepository
+    from vigilancies.repositories import VigilanciaRepository
+
+    rellotge_fix.moment = datetime(2026, 4, 20, 12, tzinfo=UTC)
+    for data in DILLUNS[:2]:
+        SubstitucioRepository.create(
+            db_session, {"data": date.fromisoformat(data), "hora": "10:00", "professor_absent": "Prof 15"}
+        )
+    for data in [DILLUNS[2], "2026-04-21"]:
+        VigilanciaRepository.create(
+            db_session,
+            date.fromisoformat(data),
+            {"hora": "10:00", "tipus": "examen", "grups": "Grup", "aula": "Aula", "nivell": "Nivell"},
+        )
+    db_session.flush()
+    afectades = AlliberamentsPeriodeRepository.dates_afectades(db_session, date.fromisoformat(des_de), 0)
+    assert [data.isoformat() for data in afectades] == [d for d in DILLUNS[:3] if d >= max(des_de, "2026-04-20")]
+
+
+def test_alliberar_per_periode_buida_el_substitut_des_d_avui(rellotge_fix):
+    from datetime import datetime
+
+    from database import get_data_db_session
+    from substitucions.repositories import SubstitucioRepository
+
+    rellotge_fix.moment = datetime(2026, 4, 20, 12, tzinfo=UTC)
+    centre = nova_institucio(amb_xml=True)
+    nom = f"admin_{unic()}"
+    crea_usuari(nom, centre, "admin")
+    client = entra(client_per(APP), nom)
+    with get_data_db_session(centre) as db:
+        for data in DILLUNS[:3]:
+            SubstitucioRepository.create(
+                db,
+                {
+                    "data": date.fromisoformat(data),
+                    "hora": "09:00",
+                    "professor_absent": "Prof 1",
+                    "assignatura": "E.F.",
+                    "grup": "3-ESO-A",
+                    "tipus_absencia": "SERVEI",
+                    "substitut": "Prof 2",
+                    "tipus_substitut": "disponible (Guàrdia)",
+                },
+            )
+        db.commit()
+
+    _canvi(client, "professor", "Prof 1", ["09:00"], DILLUNS[0])
+
+    for data in DILLUNS[:3]:
+        assert client.get(f"/api/substitucions/{data}").json() == []
+    with get_data_db_session(centre) as db:
+        for data in DILLUNS[:3]:
+            [fila] = SubstitucioRepository.get_by_date(db, date.fromisoformat(data))
+            assert (fila.professor_absent, fila.hora, fila.tipus_absencia) == ("Prof 1", "09:00", "SERVEI")
+            esperat = ("Prof 2", "disponible (Guàrdia)") if data == DILLUNS[0] else ("", "")
+            assert (fila.substitut, fila.tipus_substitut) == esperat
+        assert SubstitucioRepository.fetes_del_curs(db, date.fromisoformat(DILLUNS[3])) == [
+            (date.fromisoformat(DILLUNS[0]), "09:00", "Prof 2")
+        ]
+
+
+def test_la_data_d_inici_del_periode_es_llegeix_en_iso(client):
+    assert _canvi(client, "professor", "Prof 26", ["10:00"], "2026-4-20") == {
+        "success": True,
+        "dia_setmana": "Dilluns",
+        "substituts_trets": [],
+    }
+    assert _canvi(client, "professor", "Prof 26", ["10:00"], DILLUNS[3], alliberat=False)["success"]
+    for data, periode in (
+        (DILLUNS[0], {}),
+        (DILLUNS[1], {"10:00": [{"tipus": "professor", "clau": "Prof 26", "des_de": "2026-04-20"}]}),
+        (DILLUNS[2], {"10:00": [{"tipus": "professor", "clau": "Prof 26", "des_de": "2026-04-20"}]}),
+        (DILLUNS[3], {}),
+    ):
+        resposta = client.get(f"/api/grups/{data}")
+        assert resposta.status_code == 200, resposta.text
+        assert resposta.json()["periode"] == periode

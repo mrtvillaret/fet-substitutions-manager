@@ -14,16 +14,11 @@ Els noms de professors, assignatures (activitats) i aules: una sola regla.
 
 import re
 import unicodedata
-from typing import Annotated, Optional
+from typing import Annotated
 
 from pydantic import AfterValidator
 
-
-def nom_net(valor: Optional[str]) -> Optional[str]:
-    """El nom sense espais al principi ni al final (None continua sent None)."""
-    if valor is None:
-        return None
-    return valor.strip()
+from textos import nom_net
 
 
 def _sense_accents(text: str) -> str:
@@ -36,9 +31,11 @@ def ordre_alfabetic(nom: str) -> tuple:
     posició a l'XML): natural («Prof 6» abans de «Prof 10») i com en català,
     sense distingir majúscules i amb les lletres accentuades al lloc de la
     lletra sense accent («Àlex» abans d'«Andreu»). Com Intl.Collator('ca',
-    {numeric: true}) al frontend. A igualtat, el nom tal com és."""
+    {numeric: true}) al frontend. A igualtat, el nom tal com és. Només els trossos
+    que \\d separa són números (isdecimal): «²» és un dígit per a isdigit(), però
+    int() no el converteix."""
     trossos = [
-        (0, int(t), "") if t.isdigit() else (1, 0, _sense_accents(t).casefold())
+        (0, int(t), "") if t.isdecimal() else (1, 0, _sense_accents(t).casefold())
         for t in re.split(r"(\d+)", nom or "")
         if t
     ]
@@ -56,7 +53,19 @@ def neteja_noms(dades: dict, *claus: str) -> dict:
 
 
 # Tipus per als camps i paràmetres de l'API que porten un nom de professor,
-# assignatura o aula: arriben sempre nets.
-#   class Peticio(BaseModel): professor: NomNet
-#   def ruta(assignatura: NomNet)
+# assignatura o aula, o una hora: arriben sempre nets (a la BD no n'hi ha
+# cap amb espais als extrems, i les lectures no els tornen a netejar).
+#   p. ex. un camp `professor: NomNet` d'un BaseModel,
+#   o un paràmetre de ruta `assignatura: NomNet`
 NomNet = Annotated[str, AfterValidator(_nom_net_validador)]
+
+
+def _sense_controls(valor):
+    # Un caràcter de control (o un substitut Unicode sol) es perdia a l'ODT o donava un 500
+    if isinstance(valor, str) and any(unicodedata.category(c) in ("Cc", "Cs") for c in valor):
+        raise ValueError("Conté caràcters de control o no vàlids")
+    return valor
+
+
+# Per als camps de text que van a un document o al nom d'un professor (dins d'un Annotated)
+SenseControls = AfterValidator(_sense_controls)

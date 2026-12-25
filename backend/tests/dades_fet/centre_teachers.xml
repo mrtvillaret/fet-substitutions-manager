@@ -1,0 +1,298 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<Teachers_Timetable>
+  <Teacher name="Prof 1">
+    <Day name="Dilluns">
+      <Hour name="08:00">
+      </Hour>
+      <Hour name="09:00">
+      </Hour>
+      <Hour name="10:00">
+      </Hour>
+      <Hour name="PATI">
+      </Hour>
+      <Hour name="11:30">
+      </Hour>
+    </Day>
+    <Day name="Dimarts">
+      <Hour name="08:00">
+      </Hour>
+      <Hour name="09:00">
+      </Hour>
+      <Hour name="10:00">
+      </Hour>
+      <Hour name="PATI">
+      </Hour>
+      <Hour name="11:30">
+      </Hour>
+    </Day>
+    <Day name="Dimecres">
+      <Hour name="08:00">
+      </Hour>
+      <Hour name="09:00">
+      </Hour>
+      <Hour name="10:00">
+        <Activity id="2"></Activity>
+        <Subject name="Anglès"></Subject>
+        <Activity_Tag name="Desdoblament"></Activity_Tag>
+        <Students name="1-ESO-A"></Students>
+        <Students name="1-ESO-B"></Students>
+        <Room name="Doble"></Room>
+        <Real_Room name="Aula 1"></Real_Room>
+        <Real_Room name="Aula 2"></Real_Room>
+      </Hour>
+      <Hour name="PATI">
+      </Hour>
+      <Hour name="11:30">
+      </Hour>
+    </Day>
+    <Day name="Dijous">
+      <Hour name="08:00">
+        <Activity id="1"></Activity>
+        <Subject name="Català"></Subject>
+        <Students name="1-ESO-A"></Students>
+        <Room name="Aula 1"></Room>
+      </Hour>
+      <Hour name="09:00">
+        <Activity id="1"></Activity>
+        <Subject name="Català"></Subject>
+        <Students name="1-ESO-A"></Students>
+        <Room name="Aula 1"></Room>
+      </Hour>
+      <Hour name="10:00">
+      </Hour>
+      <Hour name="PATI">
+      </Hour>
+      <Hour name="11:30">
+      </Hour>
+    </Day>
+    <Day name="Divendres">
+      <Hour name="08:00">
+      </Hour>
+      <Hour name="09:00">
+      </Hour>
+      <Hour name="10:00">
+      </Hour>
+      <Hour name="PATI">
+      </Hour>
+      <Hour name="11:30">
+      </Hour>
+    </Day>
+  </Teacher>
+  <Teacher name="Prof 3">
+    <Day name="Dilluns">
+      <Hour name="08:00">
+      </Hour>
+      <Hour name="09:00">
+      </Hour>
+      <Hour name="10:00">
+      </Hour>
+      <Hour name="PATI">
+      </Hour>
+      <Hour name="11:30">
+      </Hour>
+    </Day>
+    <Day name="Dimarts">
+      <Hour name="08:00">
+      </Hour>
+      <Hour name="09:00">
+      </Hour>
+      <Hour name="10:00">
+        <Activity id="5"></Activity>
+        <Subject name="Socials"></Subject>
+        <Students name="1-ESO"></Students>
+      </Hour>
+      <Hour name="PATI">
+        <Activity id="5"></Activity>
+        <Subject name="Socials"></Subject>
+        <Students name="1-ESO"></Students>
+      </Hour>
+      <Hour name="11:30">
+        <Activity id="5"></Activity>
+        <Subject name="Socials"></Subject>
+        <Students name="1-ESO"></Students>
+      </Hour>
+    </Day>
+    <Day name="Dimecres">
+      <Hour name="08:00">
+      </Hour>
+      <Hour name="09:00">
+      </Hour>
+      <Hour name="10:00">
+      </Hour>
+      <Hour name="PATI">
+      </Hour>
+      <Hour name="11:30">
+      </Hour>
+    </Day>
+    <Day name="Dijous">
+      <Hour name="08:00">
+      </Hour>
+      <Hour name="09:00">
+        <Activity id="4"></Activity>
+        <Subject name="Guàrdia"></Subject>
+        <Room name="Aula 2"></Room>
+      </Hour>
+      <Hour name="10:00">
+      </Hour>
+      <Hour name="PATI">
+      </Hour>
+      <Hour name="11:30">
+      </Hour>
+    </Day>
+    <Day name="Divendres">
+      <Hour name="08:00">
+      </Hour>
+      <Hour name="09:00">
+      </Hour>
+      <Hour name="10:00">
+      </Hour>
+      <Hour name="PATI">
+      </Hour>
+      <Hour name="11:30">
+      </Hour>
+    </Day>
+  </Teacher>
+  <Teacher name="Prof 2">
+    <Day name="Dilluns">
+      <Hour name="08:00">
+      </Hour>
+      <Hour name="09:00">
+      </Hour>
+      <Hour name="10:00">
+      </Hour>
+      <Hour name="PATI">
+      </Hour>
+      <Hour name="11:30">
+      </Hour>
+    </Day>
+    <Day name="Dimarts">
+      <Hour name="08:00">
+      </Hour>
+      <Hour name="09:00">
+      </Hour>
+      <Hour name="10:00">
+      </Hour>
+      <Hour name="PATI">
+      </Hour>
+      <Hour name="11:30">
+      </Hour>
+    </Day>
+    <Day name="Dimecres">
+      <Hour name="08:00">
+      </Hour>
+      <Hour name="09:00">
+      </Hour>
+      <Hour name="10:00">
+        <Activity id="2"></Activity>
+        <Subject name="Anglès"></Subject>
+        <Activity_Tag name="Desdoblament"></Activity_Tag>
+        <Students name="1-ESO-A"></Students>
+        <Students name="1-ESO-B"></Students>
+        <Room name="Doble"></Room>
+        <Real_Room name="Aula 1"></Real_Room>
+        <Real_Room name="Aula 2"></Real_Room>
+      </Hour>
+      <Hour name="PATI">
+        <Activity id="3"></Activity>
+        <Subject name="Física &amp; Química"></Subject>
+        <Activity_Tag name="Lab"></Activity_Tag>
+        <Students name="1-ESO-A 1"></Students>
+        <Room name="Lab 1"></Room>
+      </Hour>
+      <Hour name="11:30">
+      </Hour>
+    </Day>
+    <Day name="Dijous">
+      <Hour name="08:00">
+      </Hour>
+      <Hour name="09:00">
+      </Hour>
+      <Hour name="10:00">
+      </Hour>
+      <Hour name="PATI">
+      </Hour>
+      <Hour name="11:30">
+      </Hour>
+    </Day>
+    <Day name="Divendres">
+      <Hour name="08:00">
+      </Hour>
+      <Hour name="09:00">
+      </Hour>
+      <Hour name="10:00">
+      </Hour>
+      <Hour name="PATI">
+        <Activity id="8"></Activity>
+        <Subject name="Tutoria"></Subject>
+        <Activity_Tag name="Lab"></Activity_Tag>
+        <Activity_Tag name="Desdoblament"></Activity_Tag>
+        <Students name="1-ESO-B"></Students>
+        <Room name="Lab 1"></Room>
+      </Hour>
+      <Hour name="11:30">
+      </Hour>
+    </Day>
+  </Teacher>
+  <Teacher name="Prof 4">
+    <Day name="Dilluns">
+      <Hour name="08:00">
+      </Hour>
+      <Hour name="09:00">
+      </Hour>
+      <Hour name="10:00">
+      </Hour>
+      <Hour name="PATI">
+      </Hour>
+      <Hour name="11:30">
+      </Hour>
+    </Day>
+    <Day name="Dimarts">
+      <Hour name="08:00">
+      </Hour>
+      <Hour name="09:00">
+      </Hour>
+      <Hour name="10:00">
+      </Hour>
+      <Hour name="PATI">
+      </Hour>
+      <Hour name="11:30">
+      </Hour>
+    </Day>
+    <Day name="Dimecres">
+      <Hour name="08:00">
+      </Hour>
+      <Hour name="09:00">
+      </Hour>
+      <Hour name="10:00">
+      </Hour>
+      <Hour name="PATI">
+      </Hour>
+      <Hour name="11:30">
+      </Hour>
+    </Day>
+    <Day name="Dijous">
+      <Hour name="08:00">
+      </Hour>
+      <Hour name="09:00">
+      </Hour>
+      <Hour name="10:00">
+      </Hour>
+      <Hour name="PATI">
+      </Hour>
+      <Hour name="11:30">
+      </Hour>
+    </Day>
+    <Day name="Divendres">
+      <Hour name="08:00">
+      </Hour>
+      <Hour name="09:00">
+      </Hour>
+      <Hour name="10:00">
+      </Hour>
+      <Hour name="PATI">
+      </Hour>
+      <Hour name="11:30">
+      </Hour>
+    </Day>
+  </Teacher>
+</Teachers_Timetable>

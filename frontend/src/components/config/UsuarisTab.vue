@@ -1,9 +1,9 @@
 <template>
   <div class="tab-content">
     <div class="toolbar" style="margin-bottom: 0.75rem;">
-      <label>{{ $t('config.users.title') }}</label>
+      <span>{{ $t('config.users.title') }}</span>
       <div class="user-tools">
-        <Dropdown
+        <Select :aria-label="$t('config.users.filterInstitution')" :labelId="prefixEtiquetes + '-camp-1'"
           v-if="props.currentRole === 'super_admin'"
           v-model="userInstitutionFilter"
           :options="userInstitutionOptions"
@@ -15,7 +15,7 @@
         <Button
           :icon="userSortAsc ? 'pi pi-sort-alpha-down' : 'pi pi-sort-alpha-up'"
           class="p-button-sm p-button-text"
-          v-tooltip.top="$t('config.users.sort')"
+          v-tooltip.top="$t('config.users.sort')" :aria-label="$t('config.users.sort')"
           @click="toggleUserSort"
         />
         <Button
@@ -35,40 +35,40 @@
       class="p-datatable-sm"
     >
       <Column field="username" :header="$t('config.users.username')" />
-      <Column field="role" :header="$t('config.users.role')" style="min-width: 7.5rem" />
+      <Column field="role" :header="$t('config.users.role')" style="min-width: 7.5rem">
+        <template #body="{ data }">{{ $t(`common.roles.${data.role}`) }}</template>
+      </Column>
       <Column v-if="props.currentRole === 'super_admin'" :header="$t('config.users.institucio')">
         <template #body="{ data }">
           {{ data.institucio_display_name || data.institucio }}
         </template>
       </Column>
-      <Column :header="$t('config.users.active')" bodyClass="text-center">
+      <Column :header="$t('config.users.active')">
         <template #body="{ data }">
           {{ data.active ? $t('config.users.activeYes') : $t('config.users.activeNo') }}
         </template>
       </Column>
-      <Column :header="$t('common.actions')" bodyClass="text-center">
+      <Column :header="$t('common.actions')">
         <template #body="{ data }">
           <div class="table-actions">
             <Button
               icon="pi pi-pencil"
               class="p-button-text p-button-sm"
               :disabled="data.role === 'super_admin'"
-              v-tooltip.top="data.role === 'super_admin' ? $t('config.users.superAdminLocked') : $t('common.edit')"
+              v-tooltip.top="data.role === 'super_admin' ? $t('config.users.superAdminLocked') : $t('common.edit')" :aria-label="$t('common.edit')"
               @click="editarUsuari(data)"
             />
             <Button
               icon="pi pi-ban"
               class="p-button-text p-button-sm p-button-danger"
-              :disabled="data.role === 'super_admin'"
-              v-tooltip.top="data.role === 'super_admin' ? $t('config.users.superAdminLocked') : $t('config.users.deactivateTitle')"
+              v-tooltip.top="$t('config.users.deactivateTitle')" :aria-label="$t('config.users.deactivateTitle')"
               @click="desactivarUsuari(data)"
             />
             <Button
               v-if="isSuperAdmin"
               icon="pi pi-trash"
               class="p-button-text p-button-sm p-button-danger"
-              :disabled="data.role === 'super_admin'"
-              v-tooltip.top="data.role === 'super_admin' ? $t('config.users.superAdminLocked') : $t('config.users.deleteTitle')"
+              v-tooltip.top="$t('config.users.deleteTitle')" :aria-label="$t('config.users.deleteTitle')"
               @click="eliminarUsuari(data)"
             />
           </div>
@@ -79,6 +79,7 @@
     <!-- Diàleg crear/editar usuari -->
     <Dialog
       v-model:visible="mostrarDialogUsuari"
+      aria-labelledby="titol-usuari"
       :modal="true"
       :style="{ width: '480px' }"
       :contentStyle="{ padding: '1rem 1.25rem' }"
@@ -91,28 +92,27 @@
             :class="usuariEditant ? 'pi pi-user-edit' : 'pi pi-user-plus'"
             aria-hidden="true"
           ></i>
-          <span>{{ usuariEditant ? $t('config.users.editTitle') : $t('config.users.addTitle') }}</span>
+          <span id="titol-usuari">{{ usuariEditant ? $t('config.users.editTitle') : $t('config.users.addTitle') }}</span>
         </span>
       </template>
-      <div class="p-fluid">
+      <Fluid>
         <div class="field">
-          <label>{{ $t('config.users.username') }}</label>
-          <InputText v-model="usuariForm.username" autocomplete="new-username" name="new-username" />
+          <label :for="prefixEtiquetes + '-camp-2'">{{ $t('config.users.username') }}</label>
+          <InputText :id="prefixEtiquetes + '-camp-2'" v-model="usuariForm.username" autocomplete="new-username" name="new-username" />
         </div>
-        <div class="field">
-          <label>{{ $t('config.users.password') }}</label>
-          <Password
+        <p v-if="editantASiMateix" class="field">{{ $t('config.users.ownPasswordInProfile') }}</p>
+        <div v-else class="field">
+          <label :for="prefixEtiquetes + '-camp-3'">{{ $t('config.users.password') }}</label>
+          <CampContrasenya :inputId="prefixEtiquetes + '-camp-3'"
             v-model="usuariForm.password"
-            :feedback="false"
-            toggleMask
             :placeholder="usuariEditant ? $t('config.users.passwordOptional') : ''"
-            class="w-full password-with-eye"
+            class="w-full"
             :inputProps="{ autocomplete: 'new-password', name: 'new-password' }"
           />
         </div>
         <div class="field">
-          <label>{{ $t('config.users.role') }}</label>
-          <Dropdown
+          <label :for="prefixEtiquetes + '-camp-4'">{{ $t('config.users.role') }}</label>
+          <Select :aria-label="$t('config.users.role')" :labelId="prefixEtiquetes + '-camp-4'"
             v-model="usuariForm.role"
             :options="roleOptions"
             optionLabel="label"
@@ -121,18 +121,20 @@
           />
         </div>
         <div v-if="props.currentRole === 'super_admin'" class="field">
-          <label>{{ $t('config.users.institucio') }}</label>
-          <Dropdown
+          <label :for="prefixEtiquetes + '-camp-5'">{{ $t('config.users.institucio') }}</label>
+          <Select :aria-label="$t('config.users.institucio')" :labelId="prefixEtiquetes + '-camp-5'"
             v-model="usuariForm.institucio"
             :options="institucionsOptions"
+            optionLabel="label"
+            optionValue="value"
             class="w-full"
           />
         </div>
         <div class="field checkbox-field">
-          <Checkbox v-model="usuariForm.active" binary />
+          <Checkbox :aria-label="$t('config.users.active')" v-model="usuariForm.active" binary />
           <span>{{ $t('config.users.active') }}</span>
         </div>
-      </div>
+      </Fluid>
 
       <template #footer>
         <Button :label="$t('common.cancel')" class="p-button-text" @click="tancarDialogUsuari" />
@@ -148,19 +150,25 @@
 </template>
 
 <script setup>
+import { avisaFallada, detallDError } from '../../api/errors.js'
+import { useId } from 'vue'
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
-import axios from 'axios'
+import * as apiCentres from '../../api/centres'
+import * as apiUsuaris from '../../api/usuaris'
 import { useToast } from 'primevue/usetoast'
 import { useConfirmaEsborrar } from '../../composables/useConfirmaEsborrar'
 import Dialog from 'primevue/dialog'
-import Dropdown from 'primevue/dropdown'
+import Select from 'primevue/select'
 import InputText from 'primevue/inputtext'
-import Password from 'primevue/password'
+import CampContrasenya from '../CampContrasenya.vue'
 import Button from 'primevue/button'
 import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
 import Checkbox from 'primevue/checkbox'
+import Fluid from 'primevue/fluid'
+
+const prefixEtiquetes = useId()
 
 const toast = useToast()
 const { t, locale } = useI18n()
@@ -172,6 +180,10 @@ const props = defineProps({
     default: null
   },
   currentInstitucio: {
+    type: String,
+    default: null
+  },
+  currentUsername: {
     type: String,
     default: null
   }
@@ -195,6 +207,8 @@ const usuariForm = ref({
 })
 
 const isSuperAdmin = computed(() => props.currentRole === 'super_admin')
+// La contrasenya pròpia es canvia des del Perfil, que demana l'actual (el backend no l'accepta aquí)
+const editantASiMateix = computed(() => usuariEditant.value?.username === props.currentUsername)
 const institucionsOptions = computed(() => (
   institucions.value
     .filter((inst) => inst.active !== false)
@@ -224,35 +238,30 @@ const usersFiltered = computed(() => {
 const roleOptions = computed(() => {
   if (props.currentRole === 'super_admin') {
     return [
-      { label: 'super_admin', value: 'super_admin' },
-      { label: 'admin', value: 'admin' },
-      { label: 'user', value: 'user' }
+      { label: t('common.roles.super_admin'), value: 'super_admin' },
+      { label: t('common.roles.admin'), value: 'admin' },
+      { label: t('common.roles.user'), value: 'user' }
     ]
   }
   return [
-    { label: 'admin', value: 'admin' },
-    { label: 'user', value: 'user' }
+    { label: t('common.roles.admin'), value: 'admin' },
+    { label: t('common.roles.user'), value: 'user' }
   ]
 })
 
 const carregarInstitucions = async () => {
-  const resp = await axios.get('/api/settings/institucions')
+  const resp = await apiCentres.llista()
   institucions.value = resp.data.institucions || []
 }
 
 const carregarUsuaris = async () => {
   usersLoading.value = true
   try {
-    const response = await axios.get('/api/users')
+    const response = await apiUsuaris.llista()
     users.value = response.data || []
   } catch (error) {
     console.error('Error carregant usuaris:', error)
-    toast.add({
-      severity: 'error',
-      summary: t('common.error'),
-      detail: t('config.users.loadError'),
-      life: 3000
-    })
+    avisaFallada(toast, t, error, t('config.users.loadError'))
   } finally {
     usersLoading.value = false
   }
@@ -310,9 +319,6 @@ const tancarDialogUsuari = () => {
 
 const desarUsuari = async () => {
   try {
-    const institucioValue = typeof usuariForm.value.institucio === 'object'
-      ? usuariForm.value.institucio?.value
-      : usuariForm.value.institucio
     if (usuariEditant.value) {
       const payload = {
         username: usuariForm.value.username,
@@ -320,12 +326,12 @@ const desarUsuari = async () => {
         active: usuariForm.value.active
       }
       if (props.currentRole === 'super_admin') {
-        payload.institucio = institucioValue
+        payload.institucio = usuariForm.value.institucio
       }
       if (usuariForm.value.password) {
         payload.password = usuariForm.value.password
       }
-      await axios.put(`/api/users/${usuariForm.value.id}`, payload)
+      await apiUsuaris.edita(usuariForm.value.id, payload)
     } else {
       const payload = {
         username: usuariForm.value.username,
@@ -333,9 +339,9 @@ const desarUsuari = async () => {
         role: usuariForm.value.role
       }
       if (props.currentRole === 'super_admin') {
-        payload.institucio = institucioValue
+        payload.institucio = usuariForm.value.institucio
       }
-      await axios.post('/api/users', payload)
+      await apiUsuaris.crea(payload)
     }
     toast.add({
       severity: 'success',
@@ -348,12 +354,7 @@ const desarUsuari = async () => {
     resetUsuariForm()
   } catch (error) {
     console.error('Error desant usuari:', error)
-    toast.add({
-      severity: 'error',
-      summary: t('common.error'),
-      detail: error.response?.data?.detail || t('config.users.saveError'),
-      life: 3000
-    })
+    avisaFallada(toast, t, error, detallDError(error) || t('config.users.saveError'))
   }
 }
 
@@ -366,7 +367,7 @@ const desactivarUsuari = (user) => {
     rejectLabel: t('common.cancel'),
     accept: async () => {
       try {
-        await axios.delete(`/api/users/${user.id}`)
+        await apiUsuaris.desactiva(user.id)
         toast.add({
           severity: 'success',
           summary: t('common.deleted'),
@@ -376,12 +377,7 @@ const desactivarUsuari = (user) => {
         await carregarUsuaris()
       } catch (error) {
         console.error('Error desactivant usuari:', error)
-        toast.add({
-          severity: 'error',
-          summary: t('common.error'),
-          detail: error.response?.data?.detail || t('config.users.deleteError'),
-          life: 3000
-        })
+        avisaFallada(toast, t, error, detallDError(error) || t('config.users.deleteError'))
       }
     }
   })
@@ -396,7 +392,7 @@ const eliminarUsuari = (user) => {
     rejectLabel: t('common.cancel'),
     accept: async () => {
       try {
-        await axios.delete(`/api/users/${user.id}/hard`)
+        await apiUsuaris.esborra(user.id)
         toast.add({
           severity: 'success',
           summary: t('common.deleted'),
@@ -406,12 +402,7 @@ const eliminarUsuari = (user) => {
         await carregarUsuaris()
       } catch (error) {
         console.error('Error eliminant usuari:', error)
-        toast.add({
-          severity: 'error',
-          summary: t('common.error'),
-          detail: error.response?.data?.detail || t('config.users.deleteError'),
-          life: 3000
-        })
+        avisaFallada(toast, t, error, detallDError(error) || t('config.users.deleteError'))
       }
     }
   })
@@ -423,94 +414,39 @@ onMounted(() => {
 })
 </script>
 
-<style scoped>
-.tab-content {
-  padding: 0.5rem 0;
-  min-height: 400px;
-}
+<style scoped src="./configComu.css"></style>
 
-.toolbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 1rem;
-  padding: 0.75rem;
-  background: #f9fafb;
-  border-radius: 6px;
-}
+<style scoped>
 
 .user-tools {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--espai-2);
 }
 
-.table-actions {
-  display: inline-flex;
-  gap: 0.25rem;
-  align-items: center;
-  justify-content: center;
+/* «Nou usuari» en una línia */
+.user-tools :deep(.p-button) {
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
-.dialog-header {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-weight: 600;
-}
-
-.field {
-  margin-bottom: 1.5rem;
-}
-
-.field label {
-  display: block;
-  margin-bottom: 0.5rem;
-  font-weight: 500;
-  color: #374151;
-  font-size: 0.95rem;
+/* Al mòbil, la taula es desplaça en lloc de deixar fora la columna d'accions */
+:deep(.p-datatable-table-container) {
+  overflow-x: auto;
 }
 
 .checkbox-field {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-}
-
-.w-full {
-  width: 100%;
+  gap: var(--espai-2);
 }
 
 .user-role-dropdown {
   width: 100%;
 }
-
-:deep(.password-with-eye) {
-  width: 100%;
-}
-
-:deep(.password-with-eye .p-password),
-:deep(.password-with-eye.p-icon-field) {
-  position: relative;
-  width: 100%;
-}
-
-:deep(.password-with-eye .p-password-input),
-:deep(.password-with-eye.p-icon-field-right > .p-inputtext) {
-  width: 100%;
-  height: 2.25rem;
-  line-height: 2.25rem;
-  padding-right: 2.75rem;
-}
-
-:deep(.password-with-eye .p-input-icon),
-:deep(.password-with-eye .p-password-show-icon),
-:deep(.password-with-eye .p-password-hide-icon) {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  right: 0.75rem;
-  line-height: 1;
-  cursor: pointer;
+@media (max-width: 720px) {
+  .toolbar, .user-tools { flex-wrap: wrap; gap: var(--espai-2); min-width: 0; }
+  .user-tools { width: 100%; }
+  .user-tools > .p-select { flex: 1 1 100%; min-width: 0; }
 }
 </style>

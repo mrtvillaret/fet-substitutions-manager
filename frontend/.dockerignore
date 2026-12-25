@@ -3,8 +3,14 @@
 # sistema. dist/ el genera el `npm run build` de la mateixa imatge.
 node_modules/
 dist/
+dist-e2e/
+dist-ajuda/
 .vite/
 
 .git/
 .gitignore
 *.log
+
+# Còpies de seguretat dels editors: COPY . /app s'endú també els fitxers que git ignora
+# (p. ex. public/favicon.png~ acabava publicat).
+**/*~

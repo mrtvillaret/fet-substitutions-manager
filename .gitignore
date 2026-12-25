@@ -76,6 +76,7 @@ config/config.json
 
 # PyInstaller
 *.spec
+!executable/gestor.spec
 
 # Pytest
 .pytest_cache/
@@ -89,8 +90,10 @@ temp/
 
 # XML horaris locals (cada escola té el seu)
 *.xml
+*.fet
 !exam_scheduler/example.xml
 !data/exemple/teachers.xml
+!backend/tests/dades_fet/*
 .aider*
 *.zip
 *.tar.gz
@@ -135,4 +138,13 @@ backend/migrate_*.py
 backend/migrations/
 backend/routes/horaris_dist.py
 backend/test_api.py
-data/exemple/gestor.db
+data/exemple/gestor.db*
+
+# Configuració global mutable, fora del codi
+data/config.json
+
+# Artefactes de les proves de navegador
+frontend/test-results/
+frontend/playwright-report/
+frontend/dist-e2e/
+frontend/dist-ajuda/

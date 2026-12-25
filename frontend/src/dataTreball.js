@@ -8,7 +8,11 @@ import { dataIso } from './dates'
 export const dataTreball = ref(new Date())
 
 // AAAA-MM-DD, per a les crides a l'API
-export const dataTreballIso = computed(() => dataIso(dataTreball.value))
+const dataTreballIso = computed(() => dataIso(dataTreball.value))
 
-// Opcions d'axios amb ?data= de la data de treball (i altres paràmetres)
+// Opcions HTTP amb ?data= de la data de treball (i altres paràmetres)
 export const ambDataTreball = (params = {}) => ({ params: { ...params, data: dataTreballIso.value } })
+
+// Si el dia no té horari (ho diu /config, abans d'obrir cap pantalla): les pantalles
+// comencen amb l'avís i no amb una taula buida que desapareix
+export const senseHorari = ref(false)

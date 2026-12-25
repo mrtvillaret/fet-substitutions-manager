@@ -11,21 +11,22 @@ Ordre de les files de vigilància dins de cada hora (columna `ordre`):
 """
 
 import sqlite3
-import uuid
 from types import SimpleNamespace
 
 import pytest
 from sqlalchemy import create_engine
 from suport_api import client_per, crea_app, crea_usuari, entra, nova_institucio, text_pdf
+from suport_database_antic import _ensure_vigilancies_ordre_column
+from suport_noms import unic
 from test_scheduler_publicar import DATA as DATA_PUBLICAR
 from test_scheduler_publicar import _examen, _publica
 
-from database import _ensure_vigilancies_ordre_column, get_data_db_session
+from database import get_data_db_session
+from dates import parse_date
 from models import Vigilancia
 from pdf import router as pdf
+from planificador import router as scheduler
 from rate_limit import limiter
-from repositories import parse_date
-from routes import scheduler
 from vigilancies.router import router as vigilancies_router
 from vigilancies.services import completa_ordre, ordena_automaticament, te_ordre_manual
 
@@ -47,7 +48,7 @@ def centre():
 
 @pytest.fixture
 def client(centre):
-    nom = f"admin_{uuid.uuid4().hex[:8]}"
+    nom = f"admin_{unic()}"
     crea_usuari(nom, centre, "admin")
     return entra(client_per(APP), nom)
 
@@ -248,6 +249,18 @@ def test_desar_l_ordre_d_una_hora_el_llistat_el_segueix(client):
     assert client.put(f"{URL}/ordre", json={"hora": "10:00", "ids": [c["id"], b["id"], a["id"]]}).status_code == 200
     assert _grups_en_ordre(client) == ["1-ESO-A", "2-ESO-B", "2-ESO-A"]
     assert _grups_en_ordre(client, "11:30") == ["1-BAT-A"]
+
+
+def test_el_llistat_va_per_hores_en_l_ordre_de_l_horari(client):
+    """Les hores, en l'ordre de l'horari del dia (la pantalla les mostra tal com
+    arriben); una hora que no hi és, al final."""
+    hores = client.get("/api/vigilancies/config", params={"data": DATA}).json()["hores"]
+    for hora in ["11:30", "PATI", "08:00", "99:99"]:
+        _crea(client, "2-ESO-A", hora=hora)
+    llistat = [v["hora"] for v in client.get(URL).json()]
+    assert llistat == sorted(llistat, key=lambda h: hores.index(h) if h in hores else len(hores))
+    assert llistat != sorted(llistat)  # l'ordre del text posaria PATI al final
+    assert llistat[-1] == "99:99"
 
 
 def test_el_pdf_segueix_l_ordre_desat(client):

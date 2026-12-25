@@ -7,7 +7,7 @@
         <Button
           icon="pi pi-refresh"
           :label="$t('config.groups.detectButton')"
-          @click="detectarGrupsXML"
+          @click="() => detectarGrupsXML()"
           class="p-button-secondary"
           size="small"
         />
@@ -39,7 +39,8 @@
             :value="grup"
             :severity="grupsAmagats.includes(grup) ? 'secondary' : 'success'"
             :class="['grup-chip', { 'grup-amagat': grupsAmagats.includes(grup) }]"
-            @click="toggleAmagat(grup)"
+            role="button" tabindex="0" :aria-pressed="grupsAmagats.includes(grup)"
+            @click="toggleAmagat(grup)" @keydown.enter="toggleAmagat(grup)" @keydown.space.prevent="toggleAmagat(grup)"
           />
         </div>
         <Button
@@ -88,13 +89,13 @@
               icon="pi pi-pencil"
               @click="editarAbreviatura(abr)"
               class="p-button-rounded p-button-text p-button-sm"
-              v-tooltip.top="$t('common.edit')"
+              v-tooltip.top="$t('common.edit')" :aria-label="$t('common.edit')"
             />
             <Button
               icon="pi pi-trash"
               @click="eliminarAbreviatura(abr.id)"
               class="p-button-rounded p-button-text p-button-danger p-button-sm"
-              v-tooltip.top="$t('common.delete')"
+              v-tooltip.top="$t('common.delete')" :aria-label="$t('common.delete')"
             />
           </div>
         </div>
@@ -112,14 +113,18 @@
     <!-- Diàleg afegir/editar abreviatura -->
     <Dialog
       v-model:visible="mostrarDialogAfegirAbreviatura"
-      :header="abreviaturaEditant ? $t('config.groups.editAbbrevTitle') : $t('config.groups.addAbbrevTitle')"
       :modal="true"
       :style="{ width: '500px' }"
+      aria-labelledby="titol-abreviatura"
+      @hide="cancelarAbreviatura"
     >
-      <div class="p-fluid">
+      <template #header>
+        <span id="titol-abreviatura" class="p-dialog-title"><i :class="['pi', abreviaturaEditant ? 'pi-pencil' : 'pi-plus', 'icona-text icona-titol']" aria-hidden="true"></i>{{ abreviaturaEditant ? $t('config.groups.editAbbrevTitle') : $t('config.groups.addAbbrevTitle') }}</span>
+      </template>
+      <Fluid>
         <div class="field">
-          <label>{{ $t('config.groups.originalGroups') }}</label>
-          <MultiSelect
+          <label :for="prefixEtiquetes + '-camp-1'">{{ $t('config.groups.originalGroups') }}</label>
+          <MultiSelect :pt="{ pcFilter: { root: { 'aria-label': $t('common.filterOptions') } } }" :aria-label="$t('config.groups.originalGroups')" :inputId="prefixEtiquetes + '-camp-1'"
             v-model="grupsSeleccionats"
             :options="grupsDetectats"
             :placeholder="$t('config.groups.selectGroups')"
@@ -129,25 +134,25 @@
           />
           <small class="field-hint">
             {{ $t('config.groups.selectGroupsHint') }}
-            <a @click="detectarGrupsXML" style="cursor: pointer; text-decoration: underline;">{{ $t('config.groups.detectInline') }}</a>
+            <Button link class="boto-icona" :label="$t('config.groups.detectInline')" @click="() => detectarGrupsXML()" />
           </small>
         </div>
 
         <div class="field">
-          <label>{{ $t('config.groups.abbrevLabel') }}</label>
-          <InputText
+          <label :for="prefixEtiquetes + '-camp-2'">{{ $t('config.groups.abbrevLabel') }}</label>
+          <InputText :id="prefixEtiquetes + '-camp-2'"
             v-model="novaAbreviatura.abreviatura"
             :placeholder="$t('config.groups.abbrevPlaceholder')"
             @keyup.enter="desarAbreviatura"
           />
           <small class="field-hint">{{ $t('config.groups.abbrevHintShort') }}</small>
         </div>
-      </div>
+      </Fluid>
 
       <template #footer>
         <Button
           :label="$t('common.cancel')"
-          @click="cancelarAbreviatura"
+          @click="mostrarDialogAfegirAbreviatura = false"
           class="p-button-text"
         />
         <Button
@@ -162,10 +167,14 @@
 </template>
 
 <script setup>
+import { avisaFallada, detallDError } from '../../api/errors.js'
+import { useId } from 'vue'
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
-import axios from 'axios'
 import { ambDataTreball, dataTreball } from '../../dataTreball'
+import { dataAmbAny, dataCurta } from '../../dates'
+import { detectaGrups } from '../../api/horari'
+import * as apiGrups from '../../api/grups'
 import { useToast } from 'primevue/usetoast'
 import Dialog from 'primevue/dialog'
 import MultiSelect from 'primevue/multiselect'
@@ -173,30 +182,23 @@ import InputText from 'primevue/inputtext'
 import Button from 'primevue/button'
 import Tag from 'primevue/tag'
 import Divider from 'primevue/divider'
+import Fluid from 'primevue/fluid'
 
+
+const prefixEtiquetes = useId()
 
 const toast = useToast()
 const { t, locale } = useI18n()
 
 // Data en format ISO (per l'endpoint) i text (per mostrar)
-const dataText = computed(() =>
-  dataTreball.value.toLocaleDateString(locale.value || 'ca-ES',
-    { day: '2-digit', month: '2-digit', year: 'numeric' })
-)
+const dataText = computed(() => dataCurta(dataTreball.value, locale.value))
 const xmlDataInici = ref(null)
-const xmlVersioText = computed(() => {
-  if (!xmlDataInici.value) return ''
-  const [y, m, d] = xmlDataInici.value.split('-')
-  return `${d}/${m}/${y}`
-})
+const xmlVersioText = computed(() => (xmlDataInici.value ? dataAmbAny(xmlDataInici.value) : ''))
 
 const abreviatures = ref([])
 const mostrarDialogAfegirAbreviatura = ref(false)
 const abreviaturaEditant = ref(null)
-const novaAbreviatura = ref({
-  grups_originals: '',
-  abreviatura: ''
-})
+const novaAbreviatura = ref({ abreviatura: '' })
 
 // Grups detectats de l'XML
 const grupsDetectats = ref([])
@@ -208,39 +210,34 @@ const desantAmagats = ref(false)
 
 const carregarAbreviatures = async () => {
   try {
-    const response = await axios.get('/api/config/abreviatures')
-    abreviatures.value = response.data.abreviatures
+    const resposta = await apiGrups.abreviatures()
+    abreviatures.value = resposta.abreviatures
   } catch (error) {
-    console.error('Error carregant abreviatures:', error)
+    avisaFallada(toast, t, error, t('config.errors.loadConfig'))
   }
 }
 
 const detectarGrupsXML = async (silent = false) => {
   try {
     // Detecta sobre l'XML vigent per la data del calendari general
-    const response = await axios.get('/api/horari/grups/detectar', ambDataTreball())
+    const resposta = await detectaGrups(ambDataTreball())
 
     // Guardar grups detectats (usem grups_raw, els grups originals sense abreviar)
-    grupsDetectats.value = response.data.grups_raw
-    xmlDataInici.value = response.data.xml_data_inici || null
+    grupsDetectats.value = resposta.grups_raw
+    xmlDataInici.value = resposta.xml_data_inici || null
 
     if (!silent) {
       toast.add({
         severity: 'success',
         summary: t('common.detected'),
-        detail: t('config.groups.detectedCount', { count: response.data.total_raw }, response.data.total_raw),
+        detail: t('config.groups.detectedCount', { count: resposta.total_raw }, resposta.total_raw),
         life: 3000
       })
     }
   } catch (error) {
     console.error('Error detectant grups:', error)
     if (!silent) {
-      toast.add({
-        severity: 'error',
-        summary: t('common.error'),
-        detail: error.response?.data?.detail || t('config.errors.detectGroups'),
-        life: 3000
-      })
+      avisaFallada(toast, t, error, detallDError(error) || t('config.errors.detectGroups'))
     }
   }
 }
@@ -248,10 +245,10 @@ const detectarGrupsXML = async (silent = false) => {
 // ===== Grups amagats (llista d'exclusió) =====
 const carregarGrupsAmagats = async () => {
   try {
-    const response = await axios.get('/api/grups-amagats')
-    grupsAmagats.value = response.data.grups || []
+    const resposta = await apiGrups.amagats()
+    grupsAmagats.value = resposta.grups || []
   } catch (error) {
-    console.error('Error carregant grups amagats:', error)
+    avisaFallada(toast, t, error, t('config.errors.loadConfig'))
   }
 }
 
@@ -268,7 +265,7 @@ const mostrarTots = () => {
 const desarGrupsAmagats = async () => {
   desantAmagats.value = true
   try {
-    await axios.put('/api/grups-amagats', { grups: grupsAmagats.value })
+    await apiGrups.desaAmagats(grupsAmagats.value)
     toast.add({
       severity: 'success',
       summary: t('common.saved'),
@@ -277,12 +274,7 @@ const desarGrupsAmagats = async () => {
     })
   } catch (error) {
     console.error('Error desant grups amagats:', error)
-    toast.add({
-      severity: 'error',
-      summary: t('common.error'),
-      detail: error.response?.data?.detail || t('config.groups.hiddenSaveError'),
-      life: 3000
-    })
+    avisaFallada(toast, t, error, detallDError(error) || t('config.groups.hiddenSaveError'))
   } finally {
     desantAmagats.value = false
   }
@@ -297,57 +289,31 @@ const desarAbreviatura = async () => {
   }
 
   try {
-    if (abreviaturaEditant.value) {
-      // Actualitzar existent
-      await axios.put(`/api/config/abreviatures/${abreviaturaEditant.value}`, {
-        grups_originals: grupsOriginalsString.trim(),
-        abreviatura: novaAbreviatura.value.abreviatura.trim()
-      })
-
-      toast.add({
-        severity: 'success',
-        summary: t('common.updated'),
-        detail: t('config.groups.abbrevUpdated'),
-        life: 3000
-      })
-    } else {
-      // Crear nova
-      await axios.post('/api/config/abreviatures', {
-        grups_originals: grupsOriginalsString.trim(),
-        abreviatura: novaAbreviatura.value.abreviatura.trim()
-      })
-
-      toast.add({
-        severity: 'success',
-        summary: t('common.added'),
-        detail: t('config.groups.abbrevAdded'),
-        life: 3000
-      })
+    const cos = {
+      grups_originals: grupsOriginalsString.trim(),
+      abreviatura: novaAbreviatura.value.abreviatura.trim()
     }
+    const edita = Boolean(abreviaturaEditant.value)
+    if (edita) await apiGrups.editaAbreviatura(abreviaturaEditant.value, cos)
+    else await apiGrups.creaAbreviatura(cos)
+    toast.add({
+      severity: 'success',
+      summary: t(edita ? 'common.updated' : 'common.added'),
+      detail: t(edita ? 'config.groups.abbrevUpdated' : 'config.groups.abbrevAdded'),
+      life: 3000
+    })
 
-    // Recarregar abreviatures
-    const response = await axios.get('/api/config/abreviatures')
-    abreviatures.value = response.data.abreviatures
-
-    // Tancar diàleg i netejar
+    await carregarAbreviatures()
     cancelarAbreviatura()
   } catch (error) {
     console.error('Error desant abreviatura:', error)
-    toast.add({
-      severity: 'error',
-      summary: t('common.error'),
-      detail: error.response?.data?.detail || t('config.errors.saveAbbrev'),
-      life: 3000
-    })
+    avisaFallada(toast, t, error, detallDError(error) || t('config.errors.saveAbbrev'))
   }
 }
 
 const editarAbreviatura = (abr) => {
   abreviaturaEditant.value = abr.id
-  novaAbreviatura.value = {
-    grups_originals: abr.grups_originals,
-    abreviatura: abr.abreviatura
-  }
+  novaAbreviatura.value = { abreviatura: abr.abreviatura }
 
   // Convertir string separats per comes a array per al MultiSelect
   grupsSeleccionats.value = abr.grups_originals.split(',').map(g => g.trim())
@@ -357,7 +323,7 @@ const editarAbreviatura = (abr) => {
 
 const eliminarAbreviatura = async (id) => {
   try {
-    await axios.delete(`/api/config/abreviatures/${id}`)
+    await apiGrups.esborraAbreviatura(id)
 
     toast.add({
       severity: 'success',
@@ -366,27 +332,18 @@ const eliminarAbreviatura = async (id) => {
       life: 3000
     })
 
-    // Recarregar abreviatures
-    const response = await axios.get('/api/config/abreviatures')
-    abreviatures.value = response.data.abreviatures
+    await carregarAbreviatures()
   } catch (error) {
     console.error('Error eliminant abreviatura:', error)
-    toast.add({
-      severity: 'error',
-      summary: t('common.error'),
-      detail: error.response?.data?.detail || t('config.errors.deleteAbbrev'),
-      life: 3000
-    })
+    avisaFallada(toast, t, error, detallDError(error) || t('config.errors.deleteAbbrev'))
   }
 }
 
+// En tancar-se el diàleg (Cancel·la, Esc, la X o després de desar): torna a ser de crear i buit
 const cancelarAbreviatura = () => {
   mostrarDialogAfegirAbreviatura.value = false
   abreviaturaEditant.value = null
-  novaAbreviatura.value = {
-    grups_originals: '',
-    abreviatura: ''
-  }
+  novaAbreviatura.value = { abreviatura: '' }
   grupsSeleccionats.value = []
 }
 
@@ -397,125 +354,62 @@ onMounted(async () => {
 })
 </script>
 
+<style scoped src="./configComu.css"></style>
+
 <style scoped>
-.tab-content {
-  padding: 0.5rem 0;
-  min-height: 400px;
-}
-
-.field {
-  margin-bottom: 1.5rem;
-}
-
-.field label {
-  display: block;
-  margin-bottom: 0.5rem;
-  font-weight: 500;
-  color: #374151;
-  font-size: 0.95rem;
-}
-
-.field-hint {
-  display: block;
-  margin-top: 0.35rem;
-  color: #6b7280;
-  font-size: 0.85rem;
-  font-style: italic;
-}
-
-.toolbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 1rem;
-  padding: 0.75rem;
-  background: #f9fafb;
-  border-radius: 6px;
-}
 
 .abreviatures-list {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: var(--espai-3);
   max-height: 300px;
   overflow-y: auto;
-  margin-bottom: 1rem;
+  margin-bottom: var(--espai-4);
 }
 
 .abreviatura-card {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 0.75rem 1rem;
-  background: #f9fafb;
-  border: 1px solid #e5e7eb;
-  border-radius: 6px;
+  padding: var(--espai-3) var(--espai-4);
+  background: var(--fons-suau);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radi-control);
   transition: all 0.2s;
 }
 
 .abreviatura-card:hover {
-  background: #f3f4f6;
-  border-color: #d1d5db;
+  background: var(--fons-gris);
+  border-color: var(--vora-forta);
 }
 
 .abreviatura-content {
   display: flex;
   align-items: center;
-  gap: 1rem;
+  gap: var(--espai-4);
   flex: 1;
 }
 
 .grups-originals {
   font-weight: 500;
-  color: #374151;
+  color: var(--text-fort);
   min-width: 150px;
 }
 
 .arrow-icon {
-  color: #667eea;
-  font-size: 0.9rem;
+  color: var(--principal-500);
+  font-size: var(--lletra-cos);
 }
 
 .abreviatura-text {
-  color: #667eea;
+  color: var(--principal-500);
   font-weight: 600;
-  font-size: 1.05rem;
+  font-size: var(--lletra-base);
 }
 
 .abreviatura-actions {
   display: flex;
-  gap: 0.25rem;
-}
-
-.empty-message {
-  padding: 2rem;
-  text-align: center;
-  color: #9ca3af;
-  font-style: italic;
-  background: #f9fafb;
-  border: 1px dashed #e5e7eb;
-  border-radius: 6px;
-}
-
-.info-text {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.75rem;
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
-  border-radius: 6px;
-  color: #1e40af;
-  font-size: 0.9rem;
-  margin-top: 1rem;
-}
-
-.info-text i {
-  color: #3b82f6;
-}
-
-.w-full {
-  width: 100%;
+  gap: var(--espai-1);
 }
 
 .grups-detectats {
@@ -544,28 +438,28 @@ onMounted(async () => {
   align-items: center;
   gap: 0.4rem;
   flex-wrap: wrap;
-  margin: 0 0 0.25rem;
+  margin: 0 0 var(--espai-1);
   padding: 0.4rem 0.6rem;
-  background: #f1f5f9;
-  border-radius: 6px;
-  color: #475569;
-  font-size: 0.85rem;
+  background: var(--fons-gris);
+  border-radius: var(--radi-control);
+  color: var(--text-mitja);
+  font-size: var(--lletra-sm);
 }
 
 .xml-indicator i {
-  color: #64748b;
+  color: var(--text-color-secondary);
 }
 
 .working-toolbar {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--espai-2);
   margin-bottom: 0.6rem;
 }
 
 .working-count {
   margin-left: auto;
-  color: #6b7280;
-  font-size: 0.85rem;
+  color: var(--text-color-secondary);
+  font-size: var(--lletra-sm);
 }
 </style>

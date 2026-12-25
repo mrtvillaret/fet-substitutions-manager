@@ -14,9 +14,14 @@ que algun d'aquests comportaments no sigui ideal.
 """
 
 import random
+from datetime import date
+
+import pytest
 
 from config import constants
 from substitucions.assignacio import CandidateValidator, GestorSubstitucions
+from substitucions.files import FilaSubstitucio, PropostaSubstitucio
+from substitucions.quota import SaldoQuota
 
 
 class FakeHorari:
@@ -32,6 +37,9 @@ class FakeHorari:
 
     def get_activitat(self, dia, hora, professor):
         return self._activitats.get((dia, hora, professor))
+
+    def grup_amagat(self, grup):
+        return False
 
 
 class FakeAlliberats:
@@ -52,8 +60,10 @@ class FakeAbsencies:
     def __init__(self, substitucions):
         self._substitucions = substitucions
 
-    def get_substitucions_necessaries(self, dia, absents, absents_tipus, activitats_fallback=None):
-        return [dict(sub) for sub in self._substitucions]
+    def get_substitucions_necessaries(self, dia, absents, absents_tipus):
+        return [
+            PropostaSubstitucio(**{"professor_absent": sub.get("professor", ""), **sub}) for sub in self._substitucions
+        ]
 
 
 # ===== GestorSubstitucions: assignació bàsica =====
@@ -62,8 +72,7 @@ class FakeAbsencies:
 def test_assignacio_basica_amb_candidat_disponible(monkeypatch):
     monkeypatch.setattr(constants, "ORDRE_PRIORITATS", [{"alliberat"}])
     monkeypatch.setattr(constants, "CATEGORIES_ACTIVES", [True])
-    monkeypatch.setattr(constants, "NO_SUBST", set())
-    monkeypatch.setattr(constants, "GENERA_ENCADENADES", [])  # prioritats.services
+    no_substituir = frozenset()
     monkeypatch.setattr(constants, "PRIORITATS", {})
 
     horari = FakeHorari(hores=["09:00"])
@@ -72,11 +81,11 @@ def test_assignacio_basica_amb_candidat_disponible(monkeypatch):
         [{"professor_absent": "Prof_A", "hora": "09:00", "assignatura": "Matemàtiques", "grup": "1-ESO-A"}]
     )
 
-    gestor = GestorSubstitucions(horari, alliberats, absencies)
-    resultat = gestor.assignar_substitucions(dia="Dilluns", absents={"Prof_A": ["09:00"]}, grups_sense_classe=set())
+    gestor = GestorSubstitucions(horari, alliberats, absencies, no_substituir=no_substituir)
+    resultat = gestor.assignar_substitucions(dia="Dilluns", absents={"Prof_A": ["09:00"]}, grups_sense_classe={})
 
     assert len(resultat) == 1
-    assert resultat[0]["substitut"] == "Prof_B"
+    assert resultat[0].substitut == "Prof_B"
 
 
 def test_sense_candidats_disponibles_queda_pendent():
@@ -86,20 +95,19 @@ def test_sense_candidats_disponibles_queda_pendent():
         [{"professor_absent": "Prof_A", "hora": "09:00", "assignatura": "Matemàtiques", "grup": "1-ESO-A"}]
     )
 
-    gestor = GestorSubstitucions(horari, alliberats, absencies)
-    resultat = gestor.assignar_substitucions(dia="Dilluns", absents={"Prof_A": ["09:00"]}, grups_sense_classe=set())
+    gestor = GestorSubstitucions(horari, alliberats, absencies, no_substituir=frozenset())
+    resultat = gestor.assignar_substitucions(dia="Dilluns", absents={"Prof_A": ["09:00"]}, grups_sense_classe={})
 
     assert len(resultat) == 1
-    assert resultat[0].get("substitut", "") == ""
+    assert resultat[0].substitut == ""
 
 
 def test_no_assigna_el_mateix_substitut_dues_vegades_a_la_mateixa_hora(monkeypatch):
     monkeypatch.setattr(constants, "ORDRE_PRIORITATS", [{"alliberat"}])
     monkeypatch.setattr(constants, "CATEGORIES_ACTIVES", [True])
-    monkeypatch.setattr(constants, "NO_SUBST", set())
-    monkeypatch.setattr(constants, "GENERA_ENCADENADES", [])  # prioritats.services
+    no_substituir = frozenset()
     monkeypatch.setattr(constants, "PRIORITATS", {})
-    monkeypatch.setattr(random, "choice", lambda seq: seq[0])
+    monkeypatch.setattr(random, "choices", lambda seq, *, weights, k: [seq[0]])
 
     horari = FakeHorari(hores=["09:00"])
     alliberats = FakeAlliberats({"09:00": [("Prof_B", "alliberat", "alliberat"), ("Prof_C", "alliberat", "alliberat")]})
@@ -110,14 +118,14 @@ def test_no_assigna_el_mateix_substitut_dues_vegades_a_la_mateixa_hora(monkeypat
         ]
     )
 
-    gestor = GestorSubstitucions(horari, alliberats, absencies)
+    gestor = GestorSubstitucions(horari, alliberats, absencies, no_substituir=no_substituir)
     resultat = gestor.assignar_substitucions(
         dia="Dilluns",
         absents={"Prof_A": ["09:00"], "Prof_X": ["09:00"]},
-        grups_sense_classe=set(),
+        grups_sense_classe={},
     )
 
-    substituts = [sub["substitut"] for sub in resultat]
+    substituts = [sub.substitut for sub in resultat]
     assert len(substituts) == 2
     assert len(set(substituts)) == 2  # cap substitut repetit a la mateixa hora
 
@@ -125,24 +133,36 @@ def test_no_assigna_el_mateix_substitut_dues_vegades_a_la_mateixa_hora(monkeypat
 # ===== Selecció per categoria/prioritat =====
 
 
-def test_prioritza_la_categoria_mes_alta_encara_que_tingui_menys_candidats():
-    gestor = GestorSubstitucions(FakeHorari([]), FakeAlliberats({}), FakeAbsencies([]))
-    gestor.validator = CandidateValidator()
+def test_la_categoria_mes_alta_guanya_encara_que_tingui_menys_candidats_sense_consultar_l_atzar(monkeypatch):
+    # Un alliberat guanya dos de guàrdia
+    class AtzarProhibit:
+        def choice(self, candidats):
+            raise AssertionError(f"No calia desempatar entre {candidats}")
 
-    candidats_per_categoria = {
-        0: [("Prof_AltaPrioritat", "alliberat", "alliberat")],
-        1: [("Prof_BaixaPrioritat_1", "Guàrdia", "Guàrdia"), ("Prof_BaixaPrioritat_2", "Guàrdia", "Guàrdia")],
-    }
+    monkeypatch.setattr(constants, "CATEGORIES_ACTIVES", [True, True])
+    gestor = GestorSubstitucions(FakeHorari([]), FakeAlliberats({}), FakeAbsencies([]), no_substituir=frozenset())
+    gestor.validator = CandidateValidator(rng=AtzarProhibit())
 
-    escollit = gestor._escollir_millor_candidat_disponible(candidats_per_categoria, set(), "09:00")
+    (escollit,) = gestor._escollir_candidats(
+        {
+            0: [("Prof_Alliberat", "alliberat", "tenia classe")],
+            1: [
+                ("Prof_Guardia_1", "Guàrdia", "Guàrdia"),
+                ("Prof_Guardia_2", "Guàrdia", "Guàrdia"),
+            ],
+        },
+        set(),
+        "09:00",
+        1,
+    )
 
-    assert escollit[0] == "Prof_AltaPrioritat"
+    assert escollit == ("Prof_Alliberat", "alliberat", "tenia classe")
 
 
 def test_categoria_desactivada_no_assigna_automaticament(monkeypatch):
     monkeypatch.setattr(constants, "CATEGORIES_ACTIVES", [False, True])
 
-    gestor = GestorSubstitucions(FakeHorari([]), FakeAlliberats({}), FakeAbsencies([]))
+    gestor = GestorSubstitucions(FakeHorari([]), FakeAlliberats({}), FakeAbsencies([]), no_substituir=frozenset())
     gestor.validator = CandidateValidator()
 
     candidats_per_categoria = {
@@ -150,7 +170,7 @@ def test_categoria_desactivada_no_assigna_automaticament(monkeypatch):
         1: [("Prof_CategoriaActiva", "Guàrdia", "Guàrdia")],
     }
 
-    escollit = gestor._escollir_millor_candidat_disponible(candidats_per_categoria, set(), "09:00")
+    (escollit,) = gestor._escollir_candidats(candidats_per_categoria, set(), "09:00", 1)
 
     assert escollit[0] == "Prof_CategoriaActiva"
 
@@ -161,10 +181,9 @@ def test_categoria_desactivada_no_assigna_automaticament(monkeypatch):
 def test_substitucio_encadenada_cobreix_el_professor_substitut(monkeypatch):
     monkeypatch.setattr(constants, "ORDRE_PRIORITATS", [{"Guàrdia"}])
     monkeypatch.setattr(constants, "CATEGORIES_ACTIVES", [True])
-    monkeypatch.setattr(constants, "NO_SUBST", set())
-    monkeypatch.setattr(constants, "GENERA_ENCADENADES", ["Guàrdia"])  # prioritats.services
+    no_substituir = frozenset()
     monkeypatch.setattr(constants, "PRIORITATS", {"Guàrdia": 1})
-    monkeypatch.setattr(random, "choice", lambda seq: seq[0])
+    monkeypatch.setattr(random, "choices", lambda seq, *, weights, k: [seq[0]])
 
     horari = FakeHorari(hores=["09:00"])
     alliberats = FakeAlliberats({"09:00": [("Prof_B", "Guàrdia", "Guàrdia"), ("Prof_C", "Guàrdia", "Guàrdia")]})
@@ -172,29 +191,28 @@ def test_substitucio_encadenada_cobreix_el_professor_substitut(monkeypatch):
         [{"professor_absent": "Prof_A", "hora": "09:00", "assignatura": "Matemàtiques", "grup": "1-ESO-A"}]
     )
 
-    gestor = GestorSubstitucions(horari, alliberats, absencies)
-    resultat = gestor.assignar_substitucions(dia="Dilluns", absents={"Prof_A": ["09:00"]}, grups_sense_classe=set())
+    gestor = GestorSubstitucions(horari, alliberats, absencies, no_substituir=no_substituir)
+    resultat = gestor.assignar_substitucions(dia="Dilluns", absents={"Prof_A": ["09:00"]}, grups_sense_classe={})
 
     # L'absència original de Prof_A la cobreix Prof_B (tenia Guàrdia, categoria
     # que genera encadenada); com que Prof_B ara fa una substitució, cal
     # generar-ne una altra per cobrir la seva pròpia Guàrdia.
     assert len(resultat) == 2
 
-    original = next(sub for sub in resultat if sub.get("professor_absent") == "Prof_A")
-    assert original["substitut"] == "Prof_B"
+    original = next(sub for sub in resultat if sub.professor_absent == "Prof_A")
+    assert original.substitut == "Prof_B"
 
-    encadenada = next(sub for sub in resultat if sub.get("tipus_absencia") == "ENCADENADA")
-    assert encadenada["professor_absent"] == "Prof_B"
-    assert encadenada["substitut"] == "Prof_C"
+    encadenada = next(sub for sub in resultat if sub.tipus_absencia == "ENCADENADA")
+    assert encadenada.professor_absent == "Prof_B"
+    assert encadenada.substitut == "Prof_C"
 
 
 def test_no_genera_encadenada_si_lassignatura_esta_a_no_subst(monkeypatch):
     monkeypatch.setattr(constants, "ORDRE_PRIORITATS", [{"Guàrdia"}])
     monkeypatch.setattr(constants, "CATEGORIES_ACTIVES", [True])
-    monkeypatch.setattr(constants, "NO_SUBST", {"Guàrdia"})
-    monkeypatch.setattr(constants, "GENERA_ENCADENADES", [])  # prioritats.services
+    no_substituir = frozenset({"Guàrdia"})
     monkeypatch.setattr(constants, "PRIORITATS", {"Guàrdia": 1})
-    monkeypatch.setattr(random, "choice", lambda seq: seq[0])
+    monkeypatch.setattr(random, "choices", lambda seq, *, weights, k: [seq[0]])
 
     horari = FakeHorari(hores=["09:00"])
     alliberats = FakeAlliberats({"09:00": [("Prof_B", "Guàrdia", "Guàrdia"), ("Prof_C", "Guàrdia", "Guàrdia")]})
@@ -202,12 +220,72 @@ def test_no_genera_encadenada_si_lassignatura_esta_a_no_subst(monkeypatch):
         [{"professor_absent": "Prof_A", "hora": "09:00", "assignatura": "Matemàtiques", "grup": "1-ESO-A"}]
     )
 
-    gestor = GestorSubstitucions(horari, alliberats, absencies)
-    resultat = gestor.assignar_substitucions(dia="Dilluns", absents={"Prof_A": ["09:00"]}, grups_sense_classe=set())
+    gestor = GestorSubstitucions(horari, alliberats, absencies, no_substituir=no_substituir)
+    resultat = gestor.assignar_substitucions(dia="Dilluns", absents={"Prof_A": ["09:00"]}, grups_sense_classe={})
 
-    # "Guàrdia" és a NO_SUBST: no s'ha de generar cap substitució encadenada.
+    # "Guàrdia" és a «No substituir»: no s'ha de generar cap substitució encadenada.
     assert len(resultat) == 1
-    assert resultat[0]["substitut"] == "Prof_B"
+    assert resultat[0].substitut == "Prof_B"
+
+
+def test_substitucions_amb_llavor_conserven_l_ordre_i_el_consum_d_atzar(monkeypatch):
+    monkeypatch.setattr(constants, "ORDRE_PRIORITATS", [{"Guàrdia", "Suport", "Tutoria"}])
+    monkeypatch.setattr(constants, "CATEGORIES_ACTIVES", [True])
+    # Pesos iguals: els empats els decideix l'atzar
+    monkeypatch.setattr(constants, "PRIORITATS", {"Guàrdia": 1, "Suport": 1, "Tutoria": 1})
+
+    horari = FakeHorari(hores=["09:00", "11:30"])
+    alliberats = FakeAlliberats(
+        {
+            "11:30": [
+                ("Prof_B", "Guàrdia", "Guàrdia"),
+                ("Prof_C", "Suport", "Suport"),
+                ("Prof_D", "Tutoria", "Tutoria"),
+                ("Prof_P", "Guàrdia", "Guàrdia"),
+            ],
+            "09:00": [("Prof_E", "Suport", "Suport"), ("Prof_F", "Tutoria", "Tutoria")],
+        }
+    )
+    absencies = FakeAbsencies(
+        [
+            {"professor_absent": "Prof_A", "hora": "11:30", "assignatura": "Matemàtiques", "grup": "1-ESO-A"},
+            {"professor_absent": "Prof_X", "hora": "09:00", "assignatura": "Anglès", "grup": "2-ESO-A"},
+            {"professor_absent": "Prof_Y", "hora": "11:30", "assignatura": "Física", "grup": "1-ESO-B"},
+        ]
+    )
+    substitucions_existents = {
+        "Prof_Y|11:30|Física|1-ESO-B": FilaSubstitucio(substitut="Prof_P", tipus_substitut="disponible (Guàrdia)")
+    }
+    # Un dilluns anterior, Prof_D va cobrir les 11:30: el seu saldo és el més baix
+    abans = date(2026, 4, 13)
+    quota = SaldoQuota(
+        date(2026, 4, 20),
+        [
+            (abans, "11:30", p, t, constants.PRIORITATS[t])
+            for p, t in [("Prof_B", "Guàrdia"), ("Prof_C", "Suport"), ("Prof_D", "Tutoria"), ("Prof_P", "Guàrdia")]
+        ],
+        [(abans, "11:30", "Prof_D")],
+    )
+    # Si s'intercanvien els dos sortejos, guanyen Prof_C a les 11:30 i Prof_E a les 09:00.
+    rng = random.Random(1)
+    gestor = GestorSubstitucions(horari, alliberats, absencies, no_substituir=frozenset({"Suport", "Tutoria"}))
+    resultat = gestor.assignar_substitucions(
+        dia="Dilluns",
+        absents={"Prof_A": ["11:30"], "Prof_X": ["09:00"], "Prof_Y": ["11:30"]},
+        grups_sense_classe={},
+        substitucions_existents=substitucions_existents,
+        rng=rng,
+        quota=quota,
+    )
+
+    assert [(s.professor_absent, s.hora, s.assignatura, s.grup, s.substitut) for s in resultat] == [
+        ("Prof_A", "11:30", "Matemàtiques", "1-ESO-A", "Prof_B"),
+        ("Prof_X", "09:00", "Anglès", "2-ESO-A", "Prof_F"),
+        ("Prof_Y", "11:30", "Física", "1-ESO-B", "Prof_P"),
+        ("Prof_B", "11:30", "Guàrdia", "", "Prof_C"),
+        ("Prof_P", "11:30", "Guàrdia", "", "Prof_D"),
+    ]
+    assert rng.random() == 0.763774618976614
 
 
 # =====================================================================
@@ -218,47 +296,85 @@ def test_no_genera_encadenada_si_lassignatura_esta_a_no_subst(monkeypatch):
 # ----- Paràmetres que es reenvien tal qual al gestor d'absències -----
 
 
-def test_absents_tipus_i_activitats_fallback_es_reenvien_al_gestor_dabsencies(monkeypatch):
+def test_absents_tipus_es_reenvia_al_gestor_dabsencies(monkeypatch):
     monkeypatch.setattr(constants, "ORDRE_PRIORITATS", [])
     monkeypatch.setattr(constants, "CATEGORIES_ACTIVES", [])
-    monkeypatch.setattr(constants, "NO_SUBST", set())
-    monkeypatch.setattr(constants, "GENERA_ENCADENADES", [])  # prioritats.services
+    no_substituir = frozenset()
     monkeypatch.setattr(constants, "PRIORITATS", {})
 
     crides = {}
 
     class FakeAbsenciesEspia(FakeAbsencies):
-        def get_substitucions_necessaries(self, dia, absents, absents_tipus, activitats_fallback=None):
+        def get_substitucions_necessaries(self, dia, absents, absents_tipus):
             crides["absents_tipus"] = absents_tipus
-            crides["activitats_fallback"] = activitats_fallback
-            return super().get_substitucions_necessaries(dia, absents, absents_tipus, activitats_fallback)
+            return super().get_substitucions_necessaries(dia, absents, absents_tipus)
 
-    absents_tipus = {"Prof_A": "SERVEI"}
-    activitats_fallback = {"Prof_A": {"09:00": {"assignatura": "Guàrdia"}}}
+    absents_tipus = {("Prof_A", "09:00"): "SERVEI"}
 
-    gestor = GestorSubstitucions(FakeHorari(hores=["09:00"]), FakeAlliberats({}), FakeAbsenciesEspia([]))
+    gestor = GestorSubstitucions(
+        FakeHorari(hores=["09:00"]), FakeAlliberats({}), FakeAbsenciesEspia([]), no_substituir=no_substituir
+    )
     gestor.assignar_substitucions(
         dia="Dilluns",
         absents={"Prof_A": ["09:00"]},
-        grups_sense_classe=set(),
+        grups_sense_classe={},
         absents_tipus=absents_tipus,
-        activitats_fallback=activitats_fallback,
     )
 
     assert crides["absents_tipus"] == absents_tipus
-    assert crides["activitats_fallback"] == activitats_fallback
 
 
 # ----- Conservació d'assignacions anteriors (substitucions_existents) -----
 
 
+@pytest.mark.parametrize("omplir", [True, False])
+@pytest.mark.parametrize("substitut_desat", ["Prof_B", ""])
+def test_substitucio_desada_te_preferencia_sobre_una_nova(monkeypatch, omplir, substitut_desat):
+    monkeypatch.setattr(constants, "ORDRE_PRIORITATS", [{"alliberat"}])
+    monkeypatch.setattr(constants, "CATEGORIES_ACTIVES", [True])
+    monkeypatch.setattr(constants, "PRIORITATS", {})
+
+    horari = FakeHorari(hores=["09:00"])
+    alliberats = FakeAlliberats({"09:00": [("Prof_B", "alliberat", "tenia classe")]})
+    absencies = FakeAbsencies(
+        [
+            {"professor_absent": "Prof_A", "hora": "09:00", "assignatura": "Matemàtiques", "grup": "1-ESO-A"},
+            {
+                "professor_absent": "Prof_X",
+                "hora": "09:00",
+                "assignatura": "Física",
+                "grup": "1-ESO-B",
+                "tipus_absencia": "SERVEI",
+            },
+        ]
+    )
+    desada = FilaSubstitucio(
+        substitut=substitut_desat, tipus_substitut="manual", tipus_absencia="ABSENCIA", comentaris="Comentari desat"
+    )
+    gestor = GestorSubstitucions(horari, alliberats, absencies, no_substituir=frozenset())
+    resultat = gestor.assignar_substitucions(
+        dia="Dilluns",
+        absents={"Prof_A": ["09:00"], "Prof_X": ["09:00"]},
+        grups_sense_classe={},
+        substitucions_existents={"Prof_X|09:00|Física|1-ESO-B": desada},
+        omplir=omplir,
+    )
+
+    assert [s.professor_absent for s in resultat] == ["Prof_A", "Prof_X"]
+    nova, conservada = resultat
+    assert nova.substitut == ("Prof_B" if omplir and not substitut_desat else "")
+    assert conservada.substitut == substitut_desat
+    assert conservada.tipus_substitut == ("manual" if substitut_desat else "")
+    assert conservada.comentaris == "Comentari desat"
+    assert conservada.tipus_absencia == "SERVEI"
+
+
 def test_conserva_el_substitut_anterior_si_encara_esta_disponible(monkeypatch):
     monkeypatch.setattr(constants, "ORDRE_PRIORITATS", [{"alliberat"}])
     monkeypatch.setattr(constants, "CATEGORIES_ACTIVES", [True])
-    monkeypatch.setattr(constants, "NO_SUBST", set())
-    monkeypatch.setattr(constants, "GENERA_ENCADENADES", [])  # prioritats.services
+    no_substituir = frozenset()
     monkeypatch.setattr(constants, "PRIORITATS", {})
-    monkeypatch.setattr(random, "choice", lambda seq: seq[0])
+    monkeypatch.setattr(random, "choices", lambda seq, *, weights, k: [seq[0]])
 
     horari = FakeHorari(hores=["09:00"])
     # Dos candidats disponibles: si no hi hagués conservació, l'ordre/atzar
@@ -270,24 +386,20 @@ def test_conserva_el_substitut_anterior_si_encara_esta_disponible(monkeypatch):
         [{"professor_absent": "Prof_A", "hora": "09:00", "assignatura": "Matemàtiques", "grup": "1-ESO-A"}]
     )
     substitucions_existents = {
-        "Prof_A|09:00|Matemàtiques|1-ESO-A": {
-            "substitut": "Prof_Antic",
-            "tipus_substitut": "alliberat (alliberat)",
-            "comentaris": "",
-            "tipus_absencia": "ABSENCIA",
-        }
+        "Prof_A|09:00|Matemàtiques|1-ESO-A": FilaSubstitucio(
+            substitut="Prof_Antic", tipus_substitut="alliberat (alliberat)", comentaris="", tipus_absencia="ABSENCIA"
+        )
     }
 
-    gestor = GestorSubstitucions(horari, alliberats, absencies)
+    gestor = GestorSubstitucions(horari, alliberats, absencies, no_substituir=no_substituir)
     resultat = gestor.assignar_substitucions(
         dia="Dilluns",
         absents={"Prof_A": ["09:00"]},
-        grups_sense_classe=set(),
+        grups_sense_classe={},
         substitucions_existents=substitucions_existents,
     )
 
-    assert resultat[0]["substitut"] == "Prof_Antic"
-    assert resultat[0].get("_conservat") is True
+    assert resultat[0].substitut == "Prof_Antic"
 
 
 def test_conserva_el_substitut_desat_encara_que_ja_no_surti_disponible(monkeypatch):
@@ -297,10 +409,9 @@ def test_conserva_el_substitut_desat_encara_que_ja_no_surti_disponible(monkeypat
     (Prof_Nou) va a la fila pendent de la mateixa hora."""
     monkeypatch.setattr(constants, "ORDRE_PRIORITATS", [{"alliberat"}])
     monkeypatch.setattr(constants, "CATEGORIES_ACTIVES", [True])
-    monkeypatch.setattr(constants, "NO_SUBST", set())
-    monkeypatch.setattr(constants, "GENERA_ENCADENADES", [])  # prioritats.services
+    no_substituir = frozenset()
     monkeypatch.setattr(constants, "PRIORITATS", {})
-    monkeypatch.setattr(random, "choice", lambda seq: seq[0])
+    monkeypatch.setattr(random, "choices", lambda seq, *, weights, k: [seq[0]])
 
     horari = FakeHorari(hores=["09:00"])
     alliberats = FakeAlliberats({"09:00": [("Prof_Nou", "alliberat", "alliberat")]})
@@ -311,33 +422,28 @@ def test_conserva_el_substitut_desat_encara_que_ja_no_surti_disponible(monkeypat
         ]
     )
     substitucions_existents = {
-        "Prof_A|09:00|Matemàtiques|1-ESO-A": {
-            "substitut": "Prof_Antic",
-            "tipus_substitut": "",
-            "comentaris": "",
-            "tipus_absencia": "ABSENCIA",
-        }
+        "Prof_A|09:00|Matemàtiques|1-ESO-A": FilaSubstitucio(
+            substitut="Prof_Antic", tipus_substitut="", comentaris="", tipus_absencia="ABSENCIA"
+        )
     }
 
-    gestor = GestorSubstitucions(horari, alliberats, absencies)
+    gestor = GestorSubstitucions(horari, alliberats, absencies, no_substituir=no_substituir)
     resultat = gestor.assignar_substitucions(
         dia="Dilluns",
         absents={"Prof_A": ["09:00"], "Prof_B": ["09:00"]},
-        grups_sense_classe=set(),
+        grups_sense_classe={},
         substitucions_existents=substitucions_existents,
     )
 
-    per_absent = {s["professor_absent"]: s for s in resultat if not s.get("separador")}
-    assert per_absent["Prof_A"]["substitut"] == "Prof_Antic"
-    assert per_absent["Prof_A"]["_conservat"] is True
-    assert per_absent["Prof_B"]["substitut"] == "Prof_Nou"
+    per_absent = {s.professor_absent: s for s in resultat if not s.separador}
+    assert per_absent["Prof_A"].substitut == "Prof_Antic"
+    assert per_absent["Prof_B"].substitut == "Prof_Nou"
 
 
 def test_conserva_seleccio_buida_anterior_encara_que_hi_hagi_candidat(monkeypatch):
     monkeypatch.setattr(constants, "ORDRE_PRIORITATS", [{"alliberat"}])
     monkeypatch.setattr(constants, "CATEGORIES_ACTIVES", [True])
-    monkeypatch.setattr(constants, "NO_SUBST", set())
-    monkeypatch.setattr(constants, "GENERA_ENCADENADES", [])  # prioritats.services
+    no_substituir = frozenset()
     monkeypatch.setattr(constants, "PRIORITATS", {})
 
     horari = FakeHorari(hores=["09:00"])
@@ -346,19 +452,16 @@ def test_conserva_seleccio_buida_anterior_encara_que_hi_hagi_candidat(monkeypatc
         [{"professor_absent": "Prof_A", "hora": "09:00", "assignatura": "Matemàtiques", "grup": "1-ESO-A"}]
     )
     substitucions_existents = {
-        "Prof_A|09:00|Matemàtiques|1-ESO-A": {
-            "substitut": "",
-            "tipus_substitut": "",
-            "comentaris": "pendent de decidir",
-            "tipus_absencia": "ABSENCIA",
-        }
+        "Prof_A|09:00|Matemàtiques|1-ESO-A": FilaSubstitucio(
+            substitut="", tipus_substitut="", comentaris="pendent de decidir", tipus_absencia="ABSENCIA"
+        )
     }
 
-    gestor = GestorSubstitucions(horari, alliberats, absencies)
+    gestor = GestorSubstitucions(horari, alliberats, absencies, no_substituir=no_substituir)
     resultat = gestor.assignar_substitucions(
         dia="Dilluns",
         absents={"Prof_A": ["09:00"]},
-        grups_sense_classe=set(),
+        grups_sense_classe={},
         substitucions_existents=substitucions_existents,
     )
 
@@ -366,19 +469,82 @@ def test_conserva_seleccio_buida_anterior_encara_que_hi_hagi_candidat(monkeypatc
     # tot i haver-hi Prof_B disponible, com que la selecció desada era
     # explícitament buida ("-- selecciona substitut --"), es conserva
     # buida en lloc de reassignar-se automàticament.
-    assert resultat[0]["substitut"] == ""
-    assert resultat[0]["comentaris"] == "pendent de decidir"
+    assert resultat[0].substitut == ""
+    assert resultat[0].comentaris == "pendent de decidir"
 
 
 # ----- Preservació d'encadenades desades a substitucions_existents -----
 
 
+def test_recupera_encadenades_desades_dels_substituts_actius_a_la_mateixa_hora(monkeypatch):
+    monkeypatch.setattr(constants, "ORDRE_PRIORITATS", [{"Guàrdia"}, {"alliberat"}])
+    monkeypatch.setattr(constants, "CATEGORIES_ACTIVES", [True, True])
+    monkeypatch.setattr(constants, "PRIORITATS", {"Guàrdia": 1})
+
+    horari = FakeHorari(hores=["09:00", "11:30"])
+    candidats = [("Prof_B", "Guàrdia", "Guàrdia"), ("Prof_C", "alliberat", "tenia classe")]
+    alliberats = FakeAlliberats({"09:00": candidats})
+    absencies = FakeAbsencies(
+        [
+            {"professor_absent": "Prof_A", "hora": "09:00", "assignatura": "Matemàtiques", "grup": "1-ESO-A"},
+            {"professor_absent": "Prof_X", "hora": "09:00", "assignatura": "Física", "grup": "1-ESO-B"},
+        ]
+    )
+    regenerada = FilaSubstitucio(
+        hora="09:00",
+        tipus_absencia="ENCADENADA",
+        substitut="Prof_D",
+        tipus_substitut="manual",
+        comentaris="Comentari regenerat",
+    )
+    recuperable = FilaSubstitucio(
+        hora="09:00",
+        tipus_absencia="ENCADENADA",
+        substitut="Prof_C",
+        tipus_substitut="alliberat (tenia classe)",
+        comentaris="Comentari recuperat",
+    )
+    substitucions_existents = {
+        "Prof_D|09:00|Tutoria|1-ESO-C": recuperable,
+        "Prof_D|11:30|Tutoria|1-ESO-C": recuperable,
+        "Prof_D|09:00|Tutoria": recuperable,
+        "Prof_B|09:00|Guàrdia|": regenerada,
+    }
+    gestor = GestorSubstitucions(horari, alliberats, absencies, no_substituir=frozenset())
+    resultat = gestor.assignar_substitucions(
+        dia="Dilluns",
+        absents={"Prof_A": ["09:00"], "Prof_X": ["09:00"]},
+        grups_sense_classe={},
+        substitucions_existents=substitucions_existents,
+    )
+
+    # La regla única de les encadenades (encadenades.cal_encadenada): la de
+    # Prof_D (Tutoria) no es recupera perquè l'activitat no és a Prioritats;
+    # la de Prof_B (Guàrdia) sí. Prof_C, que tenia l'encadenada desada de
+    # Prof_D, continua reservat a l'hora: Prof_X queda pendent.
+    assert [(s.professor_absent, s.hora, s.substitut) for s in resultat] == [
+        ("Prof_A", "09:00", "Prof_B"),
+        ("Prof_X", "09:00", ""),
+        ("Prof_B", "09:00", "Prof_D"),
+    ]
+    assert resultat[2] == PropostaSubstitucio(
+        professor_absent="Prof_B",
+        hora="09:00",
+        assignatura="Guàrdia",
+        tipus_absencia="ENCADENADA",
+        substitut="Prof_D",
+        tipus_substitut="manual",
+        comentaris="Comentari regenerat",
+    )
+
+
 def test_preserva_encadenada_del_json_quan_el_pare_torna_a_tenir_el_mateix_substitut(monkeypatch):
     monkeypatch.setattr(constants, "ORDRE_PRIORITATS", [{"alliberat"}])
     monkeypatch.setattr(constants, "CATEGORIES_ACTIVES", [True])
-    monkeypatch.setattr(constants, "NO_SUBST", set())
-    monkeypatch.setattr(constants, "GENERA_ENCADENADES", [])  # prioritats.services
-    monkeypatch.setattr(constants, "PRIORITATS", {})  # buit: no es regenera en viu
+    no_substituir = frozenset()
+    # Guàrdia és de les prioritats (l'encadenada compleix la regla), però Prof_B
+    # substitueix com a alliberat: el motor no la regenera, la recupera
+    monkeypatch.setattr(constants, "PRIORITATS", {"Guàrdia": 1})
 
     horari = FakeHorari(hores=["09:00"])
     alliberats = FakeAlliberats({"09:00": [("Prof_B", "alliberat", "alliberat")]})
@@ -388,37 +554,33 @@ def test_preserva_encadenada_del_json_quan_el_pare_torna_a_tenir_el_mateix_subst
     # Encadenada desada d'una execució anterior: Prof_B, quan feia de
     # substitut, tenia una Guàrdia que la cobria Prof_C.
     substitucions_existents = {
-        "Prof_B|09:00|Guàrdia|": {
-            "tipus_absencia": "ENCADENADA",
-            "substitut": "Prof_C",
-            "tipus_substitut": "",
-            "comentaris": "",
-        }
+        "Prof_B|09:00|Guàrdia|": FilaSubstitucio(
+            tipus_absencia="ENCADENADA", substitut="Prof_C", tipus_substitut="", comentaris=""
+        )
     }
 
-    gestor = GestorSubstitucions(horari, alliberats, absencies)
+    gestor = GestorSubstitucions(horari, alliberats, absencies, no_substituir=no_substituir)
     resultat = gestor.assignar_substitucions(
         dia="Dilluns",
         absents={"Prof_A": ["09:00"]},
-        grups_sense_classe=set(),
+        grups_sense_classe={},
         substitucions_existents=substitucions_existents,
     )
 
     # Prof_B torna a ser assignat com a substitut de Prof_A (mateixa clau
     # que abans), i per tant l'encadenada desada es reafegeix.
     assert len(resultat) == 2
-    original = next(sub for sub in resultat if sub.get("professor_absent") == "Prof_A")
-    assert original["substitut"] == "Prof_B"
-    encadenada = next(sub for sub in resultat if sub.get("tipus_absencia") == "ENCADENADA")
-    assert encadenada["professor_absent"] == "Prof_B"
-    assert encadenada["substitut"] == "Prof_C"
+    original = next(sub for sub in resultat if sub.professor_absent == "Prof_A")
+    assert original.substitut == "Prof_B"
+    encadenada = next(sub for sub in resultat if sub.tipus_absencia == "ENCADENADA")
+    assert encadenada.professor_absent == "Prof_B"
+    assert encadenada.substitut == "Prof_C"
 
 
 def test_encadenada_del_json_es_descarta_si_el_pare_ja_no_es_actiu(monkeypatch):
     monkeypatch.setattr(constants, "ORDRE_PRIORITATS", [{"alliberat"}])
     monkeypatch.setattr(constants, "CATEGORIES_ACTIVES", [True])
-    monkeypatch.setattr(constants, "NO_SUBST", set())
-    monkeypatch.setattr(constants, "GENERA_ENCADENADES", [])  # prioritats.services
+    no_substituir = frozenset()
     monkeypatch.setattr(constants, "PRIORITATS", {})
 
     horari = FakeHorari(hores=["09:00"])
@@ -429,34 +591,30 @@ def test_encadenada_del_json_es_descarta_si_el_pare_ja_no_es_actiu(monkeypatch):
     # L'encadenada desada fa referència a Prof_Z, que en aquesta execució
     # NO ha estat assignat com a substitut de ningú a les 09:00.
     substitucions_existents = {
-        "Prof_Z|09:00|Guàrdia|": {
-            "tipus_absencia": "ENCADENADA",
-            "substitut": "Prof_C",
-            "tipus_substitut": "",
-            "comentaris": "",
-        }
+        "Prof_Z|09:00|Guàrdia|": FilaSubstitucio(
+            tipus_absencia="ENCADENADA", substitut="Prof_C", tipus_substitut="", comentaris=""
+        )
     }
 
-    gestor = GestorSubstitucions(horari, alliberats, absencies)
+    gestor = GestorSubstitucions(horari, alliberats, absencies, no_substituir=no_substituir)
     resultat = gestor.assignar_substitucions(
         dia="Dilluns",
         absents={"Prof_A": ["09:00"]},
-        grups_sense_classe=set(),
+        grups_sense_classe={},
         substitucions_existents=substitucions_existents,
     )
 
     assert len(resultat) == 1
-    assert all(sub.get("tipus_absencia") != "ENCADENADA" for sub in resultat)
+    assert all(sub.tipus_absencia != "ENCADENADA" for sub in resultat)
 
 
-# ----- grups_sense_classe: Dict[str, Set[str]] (nou) vs Set[str] (antic) -----
+# ----- grups_sense_classe: {hora: grups} -----
 
 
 def test_grups_sense_classe_com_a_dict_filtra_nomes_lhora_indicada(monkeypatch):
     monkeypatch.setattr(constants, "ORDRE_PRIORITATS", [{"alliberat"}])
     monkeypatch.setattr(constants, "CATEGORIES_ACTIVES", [True])
-    monkeypatch.setattr(constants, "NO_SUBST", set())
-    monkeypatch.setattr(constants, "GENERA_ENCADENADES", [])  # prioritats.services
+    no_substituir = frozenset()
     monkeypatch.setattr(constants, "PRIORITATS", {})
 
     horari = FakeHorari(hores=["09:00"])
@@ -465,7 +623,7 @@ def test_grups_sense_classe_com_a_dict_filtra_nomes_lhora_indicada(monkeypatch):
         [{"professor_absent": "Prof_A", "hora": "09:00", "assignatura": "Matemàtiques", "grup": "1-ESO-A"}]
     )
 
-    gestor = GestorSubstitucions(horari, alliberats, absencies)
+    gestor = GestorSubstitucions(horari, alliberats, absencies, no_substituir=no_substituir)
     resultat = gestor.assignar_substitucions(
         dia="Dilluns",
         absents={"Prof_A": ["09:00"]},
@@ -476,47 +634,15 @@ def test_grups_sense_classe_com_a_dict_filtra_nomes_lhora_indicada(monkeypatch):
     assert resultat == []
 
 
-def test_grups_sense_classe_com_a_set_antic_saplica_a_totes_les_hores(monkeypatch):
-    monkeypatch.setattr(constants, "ORDRE_PRIORITATS", [{"alliberat"}])
-    monkeypatch.setattr(constants, "CATEGORIES_ACTIVES", [True])
-    monkeypatch.setattr(constants, "NO_SUBST", set())
-    monkeypatch.setattr(constants, "GENERA_ENCADENADES", [])  # prioritats.services
-    monkeypatch.setattr(constants, "PRIORITATS", {})
-
-    horari = FakeHorari(hores=["09:00", "10:00"])
-    alliberats = FakeAlliberats(
-        {
-            "09:00": [("Prof_B", "alliberat", "alliberat")],
-            "10:00": [("Prof_B", "alliberat", "alliberat")],
-        }
-    )
-    absencies = FakeAbsencies(
-        [
-            {"professor_absent": "Prof_A", "hora": "09:00", "assignatura": "Matemàtiques", "grup": "1-ESO-A"},
-            {"professor_absent": "Prof_A", "hora": "10:00", "assignatura": "Física", "grup": "1-ESO-A"},
-        ]
-    )
-
-    gestor = GestorSubstitucions(horari, alliberats, absencies)
-    resultat = gestor.assignar_substitucions(
-        dia="Dilluns",
-        absents={"Prof_A": ["09:00", "10:00"]},
-        grups_sense_classe={"1-ESO-A"},  # format antic: Set[str], s'aplica a totes les hores
-    )
-
-    assert resultat == []
-
-
 # ----- Més absents que candidats / mateix professor a diverses hores -----
 
 
 def test_mes_absents_que_candidats_alguns_queden_pendents(monkeypatch):
     monkeypatch.setattr(constants, "ORDRE_PRIORITATS", [{"alliberat"}])
     monkeypatch.setattr(constants, "CATEGORIES_ACTIVES", [True])
-    monkeypatch.setattr(constants, "NO_SUBST", set())
-    monkeypatch.setattr(constants, "GENERA_ENCADENADES", [])  # prioritats.services
+    no_substituir = frozenset()
     monkeypatch.setattr(constants, "PRIORITATS", {})
-    monkeypatch.setattr(random, "choice", lambda seq: seq[0])
+    monkeypatch.setattr(random, "choices", lambda seq, *, weights, k: [seq[0]])
 
     horari = FakeHorari(hores=["09:00"])
     alliberats = FakeAlliberats({"09:00": [("Prof_Unic", "alliberat", "alliberat")]})
@@ -528,15 +654,15 @@ def test_mes_absents_que_candidats_alguns_queden_pendents(monkeypatch):
         ]
     )
 
-    gestor = GestorSubstitucions(horari, alliberats, absencies)
+    gestor = GestorSubstitucions(horari, alliberats, absencies, no_substituir=no_substituir)
     resultat = gestor.assignar_substitucions(
         dia="Dilluns",
         absents={"Prof_A": ["09:00"], "Prof_X": ["09:00"], "Prof_Y": ["09:00"]},
-        grups_sense_classe=set(),
+        grups_sense_classe={},
     )
 
-    assignats = [sub for sub in resultat if sub.get("substitut")]
-    pendents = [sub for sub in resultat if not sub.get("substitut")]
+    assignats = [sub for sub in resultat if sub.substitut]
+    pendents = [sub for sub in resultat if not sub.substitut]
     assert len(resultat) == 3
     assert len(assignats) == 1
     assert len(pendents) == 2
@@ -545,10 +671,9 @@ def test_mes_absents_que_candidats_alguns_queden_pendents(monkeypatch):
 def test_mateix_professor_absent_a_diverses_hores_es_resol_independentment(monkeypatch):
     monkeypatch.setattr(constants, "ORDRE_PRIORITATS", [{"alliberat"}])
     monkeypatch.setattr(constants, "CATEGORIES_ACTIVES", [True])
-    monkeypatch.setattr(constants, "NO_SUBST", set())
-    monkeypatch.setattr(constants, "GENERA_ENCADENADES", [])  # prioritats.services
+    no_substituir = frozenset()
     monkeypatch.setattr(constants, "PRIORITATS", {})
-    monkeypatch.setattr(random, "choice", lambda seq: seq[0])
+    monkeypatch.setattr(random, "choices", lambda seq, *, weights, k: [seq[0]])
 
     horari = FakeHorari(hores=["09:00", "10:00"])
     alliberats = FakeAlliberats(
@@ -564,14 +689,14 @@ def test_mateix_professor_absent_a_diverses_hores_es_resol_independentment(monke
         ]
     )
 
-    gestor = GestorSubstitucions(horari, alliberats, absencies)
+    gestor = GestorSubstitucions(horari, alliberats, absencies, no_substituir=no_substituir)
     resultat = gestor.assignar_substitucions(
-        dia="Dilluns", absents={"Prof_A": ["09:00", "10:00"]}, grups_sense_classe=set()
+        dia="Dilluns", absents={"Prof_A": ["09:00", "10:00"]}, grups_sense_classe={}
     )
 
-    per_hora = {sub["hora"]: sub for sub in resultat}
-    assert per_hora["09:00"]["substitut"] == "Prof_Mati"
-    assert per_hora["10:00"].get("substitut", "") == ""
+    per_hora = {sub.hora: sub for sub in resultat}
+    assert per_hora["09:00"].substitut == "Prof_Mati"
+    assert per_hora["10:00"].substitut == ""
 
 
 # ----- _generar_substitucions_vigilants (inclòs l'avís d'excepcions) -----
@@ -584,20 +709,20 @@ def test_vigilant_amb_classe_real_genera_substitucio_de_vigilancia():
         "assignatura": "Matemàtiques",
         "aula": "A1",
     }
-    gestor = GestorSubstitucions(horari, FakeAlliberats({}), FakeAbsencies([]))
+    gestor = GestorSubstitucions(horari, FakeAlliberats({}), FakeAbsencies([]), no_substituir=frozenset())
     gestor.professors_ocupats_examens = {"09:00": ["Prof_V"]}
 
     resultat = gestor._generar_substitucions_vigilants("Dilluns")
 
     assert len(resultat) == 1
-    assert resultat[0]["tipus_absencia"] == "VIGILANCIA"
-    assert resultat[0]["professor_absent"] == "Prof_V"
-    assert resultat[0]["grup"] == "1-ESO-A"
+    assert resultat[0].tipus_absencia == "VIGILANCIA"
+    assert resultat[0].professor_absent == "Prof_V"
+    assert resultat[0].grup == "1-ESO-A"
 
 
 def test_vigilant_sense_activitat_no_genera_substitucio():
     horari = FakeHorari(hores=["09:00"])  # get_activitat retorna None per defecte
-    gestor = GestorSubstitucions(horari, FakeAlliberats({}), FakeAbsencies([]))
+    gestor = GestorSubstitucions(horari, FakeAlliberats({}), FakeAbsencies([]), no_substituir=frozenset())
     gestor.professors_ocupats_examens = {"09:00": ["Prof_V"]}
 
     resultat = gestor._generar_substitucions_vigilants("Dilluns")
@@ -607,29 +732,27 @@ def test_vigilant_sense_activitat_no_genera_substitucio():
 
 def test_vigilant_amb_activitat_de_prioritats_sense_grup_genera_substitucio(monkeypatch):
     monkeypatch.setattr(constants, "PRIORITATS", {"Guàrdia": 1})
-    monkeypatch.setattr(constants, "NO_SUBST", set())
-    monkeypatch.setattr(constants, "GENERA_ENCADENADES", ["Guàrdia"])  # prioritats.services
+    no_substituir = frozenset()
 
     horari = FakeHorari(hores=["09:00"])
     horari._activitats[("Dilluns", "09:00", "Prof_V")] = {"grup": "", "assignatura": "Guàrdia", "aula": ""}
-    gestor = GestorSubstitucions(horari, FakeAlliberats({}), FakeAbsencies([]))
+    gestor = GestorSubstitucions(horari, FakeAlliberats({}), FakeAbsencies([]), no_substituir=no_substituir)
     gestor.professors_ocupats_examens = {"09:00": ["Prof_V"]}
 
     resultat = gestor._generar_substitucions_vigilants("Dilluns")
 
     assert len(resultat) == 1
-    assert resultat[0]["grup"] == ""
-    assert resultat[0]["assignatura"] == "Guàrdia"
+    assert resultat[0].grup == ""
+    assert resultat[0].assignatura == "Guàrdia"
 
 
 def test_vigilant_amb_assignatura_a_no_subst_no_genera_substitucio(monkeypatch):
     monkeypatch.setattr(constants, "PRIORITATS", {"Guàrdia": 1})
-    monkeypatch.setattr(constants, "NO_SUBST", {"Guàrdia"})
-    monkeypatch.setattr(constants, "GENERA_ENCADENADES", [])  # prioritats.services
+    no_substituir = frozenset({"Guàrdia"})
 
     horari = FakeHorari(hores=["09:00"])
     horari._activitats[("Dilluns", "09:00", "Prof_V")] = {"grup": "", "assignatura": "Guàrdia", "aula": ""}
-    gestor = GestorSubstitucions(horari, FakeAlliberats({}), FakeAbsencies([]))
+    gestor = GestorSubstitucions(horari, FakeAlliberats({}), FakeAbsencies([]), no_substituir=no_substituir)
     gestor.professors_ocupats_examens = {"09:00": ["Prof_V"]}
 
     resultat = gestor._generar_substitucions_vigilants("Dilluns")
@@ -647,15 +770,13 @@ def test_generar_substitucions_vigilants_avisa_d_excepcions_internes(caplog):
     ho registra amb traça, retorna una llista buida i deixa un avís: la
     generació de la resta de substitucions no s'atura."""
     horari = _HorariQueTrenca(hores=["09:00"])
-    gestor = GestorSubstitucions(horari, FakeAlliberats({}), FakeAbsencies([]))
+    gestor = GestorSubstitucions(horari, FakeAlliberats({}), FakeAbsencies([]), no_substituir=frozenset())
     gestor.professors_ocupats_examens = {"09:00": ["Prof_V"]}
 
     resultat = gestor._generar_substitucions_vigilants("Dilluns")
 
     assert resultat == []
-    assert gestor.avisos == [
-        "No s'han pogut generar les cobertures de classe dels vigilants. Revisa les substitucions pendents."
-    ]
+    assert gestor.avisos == [{"codi": "cobertures_vigilants_fallides", "params": {}}]
     assert any(
         "No s'han pogut generar les substitucions dels vigilants" in record.getMessage() and record.exc_info
         for record in caplog.records
@@ -671,7 +792,7 @@ def test_cobertura_de_vigilant_nomes_mira_els_grups_sense_classe_de_la_seva_hora
         "assignatura": "Matemàtiques",
         "aula": "A1",
     }
-    gestor = GestorSubstitucions(horari, FakeAlliberats({}), FakeAbsencies([]))
+    gestor = GestorSubstitucions(horari, FakeAlliberats({}), FakeAbsencies([]), no_substituir=frozenset())
     gestor.professors_ocupats_examens = {"09:00": ["Prof_V"]}
     gestor.grups_sense_classe_dict = {"12:30": ["1-ESO-A"]}
 

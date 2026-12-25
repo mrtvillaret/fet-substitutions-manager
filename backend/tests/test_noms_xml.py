@@ -1,11 +1,11 @@
 """
 Regla dels noms en llegir l'XML de FET: els noms de professors, assignatures,
-aules i etiquetes es netegen en un sol punt (noms.nom_net), però l'ordre
-continua sent el de l'XML i el filtre de l'«últim professor» talla pel mateix
-lloc. Els espais del davant dels professors (que FET fa servir per ordenar-los
+aules i etiquetes es netegen en un sol punt (textos.nom_net), però l'ordre
+continua sent el de l'XML. Els espais del davant dels professors (que FET fa servir per ordenar-los
 per nivells) no formen part del nom.
 """
 
+import json
 import re
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -13,8 +13,8 @@ from pathlib import Path
 import pytest
 from suport_api import XML_EXEMPLE
 
-from horari_web import GestorHorariWeb
-from scheduler_engine.core.horaris_xml import horaris_professors
+from horari.lector import GestorHorariWeb
+from planificador.compartit.horaris_xml import horaris_professors
 
 BACKEND = Path(__file__).resolve().parent.parent
 
@@ -36,8 +36,8 @@ def test_cap_lector_no_llegeix_un_nom_de_l_xml_sense_nom_net():
         for n, linia in enumerate(fitxer.read_text(encoding="utf-8").splitlines(), 1):
             for element in re.findall(r"([\w\[\]0-9]+)\.get\(\"name\"", linia):
                 lloc = f"{fitxer.relative_to(BACKEND)}:{n}"
-                # nom_cru: el nom tal com és a l'XML, a propòsit (routes/horari.py, per
-                # sagnar el selector de l'últim professor); no fa d'identitat
+                # nom_cru: el nom tal com és a l'XML, a propòsit (horari/services.py, per
+                # sagnar la llista dels docents del gestor); no fa d'identitat
                 if element in NOMS and "nom_net(" not in linia and "nom_cru" not in linia:
                     errors.append(f"{lloc}: {element} sense nom_net")
                 elif element not in NOMS | NO_NOMS:
@@ -81,14 +81,36 @@ def test_els_professors_surten_nets_i_en_l_ordre_de_l_xml(xmls):
     assert list(horaris_professors(ET.parse(xmls["espais"]).getroot())) == _professors_xml(xmls["net"])
 
 
-@pytest.mark.parametrize("ultim", ["{}", "  {} ", "{}  "])
-def test_el_filtre_de_l_ultim_professor_talla_pel_mateix_lloc(xmls, ultim):
-    # El segon professor de l'XML (un dels que hi tenen espais al davant)
+def test_els_docents_fora_del_gestor_no_hi_surten_i_la_resta_conserva_l_ordre(xmls):
+    # El segon professor de l'XML és un dels que hi tenen espais al davant
+    segon, *_ = _professors_xml(xmls["net"])[1:]
+    esperat = [nom for nom in _professors_xml(xmls["net"]) if nom != segon]
+    fora = [segon, "Prof que no hi és"]
+    for cami in (xmls["espais"], xmls["net"]):
+        assert GestorHorariWeb(cami, fora).professors == esperat
+        assert GestorHorariWeb(cami, fora).tots_professors == _professors_xml(cami)
+        assert list(horaris_professors(ET.parse(cami).getroot(), fora)) == esperat
+
+
+def test_els_docents_fora_del_gestor_no_s_escriuen_al_registre(xmls, caplog):
+    # Codex (revisió 5, I1.15): amb DEBUG, el registre portava un nom de la configuració
+    import logging
+
+    from suport_api import nova_institucio
+    from suport_xml import dia
+
+    from configuracio.repositories import ConfiguracioRepository
+    from database import get_data_db_session
+    from horari.context import get_horari
+
     segon = _professors_xml(xmls["net"])[1]
-    esperat = _professors_xml(xmls["net"])[:2]
-    assert GestorHorariWeb(xmls["espais"], ultim.format(segon)).professors == esperat
-    assert GestorHorariWeb(xmls["net"], ultim.format(segon)).professors == esperat
-    assert list(horaris_professors(ET.parse(xmls["espais"]).getroot(), ultim.format(segon))) == esperat
+    centre = nova_institucio(amb_xml=True)
+    with get_data_db_session(centre) as db:
+        ConfiguracioRepository.set(db, "docents_fora", json.dumps([segon]))
+        db.commit()
+    with caplog.at_level(logging.DEBUG):
+        assert segon not in get_horari(centre, data_iso=dia(0)).professors
+    assert caplog.records and not [r for r in caplog.records if segon in r.getMessage()]
 
 
 def test_les_assignatures_i_les_aules_surten_netes(xmls):

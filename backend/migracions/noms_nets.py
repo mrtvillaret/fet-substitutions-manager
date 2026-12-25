@@ -32,11 +32,12 @@ import sys
 from collections import defaultdict
 from datetime import datetime
 
-from noms import nom_net
+from textos import nom_net
 
 # taula: (columnes de noms, clau de la llista)
 LLISTES = {
-    "no_substituir": (["assignatura"], ["assignatura"]),
+    # Amb la vigència (migració 0004), cada període és una entrada pròpia
+    "no_substituir": (["assignatura"], ["assignatura", "vigent_des_de", "vigent_fins_a"]),
     "assignatures_prioritat": (["assignatura"], ["categoria_id", "assignatura"]),
     "professors": (["nom"], ["nom"]),
     "assignatures": (["nom"], ["nivell_id", "nom"]),
@@ -53,6 +54,8 @@ REGISTRES = {
 CLAUS_LLISTA = ["activitats_alliberables", "activitats_alliberades_per_defecte"]
 CLAU_TEXT = "ultim_professor_subs"
 CLAU_DICT = "scheduler_durades_per_sessio"
+# Columnes de clau que una BD d'abans de la seva migració pot no tenir encara
+CLAUS_OPCIONALS = {"vigent_des_de", "vigent_fins_a"}
 
 
 def _columnes(con, taula):
@@ -69,13 +72,14 @@ def _net(v):
 
 def _llista(con, taula, cols, clau, aplica, resum):
     existents = _columnes(con, taula)
+    clau = [c for c in clau if c in existents or c not in CLAUS_OPCIONALS]
     cols = [c for c in cols if c in existents]
     if not cols or not set(clau) <= existents:
         return
     temps = "updated_at" if "updated_at" in existents else ("created_at" if "created_at" in existents else None)
     sel = ", ".join(["id"] + clau + ([temps] if temps else []))
     grups = defaultdict(list)
-    for fila in con.execute(f"select {sel} from {taula}"):
+    for fila in con.execute(f"select {sel} from {taula}"):  # noqa: S608 taula i columnes de LLISTES/REGISTRES
         grups[tuple(_net(v) for v in fila[1 : 1 + len(clau)])].append(fila)
     esborrades = []
     for files in grups.values():
@@ -85,7 +89,7 @@ def _llista(con, taula, cols, clau, aplica, resum):
             esborrades += [f[0] for f in files if f[0] != guanyadora[0]]
     resum[f"{taula}: fusions"] = len(esborrades)
     if aplica and esborrades:
-        con.executemany(f"delete from {taula} where id = ?", [(i,) for i in esborrades])
+        con.executemany(f"delete from {taula} where id = ?", [(i,) for i in esborrades])  # noqa: S608 taula de LLISTES
     _neteja_columnes(con, taula, cols, aplica, resum)
 
 
@@ -93,12 +97,12 @@ def _neteja_columnes(con, taula, cols, aplica, resum):
     for col in cols:
         canvis = [
             (nom_net(v), i)
-            for i, v in con.execute(f"select id, {col} from {taula}")
+            for i, v in con.execute(f"select id, {col} from {taula}")  # noqa: S608 taula i columna de LLISTES/REGISTRES
             if isinstance(v, str) and v != nom_net(v)
         ]
         resum[f"{taula}.{col}: valors nets"] = len(canvis)
         if aplica and canvis:
-            con.executemany(f"update {taula} set {col} = ? where id = ?", canvis)
+            con.executemany(f"update {taula} set {col} = ? where id = ?", canvis)  # noqa: S608 taula i columna de LLISTES/REGISTRES
 
 
 def _configuracio(con, aplica, resum):
@@ -147,9 +151,9 @@ def _configuracio(con, aplica, resum):
             desa(CLAU_DICT, json.dumps(nou, ensure_ascii=False))
 
 
-def migra(cami: str, aplica: bool) -> dict:
+def migra(cami: str, aplica: bool) -> dict[str, int]:
     """Recompte (i, amb `aplica`, canvis) d'una BD gestor.db. Retorna {què: quantes}."""
-    resum = {}
+    resum: dict[str, int] = {}
     # El recompte obre la BD en només lectura: no hi pot escriure res
     con = sqlite3.connect(cami) if aplica else sqlite3.connect(f"file:{cami}?mode=ro", uri=True)
     try:
@@ -173,8 +177,9 @@ def migra(cami: str, aplica: bool) -> dict:
     return resum
 
 
-def copia(cami: str) -> str:
-    desti = f"{cami}.abans-noms-nets-{datetime.now():%Y%m%d-%H%M%S}"
+def copia(cami: str, etiqueta: str = "noms-nets") -> str:
+    """Còpia de la BD amb l'API de còpia de SQLite: <bd>.abans-<etiqueta>-AAAAMMDD-HHMMSS."""
+    desti = f"{cami}.abans-{etiqueta}-{datetime.now():%Y%m%d-%H%M%S}"
     font, nou = sqlite3.connect(cami), sqlite3.connect(desti)
     try:
         font.backup(nou)

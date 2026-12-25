@@ -1,5 +1,4 @@
 import { computed, ref } from 'vue'
-import axios from 'axios'
 
 export const useSchedulerRestrictions = ({
   t,
@@ -12,15 +11,10 @@ export const useSchedulerRestrictions = ({
   restriccionsPreferencies,
   restriccionsIncompatibilitats,
   restriccionsMateixSlot,
-  professorsHorariEstricte,
   costosProfessors,
-  pesos,
-  savingRestr,
-  flushPendingConfigSave,
-  desarDates,
-  serialitzarSlotsValidsPerNivell,
   buildId,
   extreuNivell,
+  desaPendents,
 }) => {
   const ALL_LEVELS_FILTER = '__all__'
 
@@ -36,9 +30,9 @@ export const useSchedulerRestrictions = ({
   const preferenciaEditantId = ref(null)
   const formulariPreferencia = ref({ assignatures: [], tipus: 'mateix_dia', pes: 50 })
   const tipusPreferenciaDia = computed(() => ([
-    { label: `📅 ${t('scheduler.steps.restrictions.dayPreferences.type.sameDay')}`, value: 'mateix_dia' },
+    { label: t('scheduler.steps.restrictions.dayPreferences.type.sameDay'), value: 'mateix_dia' },
     { label: `↔️ ${t('scheduler.steps.restrictions.dayPreferences.type.differentDays')}`, value: 'dies_diferents' },
-    { label: `🔗 ${t('scheduler.steps.restrictions.dayPreferences.type.sameSlot')}`, value: 'mateix_slot' }
+    { label: t('scheduler.steps.restrictions.dayPreferences.type.sameSlot'), value: 'mateix_slot' }
   ]))
 
   const mostrarDialogIncompatibilitat = ref(false)
@@ -122,6 +116,7 @@ export const useSchedulerRestrictions = ({
       restriccionsProfessors.value.push(payload)
     }
     mostrarDialogProfessor.value = false
+    desaPendents()
     resetProfessorForm()
   }
 
@@ -166,6 +161,7 @@ export const useSchedulerRestrictions = ({
       restriccionsDiesHores.value.push(payload)
     }
     mostrarDialogDiaHora.value = false
+    desaPendents()
     resetDiaHoraForm()
   }
 
@@ -201,6 +197,7 @@ export const useSchedulerRestrictions = ({
       restriccionsPreferencies.value.push(payload)
     }
     mostrarDialogPreferenciaDia.value = false
+    desaPendents()
     resetPreferenciaForm()
   }
 
@@ -228,6 +225,7 @@ export const useSchedulerRestrictions = ({
       restriccionsIncompatibilitats.value.push(payload)
     }
     mostrarDialogIncompatibilitat.value = false
+    desaPendents()
     resetIncompatForm()
   }
 
@@ -276,11 +274,13 @@ export const useSchedulerRestrictions = ({
     }
 
     mostrarDialogAgrupacio.value = false
+    desaPendents()
     resetAgrupacioForm()
   }
 
   const eliminarAgrupacio = (id) => {
     restriccionsMateixSlot.value = restriccionsMateixSlot.value.filter((row) => row.id !== id)
+    desaPendents()
   }
 
   const resetCostProfessorForm = () => {
@@ -324,6 +324,7 @@ export const useSchedulerRestrictions = ({
       no_treballa_dia: form.no_treballa_dia ?? 0
     }
     mostrarDialogCostProfessor.value = false
+    desaPendents()
     resetCostProfessorForm()
   }
 
@@ -332,101 +333,7 @@ export const useSchedulerRestrictions = ({
     if (professor in individuals) {
       delete individuals[professor]
       costosProfessors.value.individuals = individuals
-    }
-  }
-
-  const desarTotAlBackend = async (opts = {}) => {
-    const { silent = false } = opts
-    savingRestr.value = true
-    try {
-      await flushPendingConfigSave()
-      await desarDates()
-      const dures = {
-        no_mateix_dia: [],
-        no_mateix_slot: {},
-        mateix_slot: [],
-        assignatures_dia_fix: {},
-        assignatures_hora_fix: {},
-        assignatures_slot_prohibit: [],
-        professors_horari_estricte: [...professorsHorariEstricte.value],
-        professors_limit_dies_especifics: {},
-        slots_valids_per_nivell: serialitzarSlotsValidsPerNivell(),
-        combinacions_permeses: [],
-        assignatures_dies_exclosos: []
-      }
-      const prefs = { mateix_dia: [], dies_diferents: [], mateix_slot: [] }
-
-      restriccionsDiesHores.value.forEach((row) => {
-        if (row.tipus === 'prohibir') {
-          dures.assignatures_slot_prohibit.push({
-            assignatures: row.assignatures || [],
-            dia: row.dia || '',
-            hora: row.hora || ''
-          })
-        } else {
-          // tipus === 'fixar' (o legacy sense tipus)
-          for (const ass of (row.assignatures || [])) {
-            if (row.dia) dures.assignatures_dia_fix[ass] = row.dia
-            if (row.hora) dures.assignatures_hora_fix[ass] = row.hora
-          }
-        }
-      })
-
-      restriccionsIncompatibilitats.value.forEach((row) => {
-        dures.no_mateix_slot[row.nom] = row.assignatures || []
-        dures.no_mateix_slot[`_pes_${row.nom}`] = row.pes ?? 100
-      })
-
-      dures.mateix_slot = restriccionsMateixSlot.value
-        .map((row) => ({
-          nom: row.nom || '',
-          assignatures: row.assignatures || []
-        }))
-        .filter((row) => (row.assignatures || []).length >= 1)
-
-      restriccionsProfessors.value.forEach((row) => {
-        dures.professors_limit_dies_especifics[row.professor] = {
-          assignatures: row.assignatures || [],
-          dies_restringits: row.dies || [],
-          max_examens: row.max_examens ?? 0,
-          pes_penalitzacio: row.pes ?? 0
-        }
-      })
-
-      restriccionsPreferencies.value.forEach((row) => {
-        const assignatures = row.assignatures || []
-        if (!assignatures.length) return
-        const pes = row.pes ?? 75
-        if (row.tipus === 'mateix_dia') {
-          prefs.mateix_dia.push({ assignatures, pes })
-          return
-        }
-        if (row.tipus === 'dies_diferents') {
-          if (pes >= 100) dures.no_mateix_dia.push(assignatures)
-          else prefs.dies_diferents.push({ assignatures, pes })
-          return
-        }
-        if (row.tipus === 'mateix_slot') {
-          prefs.mateix_slot.push({ assignatures, pes })
-          return
-        }
-        if (row.tipus === 'no_mateix_dia') dures.no_mateix_dia.push(assignatures)
-      })
-
-      await axios.put('/api/scheduler/restriccions', {
-        restriccions: {
-          restriccions_dures: dures,
-          preferencies: prefs,
-          pesos_optimitzacio: pesos.value
-        }
-      })
-      await axios.put('/api/scheduler/costos-professors', costosProfessors.value)
-      if (!silent) toast.add({ severity: 'success', summary: t('common.saved') })
-    } catch (error) {
-      const detall = error.response?.status === 400 ? error.response.data?.detail : null
-      toast.add({ severity: 'error', summary: t('common.error'), detail: typeof detall === 'string' ? detall : undefined })
-    } finally {
-      savingRestr.value = false
+      desaPendents()
     }
   }
 
@@ -469,6 +376,5 @@ export const useSchedulerRestrictions = ({
     obrirDialogCostProfessor,
     desarDialogCostProfessor,
     eliminarCostProfessor,
-    desarTotAlBackend,
   }
 }

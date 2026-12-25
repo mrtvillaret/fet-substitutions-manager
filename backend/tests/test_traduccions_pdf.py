@@ -9,6 +9,9 @@ fitxers dels PDF, més les etiquetes de les columnes i la nota de les
 vigilàncies (que es tradueixen amb una variable), ha de tenir una traducció
 activa al .mo de cada llengua, amb els mateixos camps, i el .mo ha de
 coincidir amb el .po (que no s'hagi oblidat de compilar).
+
+I a l'inrevés, a tot el backend: cap .po no té traduccions que el codi ja
+no demana (s'hi acumulaven textos d'abans que ningú no feia servir).
 """
 
 import ast
@@ -23,7 +26,8 @@ from pdf.taula import NOTA_VIGILANCIES, SUBSTITUCIONS, VIGILANCIES
 BACKEND = Path(__file__).resolve().parent.parent
 LOCALES = BACKEND / "locales"
 LLENGUES = ("es", "en", "it")
-FITXERS_PDF = ()
+# També el CSV de les diferències de l'horari, a l'idioma del centre com els PDF
+FITXERS_PDF = ("vigilancies/analisi.py", "substitucions/encadenades.py", "horari/diferencies.py")
 FUNCIONS = {"_", "translate"}
 
 
@@ -33,9 +37,17 @@ def _fitxers_pdf():
         yield BACKEND / nom
 
 
-def _textos_pdf():
+def _fitxers_backend():
+    for fitxer in sorted(BACKEND.rglob("*.py")):
+        if not {"venv", "tests"} & set(fitxer.relative_to(BACKEND).parts):
+            yield fitxer
+
+
+def _textos(fitxers):
+    """Els textos literals passats a _() o translate(), més els que es
+    tradueixen amb una variable (les etiquetes i la nota dels PDF)."""
     textos = set()
-    for fitxer in _fitxers_pdf():
+    for fitxer in fitxers:
         for node in ast.walk(ast.parse(fitxer.read_text(encoding="utf-8"))):
             nom = getattr(node, "func", None)
             nom = getattr(nom, "id", None) or getattr(nom, "attr", None)
@@ -53,7 +65,7 @@ def _textos_pdf():
     return textos
 
 
-TEXTOS = _textos_pdf()
+TEXTOS = _textos(_fitxers_pdf())
 
 
 def _cataleg(llengua):
@@ -118,3 +130,32 @@ def test_en_angles_sempre_invigilation():
     """Vigilància d'examen és «invigilation» (i vigilant, «invigilator»), mai «supervision»."""
     cataleg = _cataleg("en")
     assert sorted(t for t in TEXTOS if "supervis" in cataleg.get(t, "").lower()) == []
+
+
+@pytest.mark.parametrize("llengua", ("ca", *LLENGUES))
+def test_cap_po_no_te_traduccions_que_el_codi_no_demana(llengua):
+    sobrants = set(_po_actiu(llengua)) - _textos(_fitxers_backend()) - {""}
+    assert sobrants == set()
+
+
+def test_els_valors_fixos_i_els_dies_curts_dels_pdf_es_tradueixen():
+    # Codex (revisió 5, I2.13): en anglès, «No hi ha professors disponibles», «alliberat» i
+    # «VIGILÀNCIA» sortien en català, i a l'informe de professors dimarts i dimecres eren tots dos «Dim»
+    from datetime import date
+
+    from i18n_setup import setup_translation
+    from pdf import disponibles, informe_professors, taula
+    from vigilancies.files import FilaVigilancia
+
+    setup_translation("en")
+    try:
+        [linia] = disponibles.linies_de_l_hora([("Prof 1", "alliberat", "")], {})
+        assert "(freed [" in linia
+        assert (
+            taula._valors_vigilancia(FilaVigilancia(hora="10:00", tipus="VIGILÀNCIA"))["assignatura"] == "INVIGILATION"
+        )
+        dimarts, dimecres = date(2026, 4, 21), date(2026, 4, 22)
+        assert informe_professors._dia_curt(dimarts) != informe_professors._dia_curt(dimecres)
+        assert informe_professors._dia_curt(dimarts) == _cataleg("en")["Dt."]
+    finally:
+        setup_translation("ca")

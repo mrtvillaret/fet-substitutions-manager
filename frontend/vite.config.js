@@ -32,7 +32,8 @@ export default defineConfig({
     port: 5173,
     proxy: {
       '/api': {
-        target: 'http://localhost:8000',
+        // VITE_API_TARGET: el backend en un altre port o màquina (per defecte, el 8000 local)
+        target: process.env.VITE_API_TARGET || 'http://localhost:8000',
         changeOrigin: true
       }
     }

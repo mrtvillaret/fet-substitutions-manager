@@ -1,0 +1,606 @@
+<!-- L'ajuda en italià (vegeu contingut.js). -->
+<article data-titol="Ogni giorno">
+  <section id="falta-algu" data-titol="Oggi manca qualcuno">
+    <ol>
+      <li>
+        <p>In <b>{{app.tabs.substitucions}}</b>, controlla che la data in alto sia quella del giorno che ti serve.</p>
+      </li>
+      <li>
+        <p>Premi <b>{{common.new}}</b> e scegli il docente che manca.</p>
+      </li>
+      <li>
+        <p>Seleziona le ore in cui non ci sarà. Se manca tutto il giorno, premi <b>{{substitutions.dialogs.absences.selectAll}}</b>: non serve controllare in quali ore ha lezione.</p>
+        <ul>
+          <li><b>{{substitutions.dialogs.absences.normalHoursLabel}}</b>: il docente è assente.</li>
+          <li><b>{{substitutions.dialogs.absences.serviceHoursLabel}}</b>: non può fare lezione per lavoro della scuola (una riunione, un'uscita, un corso di formazione…). Va coperta anche questa, ma si conta a parte.</li>
+        </ul>
+        <figure>
+          <img data-captura="absencies" alt="Il pannello «{{substitutions.dialogs.absences.title}}» con un docente scelto e tutte le ore del giorno selezionate">
+        </figure>
+      </li>
+      <li>
+        <p>Premi <b>{{substitutions.dialogs.absences.addAbsence}}</b>. Il pannello resta aperto nel caso manchi qualcun altro. Quando hai finito, chiudilo.</p>
+      </li>
+      <li>
+        <p>Nella tabella compaiono solo le ore da coprire. Per ora sono <b>{{substitutions.status.pending}}</b>: aggiungere l'assenza non assegna nessuno. Premi <b>{{substitutions.actions.generatePending}}</b> e il programma trova i supplenti. Quelli che c'erano già non cambiano.</p>
+        <figure>
+          <img data-captura="taula" alt="La tabella delle sostituzioni del giorno, con le quattro lezioni coperte; le altre ore selezionate non compaiono">
+        </figure>
+      </li>
+      <li>
+        <p>Controlla la tabella; sul telefono, scorrila di lato per vedere i supplenti. Se un'ora è ancora <b>{{substitutions.status.pending}}</b>, non c'era nessuno disponibile: devi risolverla a mano.</p>
+      </li>
+    </ol>
+
+    <h4>Se mancherà per più di un giorno</h4>
+    <p>Dopo aver scelto il docente, premi <b>{{substitutions.range.until}}</b> e indica l'ultimo giorno. Si selezionano le stesse ore per tutti i giorni. Poi premi <b>{{substitutions.actions.generatePending}}</b> in ognuno dei giorni.</p>
+
+    <h4>Per correggere</h4>
+    <ul>
+      <li>Passando il mouse su una riga compaiono una matita e un cestino. Sul telefono, compaiono toccandola.</li>
+      <li>La matita apre le ore di quel docente. Modificale e premi <b>{{substitutions.dialogs.absences.saveChanges}}</b>.</li>
+      <li>Il cestino toglie tutte le sue assenze del giorno.</li>
+    </ul>
+
+    <h4>Se una lezione non compare nella tabella</h4>
+    <ul>
+      <li>Il gruppo o il docente risultano liberati a quell'ora, in <b>{{app.tabs.grups}}</b>.</li>
+      <li>L'attività è tra quelle che la scuola non copre. <span data-nomes="admin">L'elenco è in <b>{{app.nav.settings}}</b> > <b>{{config.tabs.prioritiesLine1}}</b>.</span></li>
+    </ul>
+
+    <h4>Se chi manca faceva già una sostituzione</h4>
+    <p>Quando aggiungi l'assenza, quella sostituzione torna <b>{{substitutions.status.pending}}</b> e un avviso te lo dice. Premi di nuovo <b>{{substitutions.actions.generatePending}}</b>.</p>
+  </section>
+  <section id="canviar-substitut" data-titol="Controllare e cambiare un supplente">
+    <ol>
+      <li>
+        <p>Nella riga, premi il nome della colonna <b>{{substitutions.columns.substitute}}</b>. Si apre l'elenco dei docenti di quell'ora.</p>
+      </li>
+      <li>
+        <p>Scegline un altro. Si salva da solo.</p>
+      </li>
+    </ol>
+    <figure>
+      <img data-captura="selector" alt="L'elenco dei supplenti aperto in una riga della tabella">
+    </figure>
+    <p>I due numeri sono le sostituzioni che ha fatto quest'anno scolastico: quelle di quel giorno della settimana e ora, e il totale. «(1/4)» vuol dire una in questa fascia e quattro in tutto l'anno.</p>
+
+    <h4>Che cosa vuol dire ogni colore</h4>
+    <ul class="colors">
+      <li><span class="color color--alliberat">Blu</span> Liberato: aveva lezione, ma il gruppo non ce l'ha: è fuori, ha un esame o fa un'altra attività.</li>
+      <li><span class="color color--disponible">Verde</span> Disponibile, per esempio a disposizione.</li>
+      <li><span class="color color--ja-assignat">Rosso</span> Sostituisce già a quest'ora.</li>
+      <li><span class="color color--vigilancia">Viola</span> Ha una sorveglianza a quest'ora.</li>
+      <li><span class="color color--absent">Giallo</span> È assente a quest'ora.</li>
+      <li><span class="color color--baixa">Salmone</span> Ha un'assenza coperta.</li>
+    </ul>
+    <p>Se scegli qualcuno in rosso, il programma ti chiede se vuoi spostarlo. Se rispondi di sì, l'altra sostituzione torna <b>{{substitutions.status.pending}}</b>.</p>
+
+    <h4>Altre modifiche</h4>
+    <ul>
+      <li>Per togliere il supplente, scegli <b>{{common.selectOption}}</b>.</li>
+      <li>In <b>{{common.comments}}</b> puoi scrivere, per esempio, il lavoro che devono fare. Compare anche nel PDF.</li>
+      <li>Le icone dell'intestazione, in <b>{{substitutions.columns.absentTeacher}}</b> e in <b>{{common.group}}</b>, ordinano ogni ora per docente o per classe. Il PDF segue lo stesso ordine.</li>
+    </ul>
+
+    <h4>Ricominciare</h4>
+    <p><b>{{substitutions.actions.regenerateAll}}</b> sceglie di nuovo tutti i supplenti del giorno e cancella quelli che avevi messo a mano. Prima ti chiede conferma. Se ne mancano solo alcuni, usa <b>{{substitutions.actions.generatePending}}</b>.</p>
+  </section>
+  <section id="grup-fora" data-titol="Un gruppo va in gita">
+    <p>Quando un gruppo non c'è, le sue lezioni non vanno coperte. I docenti che le tenevano sono liberati e sono i primi che il programma sceglie per sostituire.</p>
+    <ol>
+      <li>
+        <p>Apri <b>{{app.tabs.grups}}</b> e controlla la data.</p>
+      </li>
+      <li>
+        <p>Seleziona le ore in cui il gruppo sarà fuori. Se premi il nome del gruppo, si selezionano tutte. Se premi un'ora dell'intestazione, si selezionano tutti i gruppi a quell'ora.</p>
+        <figure>
+          <img data-captura="grups" alt="La tabella dei gruppi e delle ore, con un gruppo selezionato tutto il giorno">
+        </figure>
+      </li>
+      <li>
+        <p>Premi <b>{{common.save}}</b>.</p>
+      </li>
+      <li>
+        <p>Anche i docenti che accompagnano il gruppo non ci sono. In <b>{{app.tabs.substitucions}}</b>, premi <b>{{common.new}}</b> e seleziona le loro ore in <b>{{substitutions.dialogs.absences.serviceHoursLabel}}</b>.</p>
+      </li>
+      <li>
+        <p>Premi <b>{{substitutions.actions.generatePending}}</b> per coprire le lezioni che gli accompagnatori avevano con altri gruppi.</p>
+      </li>
+    </ol>
+    <p>Se l'uscita dura più giorni, seleziona il gruppo in ognuno dei giorni.</p>
+
+    <h4>Se esce solo una parte</h4>
+    <p>In una materia opzionale con più docenti, può darsi che solo uno resti senza lezione. Premi l'icona della persona, accanto alla casella, e scegli chi è liberato.</p>
+
+    <h4>Se il gruppo ha un esame</h4>
+    <p>Un esame non libera nessuno da solo. Se il gruppo non farà lezione, selezionalo anche qui.</p>
+  </section>
+  <section id="pdf-del-dia" data-titol="Il PDF del giorno">
+    <ol>
+      <li>
+        <p>In <b>{{app.tabs.substitucions}}</b>, premi <b>{{substitutions.actions.savePdf}}</b>.</p>
+      </li>
+      <li>
+        <p>Scegli che cosa deve comparire e come. Il programma ricorda le opzioni per la prossima volta.</p>
+        <ul>
+          <li><b>{{substitutions.dialogs.pdf.includeContent}}</b>: le sostituzioni, le sorveglianze o entrambe.</li>
+          <li><b>{{pdfOptions.format}}</b>: una tabella per ogni ora o una sola per tutto il giorno.</li>
+          <li><b>{{substitutions.dialogs.pdf.blankRows}}</b>: per annotare i cambiamenti dell'ultimo momento.</li>
+        </ul>
+        <figure>
+          <img data-captura="pdf-opcions" alt="Le opzioni del PDF del giorno">
+        </figure>
+      </li>
+      <li>
+        <p>Premi <b>{{substitutions.dialogs.pdf.generate}}</b>. Il file si scarica sul computer o sul telefono.</p>
+        <figure>
+          <figcaption>{{pdfOptions.formatHours}}</figcaption>
+          <img data-captura="pdf-hores" alt="Il foglio con una tabella per ogni ora">
+        </figure>
+        <figure>
+          <figcaption>{{pdfOptions.formatDay}}</figcaption>
+          <img data-captura="pdf-taula" alt="Lo stesso foglio con una sola tabella">
+        </figure>
+      </li>
+    </ol>
+
+    <h4>Se compare un elenco di problemi</h4>
+    <p>Prima di fare il PDF, il programma controlla la giornata: lezioni senza supplente, qualcuno in due posti allo stesso tempo, un supplente che ora è assente...</p>
+    <ul>
+      <li><b>{{substitutions.dialogs.pdfValidation.reassign}}</b> cerca un'altra persona per quell'ora.</li>
+      <li>Per correggere tu, premi <b>{{common.cancel}}</b> e cambia la tabella.</li>
+      <li>Per fare il PDF lo stesso, premi <b>{{common.continue}}</b>. Se il problema è importante, prima devi spuntare la casella che lo conferma.</li>
+    </ul>
+    <p>Se poi cambi qualcosa, rifai il PDF: quello che hai già non si aggiorna.</p>
+  </section>
+  <section id="ordre-guardies" data-titol="Docenti a disposizione">
+    <p>È la tabella della settimana con chi può sostituire a ogni ora. Puoi stamparla per la sala insegnanti.</p>
+    <ol>
+      <li>
+        <p>In <b>{{app.tabs.substitucions}}</b>, premi <b>{{substitutions.actions.guardOrder}}</b>.</p>
+      </li>
+      <li>
+        <p>Seleziona le attività e i docenti da includere. Puoi cambiare l'abbreviazione di ogni attività e, con le frecce, l'ordine all'interno della sua categoria.</p>
+        <figure>
+          <img data-captura="ordre-guardies" alt="La finestra «{{substitutions.guardOrder.title}}», con le attività, le abbreviazioni e i docenti">
+        </figure>
+      </li>
+      <li>
+        <p>Scegli il formato. ODT e DOCX si possono ritoccare con un programma di scrittura; HTML si apre con il browser.</p>
+      </li>
+      <li>
+        <p>Premi <b>{{substitutions.guardOrder.export}}</b>.</p>
+        <figure>
+          <img data-captura="ordre-guardies-full" alt="La tabella della settimana, con i docenti di ogni giorno e ora">
+        </figure>
+      </li>
+    </ol>
+    <p><b>{{substitutions.guardOrder.showDone}}</b> aggiunge accanto a ogni nome le sostituzioni fatte in quella fascia e in tutto l'anno.</p>
+    <p data-nomes="admin"><b>{{substitutions.guardOrder.saveDefaults}}</b> salva la scelta per tutta la scuola.</p>
+  </section>
+</article>
+<article data-titol="Esami">
+  <section id="vigilancies" data-titol="Sorveglianze degli esami">
+    <ol>
+      <li>
+        <p>Se i gruppi che hanno l'esame non fanno lezione, selezionali prima in <b>{{app.tabs.grups}}</b>. Così i loro docenti sono liberati e possono sorvegliare.</p>
+      </li>
+      <li>
+        <p>In <b>{{app.tabs.vigilancies}}</b>, premi <b>{{vigilancies.actions.new}}</b>. Servono solo l'ora e il livello, ma con la materia e il gruppo il programma può trovare il titolare.</p>
+        <figure>
+          <img data-captura="vigilancia-nova" alt="Il modulo per aggiungere una sorveglianza">
+        </figure>
+      </li>
+      <li>
+        <p>Creane una per ogni aula. Per fare prima, duplica una riga con l'icona a destra e cambia l'aula.</p>
+      </li>
+      <li>
+        <p>Premi <b>{{vigilancies.actions.assignOwners}}</b>: mette a ogni esame il docente della materia, se a quell'ora è liberato o disponibile.</p>
+      </li>
+      <li>
+        <p>Premi <b>{{vigilancies.actions.assignPending}}</b>: completa il resto con i docenti liberati. Se non bastano, ti chiede se vuoi usare anche quelli disponibili, come i docenti a disposizione.</p>
+        <figure>
+          <img data-captura="vigilancies" alt="Le sorveglianze del giorno, tutte assegnate">
+        </figure>
+      </li>
+      <li>
+        <p>Controlla gli avvisi sopra la tabella e cambia quello che serve nelle righe. Si salva da solo.</p>
+      </li>
+    </ol>
+
+    <h4>Che cosa succede con le lezioni</h4>
+    <ul>
+      <li>Se metti a sorvegliare qualcuno che ha lezione, quella lezione compare in <b>{{app.tabs.substitucions}}</b> per essere coperta.</li>
+      <li>Se un sorvegliante manca, anche la sorveglianza compare in <b>{{app.tabs.substitucions}}</b>.</li>
+      <li>Se metti a sorvegliare qualcuno che faceva già una sostituzione, la sostituzione torna <b>{{substitutions.status.pending}}</b>.</li>
+    </ul>
+
+    <h4>Ordinare e svuotare</h4>
+    <ul>
+      <li>Cambia l'ordine all'interno di un'ora trascinando le righe o con le frecce. Con un filtro attivo non si può.</li>
+      <li><b>{{vigilancies.actions.clear}}</b> toglie tutti i sorveglianti del giorno, ma non le sorveglianze.</li>
+    </ul>
+    <p data-nomes="admin">I livelli, i gruppi, le aule e i titolari si inseriscono in <b>{{app.nav.examSettings}}</b>. In <b>{{examConfig.tabs.import}}</b>, il pulsante <b>{{examConfig.import.button}}</b> li prende dall'orario.</p>
+  </section>
+  <section id="pdf-vigilancies" data-titol="Il PDF delle sorveglianze">
+    <ol>
+      <li>
+        <p>In <b>{{app.tabs.vigilancies}}</b>, premi <b>{{vigilancies.actions.exportPdf}}</b>.</p>
+      </li>
+      <li>
+        <p>Scegli i livelli e le opzioni. Con <b>{{vigilancies.dialogs.includeSubstitucions}}</b>, compaiono anche le sostituzioni delle lezioni che i sorveglianti lasciano.</p>
+        <figure>
+          <img data-captura="pdf-vigilancies" alt="Le opzioni del PDF delle sorveglianze">
+        </figure>
+      </li>
+      <li>
+        <p>Premi <b>{{vigilancies.dialogs.generatePdf}}</b>.</p>
+      </li>
+    </ol>
+    <p>Per avere tutte le sostituzioni e le sorveglianze in un solo foglio, usa <b>{{substitutions.actions.savePdf}}</b>, in <b>{{app.tabs.substitucions}}</b>.</p>
+
+    <h4>Più giorni in un solo PDF</h4>
+    <p>Premi <b>{{vigilancies.actions.exportInterval}}</b> e indica la prima data e l'ultima. Puoi far iniziare ogni giorno in una pagina nuova. Questo PDF non controlla i problemi: guarda prima gli avvisi di ogni giorno.</p>
+  </section>
+</article>
+<article data-titol="Buono a sapersi">
+  <section id="com-es-tria" data-titol="Come si sceglie il supplente">
+    <p>Il programma distribuisce le sostituzioni in modo che, con il tempo, ognuno faccia quelle che gli spettano. Per ogni ora:</p>
+    <ol>
+      <li>
+        <p>Guarda chi può farla. Restano fuori gli assenti, chi sorveglia e chi sostituisce già.</p>
+      </li>
+      <li>
+        <p>Comincia dalla categoria con la priorità più alta: per esempio, prima i docenti liberati e poi quelli a disposizione. L'ordine lo decide ogni scuola. Passa alla successiva solo quando non c'è più nessuno.</p>
+      </li>
+      <li>
+        <p>All'interno della categoria, sceglie chi ne ha fatte meno di quelle che gli spettavano in quella fascia, cioè in quel giorno della settimana e a quell'ora.</p>
+      </li>
+    </ol>
+
+    <h4>Quante ne spettano a ognuno</h4>
+    <p>Ogni sostituzione si divide tra tutti quelli che potevano farla. Se ci sono quattro persone a disposizione e c'è una lezione da coprire, a ognuna spetta un quarto di sostituzione. Dopo quattro volte, ognuna dovrebbe averne fatta una.</p>
+    <ul>
+      <li>Quando qualcuno è assente, non gliene spetta nessuna: al rientro da un congedo, non ha sostituzioni da recuperare.</li>
+      <li>Contano anche quelle che assegni a mano.</li>
+      <li>In caso di parità, passa avanti chi non ne fa una in quella fascia da più tempo. Poi si guardano tutte le fasce e, se la parità resta, si tira a sorte.</li>
+      <li>Ogni anno scolastico si ricomincia.</li>
+    </ul>
+
+    <h4>Perché qualcuno ne fa più di un altro</h4>
+    <p>Perché nelle sue ore manca più gente, o perché ci sono meno persone tra cui dividerle. Per questo non ha senso confrontare i totali di due persone che sono a disposizione in ore diverse.</p>
+    <p data-nomes="admin">Le categorie, l'ordine e i pesi si cambiano in <b>{{app.nav.settings}}</b> > <b>{{config.tabs.prioritiesLine1}}</b>.</p>
+  </section>
+  <section id="mobil" data-titol="Dal telefono">
+    <p>Entra allo stesso indirizzo con il browser del telefono. Ci sono le stesse schermate del computer.</p>
+    <figure>
+      <img data-captura="mobil" alt="Le sostituzioni del giorno sul telefono, con la barra in basso">
+    </figure>
+    <ul>
+      <li>La barra in basso porta alle schermate principali e al PDF del giorno. Il resto è nel menu in alto.</li>
+      <li>Scorri le tabelle di lato per vedere tutte le colonne.</li>
+      <li>Tocca una riga per vedere la matita e il cestino.</li>
+      <li>Tocca il nome del supplente per cambiarlo.</li>
+    </ul>
+    <figure>
+      <img data-captura="mobil-accions" alt="Una riga toccata, con la matita e il cestino">
+    </figure>
+    <p>Nel menu ci sono anche il tuo profilo, questo aiuto e il pulsante per uscire.</p>
+    <figure>
+      <figcaption>{{common.roles.user}}</figcaption>
+      <img data-captura="mobil-menu" alt="Il menu del telefono di un utente">
+    </figure>
+    <figure data-nomes="admin">
+      <figcaption>{{common.roles.admin}}</figcaption>
+      <img data-captura="mobil-menu-admin" alt="Il menu del telefono di un amministratore">
+    </figure>
+  </section>
+  <section id="compte" data-titol="Il tuo account">
+    <h4>Cambiare la password</h4>
+    <ol>
+      <li>
+        <p>Apri <b>{{app.nav.profile}}</b>, nella barra in alto. Sul telefono è nel menu in alto.</p>
+      </li>
+      <li>
+        <p>Scrivi la password attuale e, due volte, quella nuova. Deve avere almeno 12 caratteri e non può essere una delle più comuni.</p>
+      </li>
+      <li>
+        <p>Premi <b>{{common.save}}</b>. Se avevi la sessione aperta su altri dispositivi, lì si chiude.</p>
+      </li>
+    </ol>
+    <figure>
+      <img data-captura="perfil" alt="La finestra del profilo">
+    </figure>
+
+    <h4>Se il computer è condiviso</h4>
+    <ul>
+      <li>Quando hai finito, premi <b>{{app.nav.logout}}</b>.</li>
+      <li>Se non l'hai fatto, entra da un altro dispositivo e, nel profilo, premi <b>{{profile.closeOtherSessions}}</b>.</li>
+    </ul>
+
+    <h4>Se non ricordi la password</h4>
+    <p>Chiedi a un amministratore della scuola di mettertene una nuova. Poi cambiala.</p>
+  </section>
+</article>
+<article data-titol="Amministrazione" data-nomes="admin">
+  <section id="centre-nou" data-titol="Iniziare con una scuola nuova">
+    <p>Quando un amministratore entra in una scuola che non ha ancora un orario, si apre da sola la schermata <b>{{assistent.title}}</b>. Sono tre passi.</p>
+    <ol>
+      <li>
+        <p>Scegli la lingua, premi <b>{{common.noTimetable.button}}</b> e scegli l'XML dei docenti di FET (termina in <b>_teachers.xml</b>) o un <b>.fet</b> con tutto fissato.</p>
+      </li>
+      <li>
+        <p><b>{{config.system.docents.titol}}</b>: deseleziona i nomi che non devi usare.</p>
+      </li>
+      <li>
+        <p><b>{{assistent.activities}}</b>: sono le ore che non sono lezione, come le ore a disposizione, le riunioni o il potenziamento. Per ognuna devi dire due cose:</p>
+        <ul>
+          <li><b>{{assistent.covers}}</b> Se la risposta è sì, scegli l'ordine. Quando serve un sostituto, il programma propone prima chi resta libero perché la sua classe è fuori. Se non basta, passa ai docenti che hanno un'attività della prima scelta, poi a quelli della seconda e, infine, a quelli della terza. Puoi dare la stessa scelta a più attività. Con <b>{{assistent.option0}}</b>, non li proporrà, ma potrai sceglierli a mano.</li>
+          <li><b>{{assistent.needsCover}}</b>: selezionalo se questa attività non può restare senza nessuno, sia che il docente manchi, sia che vada a coprire una lezione. Per esempio, se nell'aula delle ore a disposizione deve esserci sempre qualcuno. Per una riunione, di solito non serve.</li>
+        </ul>
+        <p>Ogni scelta si salva come una categoria in <b>{{config.tabs.prioritiesLine1}}</b>. Se te ne servono più di tre, puoi aggiungerle lì in seguito.</p>
+        <figure>
+          <img data-captura="assistent" alt="Il terzo passo, con le attività che coprono lezioni e quelle da coprire">
+        </figure>
+      </li>
+      <li>
+        <p>Premi <b>{{assistent.finish}}</b>, e puoi già inserire la prima assenza.</p>
+      </li>
+    </ol>
+
+    <h4>Se ti fermi a metà</h4>
+    <p>Ogni passo si salva quando premi <b>{{assistent.next}}</b>. Se non hai ancora caricato l'orario, riprendi con il pulsante <b>{{common.noTimetable.button}}</b>, che compare in tutte le schermate. Se l'hai già caricato, finisci in <b>{{app.nav.settings}}</b>: i docenti in <b>{{config.tabs.systemLine1}} {{config.tabs.systemLine2}}</b>, le attività in <b>{{config.tabs.prioritiesLine1}}</b>.</p>
+
+    <h4>Aggiungere un'altra scuola</h4>
+    <p>Può farlo solo l'<b>{{common.roles.super_admin}}</b>.</p>
+    <ol>
+      <li>
+        <p>In <b>{{app.nav.settings}}</b> > <b>{{config.tabs.institutionsLine1}}</b>, premi <b>{{config.institutions.add}}</b> e inserisci il codice e il nome.</p>
+      </li>
+      <li>
+        <p>In <b>{{config.tabs.usersLine1}}</b>, premi <b>{{config.users.add}}</b>, con il ruolo <b>{{common.roles.admin}}</b> e la scuola nuova.</p>
+      </li>
+    </ol>
+  </section>
+  <section id="horari" data-titol="Caricare l'orario">
+    <p>Dall'orario si ricavano le lezioni da coprire e chi è disponibile.</p>
+    <ol>
+      <li>
+        <p>Apri <b>{{app.nav.settings}}</b> > <b>{{config.tabs.systemLine1}} {{config.tabs.systemLine2}}</b>.</p>
+      </li>
+      <li>
+        <p>In <b>{{config.system.xmlEffectiveFrom}}</b>, indica il giorno da cui vale. Se lo lasci vuoto, vale da oggi. Con una data futura, puoi prepararlo in anticipo.</p>
+      </li>
+      <li>
+        <p>In <b>{{config.system.xmlLabel}}</b>, premi il pulsante a destra e scegli uno di questi file: l'XML dei docenti esportato da FET, che termina in <b>_teachers.xml</b>, o un <b>.fet</b> con tutte le attività fissate.</p>
+        <p>Il <b>.fet</b> può essere quello che FET salva quando genera l'orario, che termina in <b>_data_and_timetable.fet</b>, o il tuo, se ha già tutto fissato. Se resta qualche attività da fissare, non si carica nulla e compare l'elenco.</p>
+        <p>I giorni si riconoscono dal nome completo, in quasi tutte le lingue. Se il programma non ne riconosce nessuno, li legge in ordine: il primo è lunedì.</p>
+        <figure>
+          <img data-captura="horari" alt="La sezione dell'orario, con la data e le versioni caricate">
+        </figure>
+      </li>
+      <li>
+        <p>Il programma ti mostra che cosa cambia rispetto all'orario precedente. Controllalo.</p>
+      </li>
+    </ol>
+    <p>Gli orari si conservano in <b>{{config.system.xmlVersions}}</b>, e ogni giorno usa quello che valeva quel giorno. Non eliminare quelli vecchi: servono ai giorni passati e alle statistiche.</p>
+
+    <h4>Se hai caricato un orario per errore</h4>
+    <p>Eliminalo da <b>{{config.system.xmlVersions}}</b>. I nomi che erano solo in quell'orario e non hanno nessun dato se ne vanno da soli. Se qualcuno ne ha già, il programma te lo chiede.</p>
+
+    <h4>Nomi che non contano</h4>
+    <p>Se nell'orario ci sono nomi che non devi usare, apri <b>{{config.system.docents.titol}}</b> e deselezionali. Quando carichi un orario con docenti nuovi, il programma te li mostra perché tu dica se devono comparire.</p>
+
+    <h4>All'inizio di ogni anno scolastico</h4>
+    <p>Crea il nuovo anno in <b>{{config.tabs.coursesLine1}}</b>, con la data di inizio. Il precedente si chiude da solo, e i conteggi delle sostituzioni ricominciano.</p>
+  </section>
+  <section id="prioritats" data-titol="Chi può sostituire: priorità">
+    <p>Qui indichi quali attività dell'orario lasciano il docente disponibile per sostituire, come le ore a disposizione o il recupero, e in quale ordine. È in <b>{{app.nav.settings}}</b> > <b>{{config.tabs.prioritiesLine1}}</b>.</p>
+    <figure>
+      <img data-captura="prioritats" alt="Le categorie in ordine, con l'ultima disattivata">
+    </figure>
+    <ol>
+      <li>
+        <p>Premi <b>{{config.priorities.addCategory}}</b> e scegli un'attività, o più di una se devono avere la stessa priorità.</p>
+      </li>
+      <li>
+        <p>Seleziona una categoria e spostala con <b>{{config.priorities.moveUp}}</b> e <b>{{config.priorities.moveDown}}</b>. Il programma comincia dalla prima.</p>
+      </li>
+      <li>
+        <p>Premi <b>{{config.priorities.saveAll}}</b>.</p>
+      </li>
+    </ol>
+    <ul>
+      <li>«alliberat» (liberato) sono i docenti che avevano lezione con un gruppo che non c'è. Il programma li trova da solo: tu decidi solo in che punto dell'elenco vanno.</li>
+      <li>Se togli la spunta da <b>{{config.priorities.active}}</b>, il programma non sceglie nessuno di quella categoria, ma tu puoi assegnarlo a mano.</li>
+      <li>Queste attività devono essere anche nell'elenco dell'argomento «Che cosa non va coperto». Altrimenti, quando manca un docente a disposizione, quell'ora comparirà tra quelle da coprire.</li>
+    </ul>
+
+    <h4>Pesi</h4>
+    <p>Servono quando una categoria ha più di un'attività e vuoi che chi ne fa una sostituisca di più. Con peso 2 ne spetta il doppio che con peso 1. Se non ti serve, lasciali tutti uguali.</p>
+
+    <h4>{{config.priorities.freeableTitle}}</h4>
+    <p>Sono attività senza gruppo nell'orario, come un recupero, che in certi giorni non si fanno. Quelle che selezioni compaiono in <b>{{app.tabs.grups}}</b>, dove puoi liberare chi le fa.</p>
+  </section>
+  <section id="no-substituir" data-titol="Che cosa non va coperto">
+    <p>Quando qualcuno manca, ci sono ore che non vanno coperte: un'ora a disposizione, una riunione, un'ora di dipartimento. Se sono in questo elenco, non compaiono in <b>{{app.tabs.substitucions}}</b>.</p>
+    <figure>
+      <img data-captura="no-substituir" alt="L'elenco delle attività che non si sostituiscono">
+    </figure>
+    <ol>
+      <li>
+        <p>Apri <b>{{app.nav.settings}}</b> > <b>{{config.tabs.prioritiesLine1}}</b> e scendi fino a <b>{{config.priorities.noSubstTitle}}</b>.</p>
+      </li>
+      <li>
+        <p>Premi <b>{{common.add}}</b> e scegli l'attività.</p>
+      </li>
+      <li>
+        <p>In <b>{{config.priorities.noSubstChangeDate}}</b>, lascia oggi o scegli il giorno in cui comincia la modifica.</p>
+      </li>
+    </ol>
+    <p>Per toglierne una, premi la croce accanto al nome.</p>
+    <ul>
+      <li>I giorni prima della data non cambiano. Se indichi una data passata, cambiano anche le statistiche a partire da quel giorno.</li>
+      <li>Se l'attività ha un gruppo, il programma ti avvisa: quando manca chi la fa, il gruppo resterà senza docente e non comparirà nella tabella.</li>
+    </ul>
+
+    <h4>«{{common.empty}}»</h4>
+    <p>Sono le ore vuote dell'orario, quando il docente non ha niente. Il programma le mette nell'elenco da solo, con il primo orario della scuola. Per questo puoi selezionare tutto il giorno di un assente senza che compaiano ore in più.</p>
+    <p>Puoi toglierle come qualsiasi attività. In quel caso, anche le ore vuote di un assente compariranno tra quelle da coprire. Per rimetterle, premi <b>{{common.add}}</b> e sceglile nell'elenco.</p>
+  </section>
+  <section id="absencia-coberta" data-titol="Un'assenza lunga con supplente">
+    <p>Serve per una malattia o un congedo lungo, quando le lezioni le fa già qualcun altro ed è nell'orario. Se non c'è ancora un supplente, non usarla: aggiungi l'assenza in <b>{{app.tabs.substitucions}}</b>, come tutte le altre.</p>
+    <ol>
+      <li>
+        <p>Aggiungi il supplente all'orario, con le lezioni di chi manca, e caricalo. Non serve cancellare l'assente.</p>
+      </li>
+      <li>
+        <p>Apri <b>{{app.nav.settings}}</b> > <b>{{config.tabs.leaveLine1}} {{config.tabs.leaveLine2}}</b> e premi <b>{{common.add}}</b>.</p>
+      </li>
+      <li>
+        <p>Scegli il docente e le date, e premi <b>{{common.save}}</b>.</p>
+        <figure>
+          <img data-captura="absencia-coberta" alt="Il modulo per aggiungere un'assenza coperta">
+        </figure>
+      </li>
+    </ol>
+
+    <h4>Che cosa fa</h4>
+    <ul>
+      <li>In quei giorni, l'assente non sostituisce e non sorveglia, e le sue lezioni non compaiono tra quelle da coprire.</li>
+      <li>Quando la salvi, da oggi in poi gli vengono tolte le assenze, le sorveglianze e le sostituzioni che aveva. Il programma ti mostra che cosa è cambiato.</li>
+      <li>Se una sua lezione non ha nessun altro docente nell'orario, compare un avviso: probabilmente manca il supplente.</li>
+      <li>Se torna prima del previsto, cambia la data finale.</li>
+    </ul>
+  </section>
+  <section id="usuaris" data-titol="Utenti">
+    <ol>
+      <li>
+        <p>Apri <b>{{app.nav.settings}}</b> > <b>{{config.tabs.usersLine1}}</b> e premi <b>{{config.users.add}}</b>.</p>
+      </li>
+      <li>
+        <p>Inserisci il nome, una password di almeno 12 caratteri e il ruolo.</p>
+        <ul>
+          <li><b>{{common.roles.user}}</b>: fa il lavoro di ogni giorno, cioè sostituzioni, gruppi e sorveglianze.</li>
+          <li><b>{{common.roles.admin}}</b>: in più, cambia le impostazioni e gli utenti, vede le statistiche e usa il pianificatore.</li>
+        </ul>
+      </li>
+      <li>
+        <p>Premi <b>{{common.save}}</b>. Chiedi alla persona di cambiare la password dal profilo.</p>
+      </li>
+    </ol>
+    <figure>
+      <img data-captura="usuaris" alt="L'elenco degli utenti della scuola">
+    </figure>
+    <ul>
+      <li>Con la matita cambi il ruolo o metti una password nuova a chi non la ricorda.</li>
+      <li>Quando qualcuno non deve più entrare, disattivalo. Se torna, puoi riattivarlo con la matita.</li>
+      <li>Non puoi disattivare te stesso, e deve sempre restare un amministratore attivo.</li>
+    </ul>
+  </section>
+  <section id="esborrar-dades" data-titol="Eliminare dati e nomi">
+    <p>Serve a togliere i dati degli anni passati o i nomi che non devono più esserci. È in <b>{{app.nav.settings}}</b> > <b>{{config.tabs.dataLine1}} {{config.tabs.dataLine2}}</b>. Niente è già selezionato: si elimina solo ciò che scegli, e non si può annullare.</p>
+
+    <h4>{{config.dataManagement.byTeacherTitle}}</h4>
+    <ol>
+      <li>
+        <p>Seleziona i docenti. All'inizio vedi quelli che non sono più nell'orario; se ne cerchi un altro, cambia il filtro in alto.</p>
+      </li>
+      <li>
+        <p>Scegli che cosa fare:</p>
+        <ul>
+          <li><b>{{config.dataManagement.anonButton}}</b>: il nome cambia in tutte le registrazioni e le statistiche si conservano. È la scelta migliore per chi ha lavorato nella scuola: metti un nome che non lo identifichi.</li>
+          <li><b>Eliminare</b>: se ne vanno le sue assenze e preferenze. Le sostituzioni e le sorveglianze che faceva restano senza nome, e le statistiche cambiano. È per i nomi entrati per errore.</li>
+        </ul>
+      </li>
+    </ol>
+    <p>I docenti che sono nell'orario di oggi o in uno futuro hanno un lucchetto e non si possono scegliere, perché ricomparirebbero. Modificali in FET e carica il nuovo orario.</p>
+
+    <h4>{{config.dataManagement.title}}</h4>
+    <ol>
+      <li>
+        <p>Scegli un anno scolastico o inserisci le date, e premi <b>{{config.dataManagement.analyze}}</b>.</p>
+      </li>
+      <li>
+        <p>Seleziona che cosa eliminare: sostituzioni, sorveglianze, orari… L'orario in uso oggi non si può eliminare.</p>
+      </li>
+    </ol>
+    <p>Gli orari vecchi e le osservazioni scritte a mano conservano i nomi. Per togliere del tutto un nome, bisogna eliminare anche gli orari vecchi in cui compare.</p>
+
+    <h4>{{config.dataManagement.leftoversTitle}}</h4>
+    <p>Qui trovi i nomi senza nessun dato e i file di orari già eliminati. I nomi se ne vanno da soli, una volta al giorno; i file li devi eliminare tu.</p>
+  </section>
+  <section id="estadistiques" data-titol="Statistiche e report">
+    <ol>
+      <li>
+        <p>Apri <b>{{app.nav.stats}}</b>, nella barra in alto.</p>
+      </li>
+      <li>
+        <p>Scegli l'anno scolastico o delle date e, se vuoi, delle ore. Premi <b>{{stats.period.refresh}}</b>.</p>
+        <figure>
+          <img data-captura="estadistiques" alt="Le ore da coprire e quelle che hanno avuto un supplente, per giorno e per ora">
+        </figure>
+      </li>
+    </ol>
+
+    <h4>Che cosa trovi</h4>
+    <ul>
+      <li><b>{{stats.tabs.summary}}</b>: i totali e il dettaglio per docente.</li>
+      <li><b>{{stats.tabs.temporal}}</b>: quali giorni e ore hanno più lezioni da coprire. È utile per decidere dove servono più docenti a disposizione.</li>
+      <li><b>{{stats.tabs.classes}}</b>: le ore interessate di ogni gruppo.</li>
+      <li><b>{{stats.tabs.informes}}</b>: un report di tutta la scuola e un altro per docente.</li>
+    </ul>
+
+    <h4>Come si conta</h4>
+    <ul>
+      <li>La copertura è la parte delle ore da coprire, di assenza e di servizio, che hanno avuto un supplente.</li>
+      <li>Il bilancio sono le sostituzioni fatte meno le assenze. Le ore di servizio non si sottraggono.</li>
+      <li>Le ore selezionate che non andavano coperte non contano.</li>
+    </ul>
+    <p>Queste cifre dipendono molto dall'orario di ognuno. Servono a organizzare la scuola, non a confrontare le persone.</p>
+  </section>
+  <section id="planificador" data-titol="Pianificatore esami">
+    <p>Distribuisce gli esami in più giorni cercando di richiedere poche sostituzioni. Poi crea le sorveglianze.</p>
+    <p>Prima, in <b>{{app.nav.examSettings}}</b>, devono esserci i livelli, i gruppi, le materie e i titolari. Puoi prenderli dall'orario con <b>{{examConfig.import.button}}</b>.</p>
+    <p>Tutto si salva da solo mentre lavori. Se qualcosa non si può salvare, in alto compare un avviso con un pulsante per riprovare.</p>
+    <ol>
+      <li>
+        <p><b>{{scheduler.view.steps.dates}}</b>: scegli i livelli e, per ognuno, i giorni. Segna le ore in cui non faranno lezione (<b>{{scheduler.steps.config.legend.free}}</b>) e quelle in cui può cominciare un esame (<b>{{scheduler.steps.config.legend.start}}</b>).</p>
+        <figure>
+          <img data-captura="planificador-dates" alt="Il primo passo, con i giorni d'esame e le ore">
+        </figure>
+      </li>
+      <li>
+        <p><b>{{scheduler.view.steps.groups}}</b>: unisci le materie che devono avere l'esame nello stesso momento, come quelle opzionali.</p>
+      </li>
+      <li>
+        <p><b>{{scheduler.view.steps.restrictions}}</b>: indica la durata degli esami e, se serve, altre condizioni. Comincia con poche: più ce ne sono, più è difficile trovare una soluzione.</p>
+      </li>
+      <li>
+        <p><b>{{scheduler.view.steps.analysis}}</b>: mostra quali ore sono migliori per ogni esame. Puoi saltarla.</p>
+      </li>
+      <li>
+        <p><b>{{scheduler.view.steps.generation}}</b>: premi <b>{{scheduler.steps.results.actions.generateSchedule}}</b>. Più basso è il costo, meglio è. Con <b>{{scheduler.steps.results.actions.editMode}}</b> puoi spostare gli esami trascinandoli.</p>
+        <figure>
+          <img data-captura="planificador-horari" alt="Il calendario degli esami generato">
+        </figure>
+      </li>
+    </ol>
+
+    <h4>Pubblicare</h4>
+    <p>Finché non pubblichi, non cambia niente nel resto del programma.</p>
+    <ol>
+      <li>
+        <p>Premi <b>{{scheduler.publish.publishButton}}</b>. Se vuoi, scegli di assegnare anche i titolari.</p>
+      </li>
+      <li>
+        <p>Premi <b>{{scheduler.publish.previewButton}}</b> e controlla che cosa succederà.</p>
+      </li>
+      <li>
+        <p>Premi <b>{{scheduler.publish.confirmPublish}}</b>. Si creano le sorveglianze, e i gruppi sono liberati nelle ore segnate.</p>
+      </li>
+    </ol>
+    <p>Completa il lavoro in <b>{{app.tabs.vigilancies}}</b>: controlla le aule e, ogni giorno, premi <b>{{vigilancies.actions.assignPending}}</b>.</p>
+  </section>
+</article>

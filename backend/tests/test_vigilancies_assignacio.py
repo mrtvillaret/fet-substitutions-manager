@@ -11,25 +11,29 @@ Dilluns 20/04/2026 a les 10:00, horari d'exemple:
   3-ESO-B Prof 41
   2-BAT-A,2-BAT-B Prof 26, 31, 35 i 47 (una sola classe dels dos grups)
   guàrdia: Prof 3, 21, 28; Prof 2, hora lliure
-Els grups amb examen queden sense classe; els altres, només si es diu.
+Els tests marquen manualment els grups amb examen sense classe; els altres,
+només si es diu. Un examen sol no allibera.
 """
 
 import itertools
 import random
-import uuid
+from datetime import date
 
 import pytest
 from suport_api import client_per, crea_app, crea_usuari, entra, nova_institucio
+from suport_noms import unic
 
 from config.context import fixa_institucio_peticio
 from database import get_data_db_session
+from grups.lectures import AlliberatsDelDia
 from grups.repositories import GrupsAlliberatsRepository
 from models import AbreviaturaGrup, CategoriaPrioritat, ConfiguracioExamen, Grup, Nivell
 from prioritats.services import carrega_prioritats
 from rate_limit import limiter
 from substitucions import router as substitucions
+from substitucions.repositories import SubstitucioRepository
 from vigilancies import services
-from vigilancies.assignacio import assignacio_optima, grups_de, save_vigilancies_afinitats, titular_de, titulars_de
+from vigilancies.assignacio import assignacio_optima, grups_de, save_vigilancies_afinitats, titulars_de
 from vigilancies.router import router as vigilancies_router
 
 APP = crea_app(vigilancies_router, substitucions.router)
@@ -78,11 +82,11 @@ def _centre(config=(), alliberats=(), absents=(), abreviatures=(), afinitats=())
         for originals, abreviatura in abreviatures:
             db.add(AbreviaturaGrup(grups_originals=originals, abreviatura=abreviatura))
         if alliberats:
-            GrupsAlliberatsRepository.set_for_date(db, DATA, {"10:00": list(alliberats)})
+            GrupsAlliberatsRepository.set_for_date(db, date.fromisoformat(DATA), {"10:00": list(alliberats)})
         if afinitats:
             save_vigilancies_afinitats(db, list(afinitats))
         db.commit()
-    nom = f"admin_{uuid.uuid4().hex[:8]}"
+    nom = f"admin_{unic()}"
     crea_usuari(nom, centre, "admin")
     client = entra(client_per(APP), nom)
     for professor in absents:
@@ -93,11 +97,24 @@ def _centre(config=(), alliberats=(), absents=(), abreviatures=(), afinitats=())
     return centre, client
 
 
-def _crea(client, grups, tipus="Castellà", aula="A1", nivell=None):
+def _crea(client, grups, tipus="Castellà", aula="A1", nivell=None, *, hora="10:00", vigilant=""):
     nivell = nivell or next(n for n, gs in NIVELLS.items() if grups in gs or grups.startswith(n))
-    body = {"hora": "10:00", "tipus": tipus, "grups": grups, "aula": aula, "vigilant": "", "nivell": nivell}
+    body = {"hora": hora, "tipus": tipus, "grups": grups, "aula": aula, "vigilant": vigilant, "nivell": nivell}
     resp = client.post(URL, json=body)
     assert resp.status_code == 200, resp.text
+    from auth.repositories import UserRepository
+    from database import AuthSessionLocal
+
+    # Preparació explícita: crear un examen ja no allibera el seu grup.
+    with AuthSessionLocal() as auth:
+        nom = client.get("/api/users/profile").json()["username"]
+        centre = UserRepository.get_by_username(auth, nom).institucio
+    with get_data_db_session(centre) as db:
+        marques = AlliberatsDelDia.get_by_date(db, date.fromisoformat(DATA))
+        marques.setdefault(hora, []).append(grups)
+        GrupsAlliberatsRepository.set_for_date(db, date.fromisoformat(DATA), marques)
+        db.commit()
+    return resp.json()["vigilancia"]["id"]
 
 
 def _vigilants(client):
@@ -186,6 +203,13 @@ def _per_grup(client):
     return {g: v for (g, _), v in _vigilants(client).items()}
 
 
+def _neteja(client):
+    """«Neteja»: fora tots els vigilants del dia, per tornar a assignar al
+    mateix centre amb una altra llavor (dona el mateix que un centre nou)."""
+    resp = client.post(f"{URL}/clear")
+    assert resp.status_code == 200, resp.text
+
+
 def test_2a_el_titular_de_diversos_grups_va_al_grup_on_tenia_classe(llavor):
     _, client = _centre(config=_mates("Prof 38"))  # Prof 38 tenia classe amb 2-ESO-B
     _crea_mates(client)
@@ -209,10 +233,11 @@ def test_2b_si_no_tenia_classe_va_al_grup_que_quedaria_sense_vigilant(llavor):
 def test_2b_si_en_quedarien_diversos_sense_vigilant_un_d_ells_a_l_atzar(llavor):
     grups = ("2-ESO-A", "2-ESO-B", "2-ESO-C")
     destins = set()
+    _, client = _centre(config=_mates("Prof 41", grups), alliberats=["3-ESO-B"], absents=["Prof 38", "Prof 45"])
+    _crea_mates(client, grups)
     for n in range(12):
         llavor(n)
-        _, client = _centre(config=_mates("Prof 41", grups), alliberats=["3-ESO-B"], absents=["Prof 38", "Prof 45"])
-        _crea_mates(client, grups)
+        _neteja(client)
         _titulars(client)
         vigilants = _per_grup(client)
         assert vigilants["2-ESO-A"] == ""  # 2-ESO-A té el seu professor: no hi va
@@ -222,10 +247,11 @@ def test_2b_si_en_quedarien_diversos_sense_vigilant_un_d_ells_a_l_atzar(llavor):
 
 def test_2c_si_tots_els_grups_tenen_el_seu_professor_un_a_l_atzar(llavor):
     destins = set()
+    _, client = _centre(config=_mates("Prof 41"), alliberats=["3-ESO-B"])
+    _crea_mates(client)
     for n in range(12):
         llavor(n)
-        _, client = _centre(config=_mates("Prof 41"), alliberats=["3-ESO-B"])
-        _crea_mates(client)
+        _neteja(client)
         _titulars(client)
         _pendents(client)
         vigilants = _per_grup(client)
@@ -301,15 +327,30 @@ def test_4_la_guardia_nomes_si_es_demanen_disponibles_i_al_final(llavor):
 # ------------------------------------------------------------ titulars: hora lliure i categories
 
 
-def test_el_titular_amb_l_hora_lliure_no_s_assigna_i_es_retorna(llavor):
-    _, client = _centre(config=[("Socials", "2-ESO-C", "A1", "Prof 2")])
+@pytest.mark.parametrize("ocupat", [False, True], ids=["sense_assignacio_previa", "amb_assignacio_previa"])
+def test_titular_amb_hora_lliure_i_assignacio_independent_per_hora(llavor, ocupat):
+    centre, client = _centre(
+        config=[
+            ("Socials", "2-ESO-C", "A1", "Prof 2"),
+            ("Castellà", "2-ESO-B", "A1", "Prof 3"),
+            ("Castellà", "1-ESO-C", "A1", "Prof 3"),
+        ],
+    )
     _crea(client, "2-ESO-C", tipus="Socials")
+    _crea(client, "2-ESO-B")
+    _crea(client, "1-ESO-C", hora="11:30")
+    if ocupat:
+        _crea(client, "2-ESO-A", tipus="Química", vigilant="Prof 3")
     resposta = _titulars(client)
-    assert resposta["assigned_count"] == 0
+    assert (resposta["assigned_count"], resposta["remaining_count"]) == ((1, 2) if ocupat else (2, 1))
     assert [(t["hora"], t["grups"], t["tipus"], t["titular"]) for t in resposta["titulars_hora_lliure"]] == [
         ("10:00", "2-ESO-C", "Socials", "Prof 2")
     ]
-    assert _per_grup(client) == {"2-ESO-C": ""}
+    esperats = {"2-ESO-C": "", "2-ESO-B": "" if ocupat else "Prof 3", "1-ESO-C": "Prof 3"}
+    if ocupat:
+        esperats["2-ESO-A"] = "Prof 3"
+    with get_data_db_session(centre, lectura=True) as db:
+        assert {v.grups: v.vigilant for v in services.llista(db, date.fromisoformat(DATA))} == esperats
 
 
 def test_la_categoria_no_compta_per_al_titular_pero_si_per_als_pendents(llavor):
@@ -401,12 +442,32 @@ def test_diversos_titulars_per_a_una_fila_primer_qui_tenia_classe_amb_un_dels_gr
     assert _per_grup(client) == {"3-ESO": "Prof 41"}
 
 
-def test_cap_fila_per_al_grup_s_avisa(llavor):
-    _, client = _centre(config=ANGLES_3ESO)
-    _crea(client, "2-ESO-C", tipus="Anglès")
+@pytest.mark.parametrize("vigilant", ["", "Prof 30"], ids=["pendent", "assignada"])
+def test_cap_fila_per_al_grup_s_avisa_tambe_si_ja_esta_assignada(llavor, vigilant):
+    centre, client = _centre(config=[*ANGLES_3ESO, ("VIGILÀNCIA", "3-ESO-A", "", "Prof 3")])
+    id = _crea(client, "2-ESO-C", tipus="Anglès", vigilant=vigilant)
     _crea(client, "2-ESO-B", tipus="Química")  # sense cap fila de l'assignatura: no s'avisa
+    _crea(client, "3-ESO-A", tipus="VIGILÀNCIA")  # tot i tenir una entrada coincident, se salta
+    _crea(client, "3-ESO-B", tipus="VIGILÀNCIA")  # tampoc no s'avisa si no coincideix el grup
     resposta = _titulars(client)
-    assert [(a["grups"], a["motiu"]) for a in resposta["vigilancies_sense_titular"]] == [("2-ESO-C", "cap_fila_grup")]
+    assert resposta["assigned_count"] == 0
+    assert [(a["vigilancia_id"], a["grups"], a["motiu"]) for a in resposta["vigilancies_sense_titular"]] == [
+        (id, "2-ESO-C", "cap_fila_grup")
+    ]
+    dia = date.fromisoformat(DATA)
+    with get_data_db_session(centre, lectura=True) as db:
+        assert {v.grups: v.vigilant for v in services.llista(db, dia)} == {
+            "2-ESO-C": vigilant,
+            "2-ESO-B": "",
+            "3-ESO-A": "",
+            "3-ESO-B": "",
+        }
+        cobertures = [
+            (s.professor_absent, s.grup, s.substitut or "")
+            for s in SubstitucioRepository.get_by_date(db, dia)
+            if s.tipus_absencia == "VIGILANCIA"
+        ]
+        assert cobertures == ([("Prof 30", "1-ESO-A", "")] if vigilant else [])
 
 
 @pytest.mark.parametrize(
@@ -447,25 +508,25 @@ FILES_CASTELLA = [
 
 
 @pytest.mark.parametrize(
-    "tipus, grups, aula, esperat",
+    "tipus, grups, aula, titulars, motiu",
     [
-        ("Castellà", "1-ESO", "ENLLAÇ", "Prof 1"),  # l'ENLLAÇ, per grup (i aula)
-        ("Castellà", "1-ESO-A", "una altra", "Prof 2"),  # una sola fila: l'aula no cal
-        ("Anglès", "1-ESO-B", "A2", "Prof 4"),  # desdoblament: l'aula desfà
-        ("Anglès", "1-ESO-B", "A9", None),  # desdoblament sense l'aula: cap
-        ("Anglès", "1-ESO-C", "A1", None),  # dues files iguals: no es pot decidir
-        ("Castellà", "1-ESO-B", "1-ESO-A", None),  # mateixa aula, un altre grup: no
-        ("Castellà", "1-ESO-B", "", None),  # cap fila del grup: no hi ha «el primer»
-        ("Castellà", "1-ESO-B", "ENLLAÇ", None),  # l'ENLLAÇ de «1-ESO» no casa amb 1-ESO-B per tros de nom
-        ("Química", "1-ESO-A", "", None),  # assignatura sense configuració
+        ("Castellà", "1-ESO", "ENLLAÇ", {"Prof 1"}, None),  # l'ENLLAÇ, per grup (i aula)
+        ("Castellà", "1-ESO-A", "una altra", {"Prof 2"}, None),  # una sola fila: l'aula no cal
+        ("Anglès", "1-ESO-B", "A2", {"Prof 4"}, None),  # desdoblament: l'aula desfà
+        ("Anglès", "1-ESO-B", "A9", {"Prof 3", "Prof 4"}, "diversos_titulars"),  # sense l'aula: tots dos
+        ("Anglès", "1-ESO-C", "A1", {"Prof 5", "Prof 6"}, "diversos_titulars"),  # dues files iguals
+        ("Castellà", "1-ESO-B", "1-ESO-A", set(), "cap_fila_grup"),  # mateixa aula, un altre grup: no
+        ("Castellà", "1-ESO-B", "", set(), "cap_fila_grup"),  # cap fila del grup: no hi ha «el primer»
+        ("Castellà", "1-ESO-B", "ENLLAÇ", set(), "cap_fila_grup"),  # «1-ESO» no casa amb 1-ESO-B per tros
+        ("Química", "1-ESO-A", "", set(), None),  # assignatura sense configuració
     ],
 )
-def test_titular_de(tipus, grups, aula, esperat):
-    assert titular_de(FILES_CASTELLA, tipus, grups, aula) == esperat
+def test_titulars_de_peces(tipus, grups, aula, titulars, motiu):
+    assert titulars_de(FILES_CASTELLA, tipus, grups, aula) == (frozenset(titulars), motiu)
 
 
-def test_titular_de_sense_configuracio():
-    assert titular_de([], "Castellà", "1-ESO-A", "1-ESO-A") is None
+def test_titulars_de_sense_configuracio():
+    assert titulars_de([], "Castellà", "1-ESO-A", "1-ESO-A") == (frozenset(), None)
 
 
 def test_grups_de_desfa_comes_i_abreviatures_sense_trossos_de_text():
@@ -501,3 +562,48 @@ def test_assignacio_optima_casos_limit():
     assert assignacio_optima([]) == {}
     assert assignacio_optima([[0, 0]]) == {}
     assert assignacio_optima([[5], [7]]) == {1: 0}
+
+
+def test_les_afinitats_es_desen_amb_la_base_a_la_primera_posicio():
+    # Codex (vigilancies, 9): la pantalla deixa escriure «N2,N1,N3» per a la base
+    # N1, i el motor salta la primera posició: N2 quedava fora
+    from vigilancies.assignacio import normalize_vigilancies_afinitats
+
+    assert normalize_vigilancies_afinitats([{"base": "N1", "ordre": ["N2", "N1", "N3"]}]) == [
+        {"base": "N1", "ordre": ["N1", "N2", "N3"]}
+    ]
+
+
+def test_el_tipus_d_una_vigilancia_es_desa_net_i_assigna_titulars_troba_el_titular(llavor):
+    # Codex (vigilancies, 7): el tipus es desava tal com arribava («Castellà »):
+    # el selector el netejava i trobava el titular, «Assigna titulars» no
+    _, client = _centre(config=[("Castellà", "2-ESO-B", "A1", "Prof 3")])
+    _crea(client, "2-ESO-B", tipus="Castellà ")
+    assert {v["tipus"] for v in client.get(URL).json()} == {"Castellà"}
+    _titulars(client)
+    assert _per_grup(client)["2-ESO-B"] == "Prof 3"
+
+
+@pytest.mark.parametrize("llavor_n", range(3))
+def test_una_classe_amb_el_codi_d_un_nivell_compta_amb_cada_grup_del_nivell(llavor, llavor_n):
+    # Codex (vigilancies, 6): Prof 30 té classe amb «1-ESO» (tot el nivell) i
+    # Prof 34 amb 1-ESO-B; per a un examen de 1-ESO-A, Prof 30 tenia classe amb
+    # el grup. Abans el seu grup no es desfeia (ni en sortia el nivell) i
+    # guanyava Prof 34 pel nivell
+    import xml.etree.ElementTree as ET
+
+    from database import get_data_dir_for_institucio
+    from horari.context import invalidar_horari
+
+    llavor(llavor_n)
+    centre, client = _centre(alliberats=["1-ESO", "1-ESO-B"])
+    cami = get_data_dir_for_institucio(centre) / "teachers.xml"
+    arbre = ET.parse(cami)
+    prof = next(t for t in arbre.getroot().findall("Teacher") if t.get("name") == "Prof 30")
+    hora = next(h for h in prof.find("Day").findall("Hour") if h.get("name") == "10:00")
+    hora.find("Students").set("name", "1-ESO")
+    arbre.write(cami, encoding="utf-8")
+    invalidar_horari(centre)
+    _crea(client, "1-ESO-A", tipus="CiènciesNat", hora="10:00")
+    _pendents(client)
+    assert _per_grup(client)["1-ESO-A"] == "Prof 30"

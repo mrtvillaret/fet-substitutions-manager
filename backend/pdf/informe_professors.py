@@ -3,15 +3,13 @@ Generador d'informe per professor en PDF.
 Per a cada professor: grid horari amb absències i substitucions fetes.
 """
 
-import html
 from collections import defaultdict
-from datetime import datetime
+from datetime import date
 from pathlib import Path
 
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_CENTER, TA_LEFT, TA_RIGHT
 from reportlab.lib.pagesizes import A4
-from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import cm
 from reportlab.platypus import (
     Flowable,
@@ -24,10 +22,16 @@ from reportlab.platypus import (
     TableStyle,
 )
 
+import rellotge
+from dates import LABORABLES, nom_dia_setmana
 from i18n_setup import setup_translation
 from i18n_setup import translate as _
 from pdf.dies import dies_capcalera
-from utils.hores import normalitzar_hora as _normalitzar_hora
+from pdf.estils import estil as _s
+from pdf.informe_direccio import fila_de_targetes
+from pdf.text import _text
+from recomptes.services import cobertura
+from textos import normalitzar_hora as _normalitzar_hora
 
 C_NAVY = colors.HexColor("#1e3a5f")
 C_TEAL = colors.HexColor("#16a085")
@@ -41,37 +45,25 @@ C_GREY_TXT = colors.HexColor("#7f8c8d")
 C_WHITE = colors.white
 C_BLACK = colors.HexColor("#2c3e50")
 
-PAGE_W, PAGE_H = A4
+PAGE_W = A4[0]
 MARGIN = 1.5 * cm
 CONTENT_W = PAGE_W - 2 * MARGIN
 
-DIES_ORDRE = ["Dilluns", "Dimarts", "Dimecres", "Dijous", "Divendres"]
+DIES_ORDRE = LABORABLES
 
 
-def _text(valor) -> str:
-    """Text de les dades apte per a un Paragraph: ReportLab hi interpreta
-    etiquetes (<b>, <font>, <img src=...>), i un "<" escrit per un usuari
-    trencava l'informe o li feia llegir fitxers del servidor."""
-    return html.escape(str(valor or ""), quote=False)
+def _fmt_data(d: date | None) -> str:
+    return f"{d:%d/%m/%Y}" if d is not None else ""
 
 
-def _s(name, **kw):
-    return ParagraphStyle(name, **kw)
+def _dia_setmana(d: date | None) -> str:
+    return nom_dia_setmana(d) if d is not None else ""
 
 
-def _fmt_data(d: str) -> str:
-    try:
-        return datetime.strptime(d, "%Y-%m-%d").strftime("%d/%m/%Y")
-    except (ValueError, TypeError):
-        return d
-
-
-def _dia_setmana(d: str) -> str:
-    dies = ["Dilluns", "Dimarts", "Dimecres", "Dijous", "Divendres", "Dissabte", "Diumenge"]
-    try:
-        return dies[datetime.strptime(d, "%Y-%m-%d").weekday()]
-    except (ValueError, TypeError):
-        return ""
+def _dia_curt(d: date) -> str:
+    """El dia abreujat de les taules de detall, el mateix que a la graella (traduït): abans
+    «Dim» per a dimarts i dimecres, i en català a tots els idiomes."""
+    return dies_capcalera()[d.weekday()] if d.weekday() < 5 else _dia_setmana(d)[:3]
 
 
 def _heatmap(value: int, max_val: int, base_color: tuple) -> colors.Color:
@@ -198,76 +190,29 @@ def _capçalera_professor(nom: str, periode: str, timestamp: str, hores_triades=
 
 
 def _kpi_professor(abs_count, serv_count, cobertes, pendents, subs_fetes) -> list:
-    def card(num, lbl, color):
-        w = (CONTENT_W / 5) - 0.2 * cm
-        t = Table(
-            [
-                [
-                    Paragraph(
-                        str(num),
-                        _s(
-                            "kn",
-                            fontName="Helvetica-Bold",
-                            fontSize=20,
-                            textColor=color,
-                            alignment=TA_CENTER,
-                            leading=24,
-                        ),
-                    )
-                ],
-                [
-                    Paragraph(
-                        lbl,
-                        _s(
-                            "kl",
-                            fontName="Helvetica",
-                            fontSize=7,
-                            textColor=C_GREY_TXT,
-                            alignment=TA_CENTER,
-                            leading=10,
-                        ),
-                    )
-                ],
-            ],
-            colWidths=[w],
+    targetes = [
+        (
+            Paragraph(
+                str(num),
+                _s("kn", fontName="Helvetica-Bold", fontSize=20, textColor=color, alignment=TA_CENTER, leading=24),
+            ),
+            Paragraph(
+                lbl, _s("kl", fontName="Helvetica", fontSize=7, textColor=C_GREY_TXT, alignment=TA_CENTER, leading=10)
+            ),
+            color,
         )
-        t.setStyle(
-            TableStyle(
-                [
-                    ("BACKGROUND", (0, 0), (-1, -1), C_GREY_BG),
-                    ("TOPPADDING", (0, 0), (-1, -1), 8),
-                    ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
-                    ("LEFTPADDING", (0, 0), (-1, -1), 4),
-                    ("RIGHTPADDING", (0, 0), (-1, -1), 4),
-                    ("LINEABOVE", (0, 0), (-1, 0), 3, color),
-                ]
-            )
-        )
-        return t
-
-    row = [
-        [
-            card(abs_count, _("Absències"), C_ORANGE),
-            card(serv_count, _("Serveis"), C_PURPLE),
-            card(cobertes, _("Amb substitut"), C_GREEN),
-            card(pendents, _("Pendents"), C_RED),
-            card(subs_fetes, _("Subs. fetes"), C_TEAL),
+        for num, lbl, color in [
+            (abs_count, _("Absències"), C_ORANGE),
+            (serv_count, _("Serveis"), C_PURPLE),
+            (cobertes, _("Amb substitut"), C_GREEN),
+            (pendents, _("Pendents"), C_RED),
+            (subs_fetes, _("Subs. fetes"), C_TEAL),
         ]
     ]
-    t = Table(row, colWidths=[(CONTENT_W / 5)] * 5, hAlign="LEFT")
-    t.setStyle(
-        TableStyle(
-            [
-                ("LEFTPADDING", (0, 0), (-1, -1), 3),
-                ("RIGHTPADDING", (0, 0), (-1, -1), 3),
-                ("VALIGN", (0, 0), (-1, -1), "TOP"),
-            ]
-        )
-    )
-    return [t, Spacer(1, 0.5 * cm)]
+    return fila_de_targetes(targetes, marge=0.2 * cm, farciment=8)
 
 
-def _grid_horari(absencies: list, subs_fetes: list, hores_xml: list) -> list:
+def _grid_horari(absencies: list, subs_fetes: list, hores_xml: list[str] | None) -> list:
     """
     Grid horari (hores × dies) amb cel·les diagonals:
       triangle sup-esq = absències (taronja)
@@ -292,18 +237,18 @@ def _grid_horari(absencies: list, subs_fetes: list, hores_xml: list) -> list:
     ]
 
     # Comptatge per (dia, hora)
-    abs_grid = defaultdict(int)
-    sub_grid = defaultdict(int)
+    abs_grid: defaultdict[tuple[str, str], int] = defaultdict(int)
+    sub_grid: defaultdict[tuple[str, str], int] = defaultdict(int)
 
     for a in absencies:
-        dia = _dia_setmana(a["data"])
-        hora = _normalitzar_hora(a.get("hora", "") or "")
+        dia = _dia_setmana(a.data)
+        hora = _normalitzar_hora(a.hora or "")
         if dia in DIES_ORDRE and hora:
             abs_grid[(dia, hora)] += 1
 
     for s in subs_fetes:
-        dia = _dia_setmana(s["data"])
-        hora = _normalitzar_hora(s.get("hora", "") or "")
+        dia = _dia_setmana(s.data)
+        hora = _normalitzar_hora(s.hora or "")
         if dia in DIES_ORDRE and hora:
             sub_grid[(dia, hora)] += 1
 
@@ -383,8 +328,40 @@ def _grid_horari(absencies: list, subs_fetes: list, hores_xml: list) -> list:
     t = Table(rows, colWidths=col_w, rowHeights=row_h, hAlign="LEFT")
     t.setStyle(TableStyle(style_cmds))
     elems.append(t)
+    # Les files que compten als totals però no hi tenen cel·la (cap de setmana,
+    # sense hora o d'una franja que no és a l'horari): una nota, només si n'hi ha
+    a_la_graella = set(hores_ordre)
+    fora = sum(
+        1
+        for f in (*absencies, *subs_fetes)
+        if _dia_setmana(f.data) not in DIES_ORDRE or _normalitzar_hora(f.hora or "") not in a_la_graella
+    )
+    if fora:
+        elems.append(Spacer(1, 0.1 * cm))
+        elems.append(
+            Paragraph(
+                _(
+                    "{n} de les hores dels totals no surten a la graella (cap de setmana o franja que no és a l'horari)."
+                ).format(n=fora),
+                _s("fora", fontName="Helvetica-Oblique", fontSize=7.5, textColor=C_GREY_TXT, leading=11),
+            )
+        )
     elems.append(Spacer(1, 0.4 * cm))
     return elems
+
+
+_ESTILS_CELLA: dict = {}
+
+
+def _cella(text: str, color=colors.black) -> Paragraph:
+    """Un text llarg (grup, assignatura, nom) que fa salt de línia dins de la
+    columna, amb la lletra de la resta de la taula (Helvetica 8)."""
+    clau = color.hexval()
+    if clau not in _ESTILS_CELLA:
+        _ESTILS_CELLA[clau] = _s(
+            f"cella_{len(_ESTILS_CELLA)}", fontName="Helvetica", fontSize=8, leading=9.6, textColor=color
+        )
+    return Paragraph(_text(text), _ESTILS_CELLA[clau])
 
 
 def _taula_absencies(absencies: list) -> list:
@@ -415,53 +392,11 @@ def _taula_absencies(absencies: list) -> list:
         Spacer(1, 0.2 * cm),
     ]
 
-    headers = [_("Data"), _("Dia"), _("Hora"), _("Grup"), _("Assignatura"), _("Tipus"), _("Substitut")]
-    rows = [headers]
-    style_cmds = []
-    for r_idx, a in enumerate(sorted(absencies, key=lambda x: (x["data"], x.get("hora", ""))), start=1):
-        tipus_lbl, tipus_color = TIPUS_LABELS.get(a["tipus_absencia"], (a["tipus_absencia"], C_GREY_TXT))
-        substitut = (a.get("substitut") or "").strip()
-        rows.append(
-            [
-                _fmt_data(a["data"]),
-                _dia_setmana(a["data"])[:3],
-                a.get("hora", ""),
-                a.get("grup", "") or "—",
-                a.get("assignatura", "") or "—",
-                tipus_lbl,
-                substitut or _("Pendent"),
-            ]
-        )
-        style_cmds.append(("TEXTCOLOR", (5, r_idx), (5, r_idx), tipus_color))
-        style_cmds.append(("FONTNAME", (5, r_idx), (5, r_idx), "Helvetica-Bold"))
-        if substitut:
-            style_cmds.append(("TEXTCOLOR", (6, r_idx), (6, r_idx), C_GREEN))
-        else:
-            style_cmds.append(("TEXTCOLOR", (6, r_idx), (6, r_idx), C_RED))
+    def finals(a, tipus_lbl):
+        substitut = (a.substitut or "").strip()
+        return [tipus_lbl, _cella(substitut or _("Pendent"), C_GREEN if substitut else C_RED)]
 
-    col_w = [2.2 * cm, 1.0 * cm, 1.5 * cm, 1.8 * cm, 4.8 * cm, 2.2 * cm, 4.3 * cm]
-    t = Table(rows, colWidths=col_w, hAlign="LEFT")
-    st = TableStyle(
-        [
-            ("BACKGROUND", (0, 0), (-1, 0), C_ORANGE),
-            ("TEXTCOLOR", (0, 0), (-1, 0), C_WHITE),
-            ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
-            ("FONTSIZE", (0, 0), (-1, -1), 8),
-            ("ALIGN", (0, 0), (-1, 0), "CENTER"),
-            ("ALIGN", (0, 1), (2, -1), "CENTER"),
-            ("TOPPADDING", (0, 0), (-1, -1), 4),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
-            ("LEFTPADDING", (0, 0), (-1, -1), 6),
-            ("RIGHTPADDING", (0, 0), (-1, -1), 6),
-            ("GRID", (0, 0), (-1, -1), 0.3, C_GREY_MID),
-            ("ROWBACKGROUNDS", (0, 1), (-1, -1), [C_WHITE, C_GREY_BG]),
-            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-        ]
-    )
-    for cmd in style_cmds:
-        st.add(*cmd)
-    t.setStyle(st)
-    elems.append(t)
+    elems.append(_taula_de_files(absencies, TIPUS_LABELS, C_ORANGE, [_("Tipus"), _("Substitut")], finals, 5))
     elems.append(Spacer(1, 0.4 * cm))
     return elems
 
@@ -503,36 +438,45 @@ def _taula_substitucions_fetes(subs: list) -> list:
         Spacer(1, 0.2 * cm),
     ]
 
-    headers = [_("Data"), _("Dia"), _("Hora"), _("Grup"), _("Assignatura"), _("Professor absent"), _("Tipus")]
-    rows = [headers]
+    def finals(s, tipus_lbl):
+        return [_cella(s.professor_absent or "—"), tipus_lbl]
+
+    elems.append(_taula_de_files(subs, TIPUS_LABELS, C_TEAL, [_("Professor absent"), _("Tipus")], finals, 6))
+    elems.append(Spacer(1, 0.4 * cm))
+    return elems
+
+
+def _taula_de_files(files: list, tipus_labels: dict, color, capcaleres_finals: list, finals, col_tipus: int) -> Table:
+    """La taula de les dues seccions: data, dia, hora, grup i assignatura, i
+    les dues columnes de cada secció (`finals`); el tipus, en color i negreta."""
+    rows = [[_("Data"), _("Dia"), _("Hora"), _("Grup"), _("Assignatura"), *capcaleres_finals]]
     style_cmds = []
-    for r_idx, s in enumerate(sorted(subs, key=lambda x: (x["data"], x.get("hora", ""))), start=1):
-        tipus_lbl, tipus_color = TIPUS_LABELS.get(s["tipus_absencia"], (s["tipus_absencia"], C_GREY_TXT))
+    for r_idx, f in enumerate(sorted(files, key=lambda x: (x.data, x.hora)), start=1):
+        tipus_lbl, tipus_color = tipus_labels.get(f.tipus_absencia, (f.tipus_absencia, C_GREY_TXT))
         rows.append(
             [
-                _fmt_data(s["data"]),
-                _dia_setmana(s["data"])[:3],
-                s.get("hora", ""),
-                s.get("grup", "") or "—",
-                s.get("assignatura", "") or "—",
-                s.get("professor_absent", "") or "—",
-                tipus_lbl,
+                _fmt_data(f.data),
+                _dia_curt(f.data),
+                f.hora,
+                _cella(f.grup or "—"),
+                _cella(f.assignatura or "—"),
+                *finals(f, tipus_lbl),
             ]
         )
-        style_cmds.append(("TEXTCOLOR", (6, r_idx), (6, r_idx), tipus_color))
-        style_cmds.append(("FONTNAME", (6, r_idx), (6, r_idx), "Helvetica-Bold"))
+        style_cmds.append(("TEXTCOLOR", (col_tipus, r_idx), (col_tipus, r_idx), tipus_color))
+        style_cmds.append(("FONTNAME", (col_tipus, r_idx), (col_tipus, r_idx), "Helvetica-Bold"))
 
-    col_w = [2.2 * cm, 1.0 * cm, 1.5 * cm, 1.8 * cm, 4.8 * cm, 4.3 * cm, 2.2 * cm]
-    t = Table(rows, colWidths=col_w, hAlign="LEFT")
+    amples = [2.2 * cm, 4.3 * cm] if col_tipus == 5 else [4.3 * cm, 2.2 * cm]
+    t = Table(rows, colWidths=[2.2 * cm, 1.0 * cm, 1.5 * cm, 1.8 * cm, 4.8 * cm, *amples], hAlign="LEFT")
     st = TableStyle(
         [
-            ("BACKGROUND", (0, 0), (-1, 0), C_TEAL),
+            ("BACKGROUND", (0, 0), (-1, 0), color),
             ("TEXTCOLOR", (0, 0), (-1, 0), C_WHITE),
             ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
             ("FONTSIZE", (0, 0), (-1, -1), 8),
             ("ALIGN", (0, 0), (-1, 0), "CENTER"),
             ("ALIGN", (0, 1), (2, -1), "CENTER"),
-            ("ALIGN", (6, 1), (6, -1), "CENTER"),
+            *([("ALIGN", (6, 1), (6, -1), "CENTER")] if col_tipus == 6 else []),
             ("TOPPADDING", (0, 0), (-1, -1), 4),
             ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
             ("LEFTPADDING", (0, 0), (-1, -1), 6),
@@ -545,21 +489,19 @@ def _taula_substitucions_fetes(subs: list) -> list:
     for cmd in style_cmds:
         st.add(*cmd)
     t.setStyle(st)
-    elems.append(t)
-    elems.append(Spacer(1, 0.4 * cm))
-    return elems
+    return t
 
 
 def generar_informe_professors_pdf(
     professors_data: list,
     nom_centre: str,
-    data_inici: str,
-    data_final: str,
-    hores_xml: list = None,
+    data_inici: date,
+    data_final: date,
+    hores_xml: list[str] | None = None,
     mostrar_taules: bool = False,
     export_dir: str = "exports",
     lang: str = "ca",
-    hores_triades: list = None,
+    hores_triades: list[str] | None = None,
 ) -> str:
     """Amb `hores_triades` (el filtre per hores), la capçalera de cada
     professor diu quines són."""
@@ -567,17 +509,11 @@ def generar_informe_professors_pdf(
     export_path = Path(export_dir)
     export_path.mkdir(parents=True, exist_ok=True)
 
-    ts = datetime.now().strftime("%y%m%d_%H%M%S")
+    ts = rellotge.ara().strftime("%y%m%d_%H%M%S")
     filename = export_path / f"informe_professors_{ts}.pdf"
 
-    def fmt(d):
-        try:
-            return datetime.strptime(d, "%Y-%m-%d").strftime("%d/%m/%Y")
-        except (ValueError, TypeError):
-            return d
-
-    periode = f"{fmt(data_inici)} – {fmt(data_final)}"
-    timestamp = datetime.now().strftime("%d/%m/%Y %H:%M")
+    periode = f"{_fmt_data(data_inici)} – {_fmt_data(data_final)}"
+    timestamp = rellotge.ara().strftime("%d/%m/%Y %H:%M")
 
     doc = SimpleDocTemplate(
         str(filename),
@@ -599,17 +535,16 @@ def generar_informe_professors_pdf(
         absencies = p["absencies"]
         subs_fetes = p["substitucions_fetes"]
 
-        abs_normals = [a for a in absencies if a["tipus_absencia"] == "ABSENCIA"]
-        serveis = [a for a in absencies if a["tipus_absencia"] == "SERVEI"]
-        cobertes = [a for a in absencies if (a.get("substitut") or "").strip()]
-        pendents = [a for a in absencies if not (a.get("substitut") or "").strip()]
+        # Les absències i els serveis del professor (absencies_i_serveis): la
+        # mateixa cobertura que l'informe de direcció
+        c = cobertura(absencies)
 
         story += _capçalera_professor(nom, periode, timestamp, hores_triades)
         story += _kpi_professor(
-            abs_count=len(abs_normals),
-            serv_count=len(serveis),
-            cobertes=len(cobertes),
-            pendents=len(pendents),
+            abs_count=c["absencies"],
+            serv_count=c["serveis"],
+            cobertes=c["cobertes"],
+            pendents=c["a_cobrir"] - c["cobertes"],
             subs_fetes=len(subs_fetes),
         )
         story += _grid_horari(absencies, subs_fetes, hores_xml)

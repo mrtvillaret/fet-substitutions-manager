@@ -17,8 +17,8 @@ taula. Només surten les hores que tenen alguna fila (o, amb l'espai per
 escriure a mà, les que en podrien tenir).
 """
 
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Callable, Dict, List
 
 from reportlab.lib import colors
 from reportlab.lib.styles import ParagraphStyle
@@ -26,14 +26,18 @@ from reportlab.lib.units import cm
 from reportlab.platypus import Paragraph, Spacer, Table, TableStyle
 
 from i18n_setup import translate as _
+from pdf.text import _text
+from substitucions.files import FilaSubstitucio
+from textos import ordre_de_les_hores
+from vigilancies.files import FilaVigilancia
 
 
 @dataclass(frozen=True)
-class TipusTaula:
+class TipusTaula[Fila: (FilaSubstitucio, FilaVigilancia)]:
     """Què posa cada tipus de fila a les columnes lògiques."""
 
-    etiquetes: Dict[str, str]  # columna lògica -> etiqueta (sense traduir)
-    valors: Callable[[dict], Dict[str, str]]  # fila -> {columna lògica: text}
+    etiquetes: dict[str, str]  # columna lògica -> etiqueta (sense traduir)
+    valors: Callable[[Fila], dict[str, str]]  # fila -> {columna lògica: text}
 
 
 # Valors del perfil d'impressió si el perfil no els té
@@ -49,64 +53,47 @@ PER_DEFECTE = {
     "hour_line_width": 1.5,
     "person_color": "#2c3e50",
     "vigilances_row_bg": "#fcf3d4",
+    "conflict_color": "#c0392b",
+    # PDF de disponibles: els absents, els ocupats (substitueixen o vigilen) i les etiquetes de
+    # categoria. Contrast ≥ 4,5:1 sobre blanc amb el mateix to (abans 3,19, 2,54 i 2,56: #d97706,
+    # #9ca3af i #94a3b8)
+    "absent_color": "#b16105",
+    "busy_color": "#6d7787",
+    "category_color": "#637895",
+    "use_header_line": False,
 }
 # Amb compressió, la lletra i els espais es redueixen
 REDUCCIO_COMPRESSIO = 0.85
 
 
-def _text(valor) -> str:
-    from pdf.engine import _text as text_segur
-
-    return text_segur(valor)
-
-
-def _valors_substitucio(sub: dict) -> dict:
-    substitut = sub.get("substitut", "") or ""
-    if substitut in ("---", "PENDENT"):  # els pendents no s'hi escriuen
-        substitut = ""
-    grup = sub.get("grup", "") or ""
-    aula = sub.get("aula", "") or ""
+def _valors_substitucio(sub: FilaSubstitucio) -> dict[str, str]:
+    substitut = sub.substitut or ""
+    grup = sub.grup or ""
+    aula = sub.aula or ""
     return {
-        "hora": sub.get("hora", "") or "",
-        "qui": sub.get("professor_absent", sub.get("professor", "")),
+        "hora": sub.hora or "",
+        "qui": sub.professor_absent,
         "on": f"{grup} ({aula})" if aula and grup else grup,  # mai l'aula sola, sense grup
-        "assignatura": sub.get("assignatura"),
+        "assignatura": sub.assignatura,
         "persona": substitut,
-        "observacions": sub.get("comentaris"),
+        "observacions": sub.comentaris,
     }
 
 
-def curs_vigilancia(vig: dict) -> str:
-    """Curs que es mostra d'una vigilància: el nivell, o el que es dedueix del grup."""
-    nivell = vig.get("nivell", "")
-    # Don't show "GENERAL" as course - it's for special vigilances
-    if nivell == "GENERAL":
-        nivell = ""
-    # Only show level if there's an explicit group selection
-    if not nivell:
-        grup = vig.get("grups", "") or vig.get("grup", "")
-        # ONLY extract level from explicit group selection, NOT from aula
-        if grup and "-" in grup:
-            parts = grup.split("-")
-            if len(parts) >= 2:
-                if parts[1] == "ESO":
-                    nivell = f"{parts[0]}{'r' if parts[0] in ['1', '3'] else 't'} ESO"
-                elif parts[1] == "BATX":
-                    nivell = f"{parts[0]}{'r' if parts[0] == '1' else 'n'} BATX"
-    return nivell
+def curs_vigilancia(vig: FilaVigilancia) -> str:
+    """Nom del nivell de la vigilància, tal com està configurat."""
+    return vig.nivell or ""
 
 
-def _valors_vigilancia(vig: dict) -> dict:
-    vigilant = vig.get("vigilant", "") or ""
-    if vigilant.startswith("-- selecciona"):  # el text del desplegable no és un vigilant
-        vigilant = ""
+def _valors_vigilancia(vig: FilaVigilancia) -> dict[str, str]:
+    vigilant = vig.vigilant or ""
     return {
-        "hora": vig.get("hora", "") or "",
+        "hora": vig.hora or "",
         "qui": curs_vigilancia(vig),
-        "on": vig.get("aula"),
-        "assignatura": vig.get("tipus", ""),
+        "on": vig.aula,
+        "assignatura": _("VIGILÀNCIA") if vig.tipus == "VIGILÀNCIA" else vig.tipus,  # el tipus fix, traduït
         "persona": vigilant,
-        "observacions": vig.get("comentaris"),
+        "observacions": vig.comentaris,
     }
 
 
@@ -135,7 +122,7 @@ VIGILANCIES = TipusTaula(
 )
 
 
-NOTA_VIGILANCIES = "Les files en cursiva amb fons de color són vigilàncies d'examen."
+NOTA_VIGILANCIES = "En cursiva i amb fons de color: exàmens, activitats especials…"
 
 
 class EstilsPdf:
@@ -147,16 +134,11 @@ class EstilsPdf:
         perfil = {**PER_DEFECTE, **{k: v for k, v in exp._get_profile_colors().items() if v is not None}}
         self.perfil = perfil
         self.mida = exp.mida_lletra
-        self.comprimit = bool(getattr(exp, "_auto_compression_active", False))
+        self.comprimit = exp._auto_compression_active
+        self.blocs_partibles = exp.blocs_partibles
         f = self.mida * (REDUCCIO_COMPRESSIO if self.comprimit else 1)
         self.f = f
-        particio = dict(
-            hyphenationLang=exp.hyphen_language_code if exp.hyphen_lang else None,
-            embeddedHyphenation=1 if exp.hyphen_lang else 0,
-        )
-        base = dict(
-            parent=exp.styles["Normal"], fontSize=10 * f, leading=12 * f, alignment=1, fontName="Helvetica", **particio
-        )
+        base = dict(parent=exp.styles["Normal"], fontSize=10 * f, leading=12 * f, alignment=1, fontName="Helvetica")
         color = colors.HexColor
         self.cel = ParagraphStyle("Cel", **base)
         self.cel_vig = ParagraphStyle("CelVig", **{**base, "fontName": "Helvetica-Oblique"})
@@ -224,10 +206,11 @@ class EstilsPdf:
 
     def separacio_hora(self, inici: int, fi: int) -> list:
         """El bloc d'una hora a la taula del dia: l'hora a la primera columna,
-        amb fons, i una línia gruixuda a sobre; no es parteix entre pàgines."""
+        amb fons, i una línia gruixuda a sobre; no es parteix entre pàgines (si un no hi cap, tots es
+        poden partir: PDFCompletExporter.exportar)."""
         return [
             ("SPAN", (0, inici), (0, fi)),
-            ("NOSPLIT", (0, inici), (-1, fi)),
+            *([] if self.blocs_partibles else [("NOSPLIT", (0, inici), (-1, fi))]),
             ("BACKGROUND", (0, inici), (0, fi), colors.HexColor(self.perfil["hour_bg"])),
             (
                 "LINEABOVE",
@@ -248,7 +231,9 @@ def etiqueta(columna: str, tipus_taula) -> str:
     return subs if subs == vigs else f"{subs} / {vigs}"
 
 
-def _fila(est: EstilsPdf, tipus: TipusTaula, dada: dict, columnes: list, marcada: bool) -> list:
+def _fila[Fila: (FilaSubstitucio, FilaVigilancia)](
+    est: EstilsPdf, tipus: TipusTaula[Fila], dada: Fila, columnes: list, marcada: bool
+) -> list:
     """Una fila de dades; `marcada`: vigilància en un PDF amb substitucions
     (cursiva i fons de color)."""
     valors = tipus.valors(dada)
@@ -270,7 +255,7 @@ def _amplades(columnes: list, amb_hores_davant: bool) -> list:
     return [amples[c] * cm for c in columnes]
 
 
-def taula_del_dia(exp, dades_per_hora: Dict, espai_a_ma: bool, combinada: bool, tipus_sol=None) -> list:
+def taula_del_dia(exp, dades_per_hora: dict, espai_a_ma: bool, combinada: bool, tipus_sol=None) -> list:
     """Format «taula del dia»: una taula per a tot el dia, amb l'hora a la
     primera columna; la capçalera es repeteix a cada pàgina. `combinada`:
     substitucions i vigilàncies juntes; si no, `tipus_sol` diu quin tipus hi ha."""
@@ -284,7 +269,7 @@ def taula_del_dia(exp, dades_per_hora: Dict, espai_a_ma: bool, combinada: bool, 
 
     hores = [
         h
-        for h in exp.hores
+        for h in hores_del_dia(exp.hores, dades_per_hora)
         if (h in dades_per_hora and (dades_per_hora[h]["substitucions"] or dades_per_hora[h]["vigilancies"]))
         or (espai_a_ma and exp._pot_tenir_substitucions(h))
     ]
@@ -307,14 +292,21 @@ def taula_del_dia(exp, dades_per_hora: Dict, espai_a_ma: bool, combinada: bool, 
         fi = len(files) - 1
         if fi < inici:
             continue
-        files[inici][0] = Paragraph(_text(hora), est.hora)
+        files[inici][0] = Paragraph(_text(hora or _("Sense hora")), est.hora)
         for r in range(inici + 1, fi + 1):
             files[r][0] = ""
         ordres += est.separacio_hora(inici, fi)
 
     if len(files) == 1:
         return []
-    taula = Table(files, colWidths=_amplades(columnes, True), rowHeights=alcades, repeatRows=1)
+    # Amb els blocs partibles, ReportLab també ha de poder partir la cel·la de l'hora (SPAN)
+    taula = Table(
+        files,
+        colWidths=_amplades(columnes, True),
+        rowHeights=alcades,
+        repeatRows=1,
+        splitInRow=int(est.blocs_partibles),
+    )
     taula.setStyle(TableStyle(ordres))
     contingut = [taula]
     if combinada and hi_ha_vigilancies:
@@ -322,7 +314,13 @@ def taula_del_dia(exp, dades_per_hora: Dict, espai_a_ma: bool, combinada: bool, 
     return contingut
 
 
-def taula_per_hores(exp, files: List[dict], tipus: TipusTaula, files_en_blanc: int = 0, marcada: bool = False):
+def taula_per_hores[Fila: (FilaSubstitucio, FilaVigilancia)](
+    exp,
+    files: list[Fila],
+    tipus: TipusTaula[Fila],
+    files_en_blanc: int = 0,
+    marcada: bool = False,
+):
     """La taula d'una hora del format «una secció per hora», amb els mateixos
     estils que la taula del dia. `marcada`: vigilàncies en un PDF amb
     substitucions (cursiva i fons de color). `files_en_blanc`: files buides al
@@ -347,7 +345,16 @@ def taula_per_hores(exp, files: List[dict], tipus: TipusTaula, files_en_blanc: i
     return taula
 
 
-def contingut_del_dia(exp, dades_per_hora: Dict, espai_a_ma: bool, combinada: bool, tipus_sol=None) -> list:
+def hores_del_dia(hores: list[str], dades_per_hora: dict) -> list[str]:
+    """Les hores de l'horari i, al final, les de les dades que no hi són (com
+    la pantalla): una fila desada a una franja que l'XML ja no té també surt. Les
+    vigilàncies sense hora (clau buida), al començament."""
+    amb_files = {h for h, d in dades_per_hora.items() if d["substitucions"] or d["vigilancies"]}
+    ordre = ordre_de_les_hores(hores)
+    return sorted({*hores, *amb_files}, key=lambda h: (h != "", ordre(h)))  # «Sense hora», la primera
+
+
+def contingut_del_dia(exp, dades_per_hora: dict, espai_a_ma: bool, combinada: bool, tipus_sol=None) -> list:
     """El contingut d'un dia en el format triat (exp.format_dia): la taula del
     dia o una secció per hora. El fan servir el PDF del dia i l'interval."""
     if exp.format_dia:
@@ -355,12 +362,13 @@ def contingut_del_dia(exp, dades_per_hora: Dict, espai_a_ma: bool, combinada: bo
     est = EstilsPdf(exp)
     contingut = []
     hi_ha_vigilancies = False
-    for hora in exp.hores:
+    for hora in hores_del_dia(exp.hores, dades_per_hora):
         dades = dades_per_hora.get(hora, {"substitucions": [], "vigilancies": []})
         te_files = dades["substitucions"] or dades["vigilancies"]
         if not te_files and not (espai_a_ma and exp._pot_tenir_substitucions(hora)):
             continue
-        contingut.append(Paragraph(_("Hora {hora}").format(hora=hora), est.titol_hora))
+        titol = _("Hora {hora}").format(hora=_text(hora)) if hora else _("Sense hora")
+        contingut.append(Paragraph(titol, est.titol_hora))
         if dades["substitucions"] or espai_a_ma:
             blanc = (1 if dades["substitucions"] else 2) if espai_a_ma else 0
             contingut.append(taula_per_hores(exp, dades["substitucions"], SUBSTITUCIONS, blanc))

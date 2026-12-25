@@ -1,11 +1,12 @@
 """L'absència coberta i tots els seus efectes es desen en una transacció."""
 
-import uuid
 from datetime import date, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
 from suport_api import crea_app, crea_usuari, entra, nova_institucio
+from suport_noms import unic
+from suport_rellotge import AVUI
 
 from absencia_coberta import services
 from absencia_coberta.repositories import AbsenciaCobertaRepository
@@ -16,7 +17,6 @@ from substitucions.repositories import SubstitucioRepository
 from vigilancies.repositories import VigilanciaRepository
 from vigilancies.router import router as vigilancies_router
 
-AVUI = date.today()
 FUTUR = (AVUI + timedelta(days=7 - AVUI.weekday())).isoformat()
 PASSAT = (AVUI - timedelta(days=AVUI.weekday() + 7)).isoformat()
 URL = "/api/absencies-cobertes"
@@ -30,7 +30,7 @@ def centre():
 
 @pytest.fixture
 def client(centre):
-    nom = f"admin_{uuid.uuid4().hex[:8]}"
+    nom = f"admin_{unic()}"
     crea_usuari(nom, centre, "admin")
     client_sense_excepcions = TestClient(APP, base_url="https://testserver", raise_server_exceptions=False)
     return entra(client_sense_excepcions, nom)
@@ -70,11 +70,15 @@ def _prepara_efectes(client):
 
 def _bolcat(centre):
     with get_data_db_session(centre) as db:
-        vigilancies = [v for files in VigilanciaRepository.get_by_date(db, FUTUR).values() for v in files]
+        vigilancies = [
+            v for files in VigilanciaRepository.get_by_date(db, date.fromisoformat(FUTUR)).values() for v in files
+        ]
         return {
             "absencies_cobertes": AbsenciaCobertaRepository.get_all(db),
-            "vigilancies": sorted(vigilancies, key=lambda fila: fila["id"]),
-            "substitucions": sorted(SubstitucioRepository.get_by_date(db, FUTUR), key=lambda fila: fila["id"]),
+            "vigilancies": sorted(vigilancies, key=lambda fila: fila.id),
+            "substitucions": sorted(
+                SubstitucioRepository.get_by_date(db, date.fromisoformat(FUTUR)), key=lambda fila: fila.id
+            ),
         }
 
 
@@ -95,7 +99,7 @@ def test_crear_desfa_l_absencia_i_tots_els_efectes_si_falla_a_mig_aplicar(client
 
     resposta = client.post(
         URL,
-        json={"professor": "Prof 3", "data_inici": PASSAT, "data_final": FUTUR, "motiu": ""},
+        json={"professor": "Prof 3", "data_inici": PASSAT, "data_final": FUTUR},
     )
 
     assert resposta.status_code == 500
@@ -105,7 +109,7 @@ def test_crear_desfa_l_absencia_i_tots_els_efectes_si_falla_a_mig_aplicar(client
 def test_editar_desfa_l_edicio_i_tots_els_efectes_si_falla_a_mig_aplicar(client, centre, monkeypatch):
     resposta = client.post(
         URL,
-        json={"professor": "Prof 3", "data_inici": PASSAT, "data_final": PASSAT, "motiu": "Inicial"},
+        json={"professor": "Prof 3", "data_inici": PASSAT, "data_final": PASSAT},
     )
     assert resposta.status_code == 200, resposta.text
     absencia_id = resposta.json()["id"]
@@ -115,7 +119,7 @@ def test_editar_desfa_l_edicio_i_tots_els_efectes_si_falla_a_mig_aplicar(client,
 
     resposta = client.put(
         f"{URL}/{absencia_id}",
-        json={"professor": "Prof 3", "data_inici": PASSAT, "data_final": FUTUR, "motiu": "Editada"},
+        json={"professor": "Prof 3", "data_inici": PASSAT, "data_final": FUTUR},
     )
 
     assert resposta.status_code == 500

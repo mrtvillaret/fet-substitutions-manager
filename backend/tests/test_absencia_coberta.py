@@ -7,12 +7,12 @@ Dilluns 20/04/2026, horari d'exemple: Prof 15 fa Anglès a les 10:00 (3-ESO-A).
 """
 
 import copy
-import uuid
 import xml.etree.ElementTree as ET
 
 import pytest
 from fastapi import Depends
 from suport_api import XML_EXEMPLE, client_per, crea_app, crea_usuari, entra, nova_institucio
+from suport_noms import unic
 
 from absencia_coberta.router import router as absencia_coberta_router
 from auth.dependencies import require_admin
@@ -41,13 +41,13 @@ def _client(amb_substitut):
         substitut.set("name", "Substitut 1")
         arrel.append(substitut)
         arbre.write(get_data_dir_for_institucio(centre) / "teachers.xml", encoding="utf-8")
-    nom = f"admin_{uuid.uuid4().hex[:8]}"
+    nom = f"admin_{unic()}"
     crea_usuari(nom, centre, "admin")
     return entra(client_per(APP), nom)
 
 
 def _desa(client):
-    resp = client.post(URL, json={"professor": "Prof 15", "data_inici": DILLUNS, "data_final": DILLUNS, "motiu": ""})
+    resp = client.post(URL, json={"professor": "Prof 15", "data_inici": DILLUNS, "data_final": DILLUNS})
     assert resp.status_code == 200, resp.text
     return resp.json()
 
@@ -67,7 +67,7 @@ def test_amb_el_substitut_a_l_xml_no_hi_ha_cap_avis():
 def test_l_avis_tambe_surt_en_editar_la():
     client = _client(amb_substitut=False)
     baixa_id = _desa(client)["id"]
-    resp = client.put(f"{URL}/{baixa_id}", json={"motiu": "Llarga"})
+    resp = client.put(f"{URL}/{baixa_id}", json={"professor": "Prof 15"})
     assert resp.status_code == 200 and resp.json()["avisos"]
 
 
@@ -77,9 +77,20 @@ def test_una_absencia_coberta_creada_surt_a_la_llista():
     assert [a["professor"] for a in client.get(URL).json()["absencies_cobertes"]] == ["Prof 15"]
 
 
+def test_un_motiu_enviat_s_ignora_com_qualsevol_camp_desconegut():
+    # Minimització de dades: el motiu (text lliure) ja no es demana ni es desa
+    client = _client(amb_substitut=True)
+    cos = {"professor": "Prof 15", "data_inici": DILLUNS, "data_final": DILLUNS, "motiu": "text lliure"}
+    absencia_id = client.post(URL, json=cos).json()["id"]
+    assert client.put(f"{URL}/{absencia_id}", json={"motiu": "un altre"}).status_code == 200
+    assert client.get(URL).json()["absencies_cobertes"] == [
+        {"id": absencia_id, "professor": "Prof 15", "data_inici": DILLUNS, "data_final": DILLUNS}
+    ]
+
+
 def test_editar_o_esborrar_una_absencia_coberta_que_no_hi_es_dona_404():
     client = _client(amb_substitut=False)
-    assert client.put(f"{URL}/999999", json={"motiu": "x"}).status_code == 404
+    assert client.put(f"{URL}/999999", json={"professor": "Prof 15"}).status_code == 404
     assert client.delete(f"{URL}/999999").status_code == 404
 
 
@@ -88,3 +99,28 @@ def test_esborrar_una_absencia_coberta_la_treu_de_la_llista():
     absencia_id = _desa(client)["id"]
     assert client.delete(f"{URL}/{absencia_id}").status_code == 200
     assert client.get(URL).json() == {"absencies_cobertes": []}
+
+
+def test_unes_dates_invertides_donen_400_en_crear_i_en_editar_una_sola_data():
+    # Codex (revisió 5, I3.5): es desaven, i el professor deixava de constar com a cobert
+    client = _client(amb_substitut=False)
+    invertida = client.post(URL, json={"professor": "Prof 15", "data_inici": "2026-04-21", "data_final": DILLUNS})
+    assert (invertida.status_code, invertida.json()["codi"]) == (400, "interval_invertit")
+    absencia = _desa(client)["id"]
+    escurcada = client.put(f"{URL}/{absencia}", json={"data_final": "2026-04-19"})
+    assert (escurcada.status_code, escurcada.json()["codi"]) == (400, "interval_invertit")
+    assert [(a["data_inici"], a["data_final"]) for a in client.get(URL).json()["absencies_cobertes"]] == [
+        (DILLUNS, DILLUNS)
+    ]
+
+
+@pytest.mark.parametrize("professor", ["   ", "Prof 15x"])
+def test_un_professor_buit_o_que_no_es_a_l_horari_del_periode_dona_400(professor):
+    # Codex (revisió 5, I3.6): es desava sense avís, i el de l'horari continuava sense cobrir
+    client = _client(amb_substitut=False)
+    resp = client.post(URL, json={"professor": professor, "data_inici": DILLUNS, "data_final": DILLUNS})
+    assert (resp.status_code, resp.json()["codi"]) == (400, "absencia_coberta_professor_fora_horari")
+    absencia = _desa(client)["id"]
+    canvi = client.put(f"{URL}/{absencia}", json={"professor": professor})
+    assert (canvi.status_code, canvi.json()["codi"]) == (400, "absencia_coberta_professor_fora_horari")
+    assert [a["professor"] for a in client.get(URL).json()["absencies_cobertes"]] == ["Prof 15"]

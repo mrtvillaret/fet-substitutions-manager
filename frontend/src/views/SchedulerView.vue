@@ -1,8 +1,271 @@
-<template src="./scheduler/SchedulerView.template.html"></template>
+<template>
+  <div class="scheduler-view">
+    <header class="view-header">
+      <div class="header-left">
+        <Button id="btn-home" icon="pi pi-home" :aria-label="t('app.tabs.substitucions')" class="p-button-rounded p-button-text p-button-lg" @click="tornarGestor" />
+        <div>
+          <h1><i class="pi pi-send icona-text" aria-hidden="true"></i>{{ t('scheduler.view.title') }}</h1>
+        </div>
+      </div>
+      <div class="header-actions">
+        <Button v-if="result" :label="t('scheduler.view.actions.printPdf')" icon="pi pi-print" class="p-button-text" @click="imprimirHorari" />
+        <Button v-if="result" id="btn-pub-vigs" :label="t('scheduler.publish.publishButton')" icon="pi pi-upload" class="p-button-success" @click="publicarVigilancies" />
+        <Button v-if="intentsLog.length" :label="t('scheduler.view.actions.attempts')" icon="pi pi-chart-line" class="p-button-text" @click="mostrarDialogIntents = true" />
+      </div>
+    </header>
+
+    <AvisSenseHorari v-if="senseXml" />
+    <div v-show="!senseXml" ref="stepperContainerRef" class="stepper-container content-card">
+      <Steps :model="passos" :activeStep="pasActiu" @update:activeStep="pasActiu = $event" :readonly="false" />
+    </div>
+
+    <Message v-if="carregaFallida" severity="error" class="carrega-fallida">
+      {{ t('scheduler.view.loadFailed') }}
+      <Button :label="t('scheduler.view.actions.reload')" icon="pi pi-refresh" size="small" outlined :loading="loading" @click="carrega" />
+    </Message>
+
+    <AvisErrorCarrega v-if="avisDesament" class="desament-fallit" :missatge="avisDesament" @reintenta="desaPendents()" />
+
+    <div class="step-content" v-if="config && !senseXml">
+      <!-- Dates d'un curs anterior -->
+      <Message v-if="(pasActiu === 0 || pasActiu === 4) && cursAnterior" severity="warn">
+        {{ t('scheduler.view.previousCourse', { cursos: cursAnterior.cursos.join(', '), actual: cursAnterior.curs_actual }) }}
+      </Message>
+
+      <!-- Quin horari (XML) es fa servir: el de la primera data planificada -->
+      <Message v-if="(pasActiu === 0 || pasActiu === 4) && horariPlanificacio?.versio_des_de && !horariPlanificacio.sense_dates"
+               severity="info">
+        {{ t('scheduler.view.scheduleUsed', { data: dataAmbAny(horariPlanificacio.data_referencia), desDe: dataAmbAny(horariPlanificacio.versio_des_de) }) }}
+      </Message>
+      <Message v-if="(pasActiu === 0 || pasActiu === 4) && horariPlanificacio?.canvi_horari" severity="warn">
+        {{ t('scheduler.view.scheduleChanges', { canvi: dataAmbAny(horariPlanificacio.canvi_horari), data: dataAmbAny(horariPlanificacio.data_referencia) }) }}
+      </Message>
+
+      <!-- Horari recuperat (l'últim generat o editat) -->
+      <Message v-if="pasActiu === 4 && result && result === resultatRecuperat" severity="info">
+        {{ t('scheduler.view.lastResult', { data: ultimResultatDesat }) }}
+      </Message>
+
+      <!-- PAS 0: CONFIGURACIÓ D'EXÀMENS PER NIVELL -->
+      <SchedulerStepConfig
+        v-if="pasActiu === 0"
+        :config="config"
+        :nivells-actius="genConfig.nivells_actius"
+        :dates-per-nivell-model="datesPerNivellModel"
+        :llista-hores-disponibles="llistaHoresDisponibles"
+        :on-dates-change="onDatesChange"
+        :get-dates-per-nivell-ordenades="getDatesPerNivellOrdenades"
+        :format-data-curta="formatDataCurta"
+        :format-data-sencera="formatDataSencera"
+        :is-alliberat="isAlliberat"
+        :toggle-alliberat="toggleAlliberat"
+        :is-inici-examen="isIniciExamen"
+        :toggle-inici-examen="toggleIniciExamen"
+        :inici-no-hi-cap="iniciNoHiCap"
+        :mostrar-menu-columna="mostrarMenuColumna"
+        :mostrar-menu-fila="mostrarMenuFila"
+        @update:nivellsActius="(value) => { genConfig.nivells_actius = value; onNivellsChange() }"
+      />
+
+      <!-- Menús contextuals per accions ràpides -->
+      <Menu ref="menuFila" :model="menuFilaItems" :popup="true" />
+      <Menu ref="menuColumna" :model="menuColumnaItems" :popup="true" />
+      <ConfirmDialog />
+
+      <!-- Restriccions amb assignatures que ja no existeixen (curs anterior) -->
+      <Message v-if="(pasActiu === 1 || pasActiu === 2) && assignaturesInexistents.length" severity="warn">
+        <div>{{ t('scheduler.view.staleSubjects.text') }} <strong>{{ assignaturesInexistents.join(', ') }}</strong></div>
+        <Button :label="t('scheduler.view.staleSubjects.remove')" icon="pi pi-trash" size="small" severity="warn"  @click="treureAssignaturesInexistents" />
+      </Message>
+
+      <!-- PAS 1: AGRUPACIONS -->
+      <SchedulerStepGroups
+        v-if="pasActiu === 1"
+        :filtre-nivell-agrupacio="filtreNivellAgrupacio"
+        :nivells-filtre-options="nivellsFiltreOptions"
+        :sessions-soltes="sessionsSoltes"
+        :agrupacions-filtrades="agrupacionsFiltrades"
+        :obrir-dialog-agrupacio="obrirDialogAgrupacio"
+        :eliminar-agrupacio="eliminarAgrupacio"
+        @update:filtreNivellAgrupacio="filtreNivellAgrupacio = $event"
+      />
+
+      <!-- PAS 2: RESTRICCIONS -->
+      <SchedulerStepRestrictions
+        v-if="pasActiu === 2"
+        :durada-titular="config?.durada_titular ?? 1"
+        :durada-examen="duradaExamen"
+        :durades-grups="duradesGrups"
+        :obrir-dialog-durada="obrirDialogDurada"
+        :obrir-editar-durada-grup="obrirEditarDuradaGrup"
+        :eliminar-durada-grup="eliminarDuradaGrup"
+        :restriccions-professors="restriccionsProfessors"
+        :restriccions-dies-hores="restriccionsDiesHores"
+        :restriccions-preferencies="restriccionsPreferencies"
+        :restriccions-incompatibilitats="restriccionsIncompatibilitats"
+        :llista-professors="llistaProfessors"
+        :professors-horari-estricte="professorsHorariEstricte"
+        :pesos="pesos"
+        :pesos-info="pesosInfo"
+        :costos-professors="costosProfessors"
+        :costos-info="costosInfo"
+        :costos-professors-individuals="costosProfessorsIndividuals"
+        :to-dom-id="toDomId"
+        :obrir-dialog-professor="obrirDialogProfessor"
+        :eliminar-restriccio="eliminarRestriccio"
+        :obrir-dialog-dia-hora="obrirDialogDiaHora"
+        :obrir-dialog-preferencia-dia="obrirDialogPreferenciaDia"
+        :eliminar-preferencia="eliminarPreferencia"
+        :obrir-dialog-incompatibilitat="obrirDialogIncompatibilitat"
+        :obrir-dialog-cost-professor="obrirDialogCostProfessor"
+        :eliminar-cost-professor="eliminarCostProfessor"
+        @update:professorsHorariEstricte="professorsHorariEstricte = $event"
+        @update:peso="({ key, value }) => { pesos[key] = value }"
+        @update:costGlobal="({ key, value }) => { costosProfessors.globals[key] = value }"
+        @update:duradaTitular="(v) => { if (config) config.durada_titular = v }"
+        @update:duradaExamen="(v) => { duradaExamen = v }"
+      />
+
+      <!-- PAS 3: ANÀLISI -->
+      <SchedulerStepAnalysis
+        v-if="pasActiu === 3"
+        :analisi-loading="analisiLoading"
+        :analisi-result="analisiResult"
+        :analysis-active-index="analysisActiveIndex"
+        :analysis-tab-info="analysisTabInfo"
+        :per-slots-parsed="perSlotsParsed"
+        :per-sessio-parsed="perSessioParsed"
+        :professors-slot-parsed="professorsSlotParsed"
+        :analysis-fila-class="analysisFilaClass"
+        @analitzar="analitzarDisponibilitat"
+        @imprimir="imprimirAnalisi"
+        @update:analysis-active-index="analysisActiveIndex = $event"
+      />
+
+      <!-- PAS 4: RESULTATS -->
+      <SchedulerStepResults
+        v-if="pasActiu === 4"
+        :generating="generating"
+        :result="result"
+        :mode-edicio="modeEdicio"
+        :mostrar-parametres-avancats="mostrarParametresAvancats"
+        :gen-config="genConfig"
+        :motors="motors"
+        :main-params="mainParams"
+        :advanced-params="advancedParams"
+        :recompte-tooltip="recompteTooltip"
+        :recompte-totals-text="recompteTotalsText"
+        :incidencies-count="incidenciesCount"
+        :incidencies-agrupades="incidenciesAgrupades"
+        :logs-incidencies="logsIncidencies"
+        :hores-examen-config="horesExamenConfig"
+        :horaris-per-setmana="horarisPerSetmana"
+        :data-referencia-scheduler="dataReferenciaScheduler"
+        :selected-dates="selectedDates"
+        :format-local-date="formatLocalDate"
+        :get-slot-per-hora="getSlotPerHora"
+        :get-sessions-per-nivell="getSessionsPerNivell"
+        :get-nivell-class="getNivellClass"
+        :get-exams-unics="getExamsUnics"
+        :get-avisos-icons-examen="getAvisosIconsExamen"
+        :get-avisos-title-examen="getAvisosTitleExamen"
+        :format-incident-full="formatIncidentFull"
+        :format-incident-short="formatIncidentShort"
+        :on-horari-actualitzat="onHorariActualitzat"
+        :on-cost-changed="onCostChanged"
+        :pinned-noms="pinnedNoms"
+        :fixa-examens="fixaExamens"
+        :on-clear-pins="clearAllPins"
+        :config-ready="configReady"
+        @generar="generarHorari"
+        @update:modeEdicio="modeEdicio = $event"
+        @update:mostrarParametresAvancats="mostrarParametresAvancats = $event"
+        @update:genConfigField="({ key, value }) => { genConfig[key] = value }"
+      />
+    </div>
+
+    <SchedulerDialogs
+      :mostrar-dialog-durada="mostrarDialogDurada"
+      :editant-durada-id="editantDuradaId"
+      :formulari-durada="formulariDurada"
+      :desar-dialog-durada="desarDialogDurada"
+      :mostrar-dialog-professor="mostrarDialogProfessor"
+      :professor-editant-id="professorEditantId"
+      :formulari-professor="formulariProfessor"
+      :mostrar-dialog-dia-hora="mostrarDialogDiaHora"
+      :dia-hora-editant-id="diaHoraEditantId"
+      :formulari-dia-hora="formulariDiaHora"
+      :mostrar-dialog-preferencia-dia="mostrarDialogPreferenciaDia"
+      :preferencia-editant-id="preferenciaEditantId"
+      :formulari-preferencia="formulariPreferencia"
+      :mostrar-dialog-incompatibilitat="mostrarDialogIncompatibilitat"
+      :incompat-editant-id="incompatEditantId"
+      :formulari-incompat="formulariIncompat"
+      :mostrar-dialog-agrupacio="mostrarDialogAgrupacio"
+      :agrupacio-editant-id="agrupacioEditantId"
+      :formulari-agrupacio="formulariAgrupacio"
+      :mostrar-dialog-cost-professor="mostrarDialogCostProfessor"
+      :cost-professor-editant-id="costProfessorEditantId"
+      :formulari-cost-professor="formulariCostProfessor"
+      :mostrar-dialog-intents="mostrarDialogIntents"
+      :mostrar-dialog-incompat="mostrarDialogIncompat"
+      :llista-professors="llistaProfessors"
+      :llista-sessions="llistaSessions"
+      :dies-setmana="diesSetmana"
+      :dates-planificades="selectedDates.map(dataIso)"
+      :llista-hores-disponibles="llistaHoresDisponibles"
+      :tipus-preferencia-dia="tipusPreferenciaDia"
+      :sessions-filtrades="sessionsFiltrades"
+      :intents-log="intentsLog"
+      :best-intent="bestIntent"
+      :incompatibilitats="incompatibilitats.map(m => tradueixMissatge(m, t))"
+      :incompat-error-msg="tradueixMissatge(incompatErrorMsg, t)"
+      :explicacio-no-disponible="explicacioNoDisponible"
+      :avisos-incompat="avisosDeGrupsSenseNivell(result?.horari?.metadata?.logs, t)"
+      :desar-dialog-professor="desarDialogProfessor"
+      :desar-dialog-dia-hora="desarDialogDiaHora"
+      :desar-dialog-preferencia-dia="desarDialogPreferenciaDia"
+      :desar-dialog-incompatibilitat="desarDialogIncompatibilitat"
+      :desar-dialog-agrupacio="desarDialogAgrupacio"
+      :desar-dialog-cost-professor="desarDialogCostProfessor"
+      @update:formulariDurada="formulariDurada = $event"
+      @update:formulariProfessor="formulariProfessor = $event"
+      @update:formulariDiaHora="formulariDiaHora = $event"
+      @update:formulariPreferencia="formulariPreferencia = $event"
+      @update:formulariIncompat="formulariIncompat = $event"
+      @update:formulariAgrupacio="formulariAgrupacio = $event"
+      @update:formulariCostProfessor="formulariCostProfessor = $event"
+      @update:mostrarDialogDurada="mostrarDialogDurada = $event"
+      @update:mostrarDialogProfessor="mostrarDialogProfessor = $event"
+      @update:mostrarDialogDiaHora="mostrarDialogDiaHora = $event"
+      @update:mostrarDialogPreferenciaDia="mostrarDialogPreferenciaDia = $event"
+      @update:mostrarDialogIncompatibilitat="mostrarDialogIncompatibilitat = $event"
+      @update:mostrarDialogAgrupacio="mostrarDialogAgrupacio = $event"
+      @update:mostrarDialogCostProfessor="mostrarDialogCostProfessor = $event"
+      @update:mostrarDialogIntents="mostrarDialogIntents = $event"
+      @update:mostrarDialogIncompat="mostrarDialogIncompat = $event"
+    />
+
+    <PublicarVigilanciesDialog
+      v-model:visible="mostrarPublicarDialog"
+      :horari="result?.horari"
+      :setmanes="publicarSetmanes"
+      @publicat="onPublicat"
+    />
+
+    <footer v-if="!senseXml" class="footer-nav">
+      <Button :label="t('scheduler.view.actions.previous')" icon="pi pi-chevron-left" text @click="pasAnterior" :disabled="pasActiu === 0 || loading" />
+      <div class="spacer"></div>
+      <Button :label="t('scheduler.view.actions.next')" icon="pi pi-chevron-right" iconPos="right" @click="pasSeguent" :disabled="pasActiu === 4 || loading" />
+    </footer>
+  </div>
+</template>
 
 <script setup>
-import { ref, onMounted, onBeforeUnmount, computed, watch, nextTick } from 'vue'
-import axios from 'axios'
+import { avisaError } from '../api/errors.js'
+import { avisosDeGrupsSenseNivell, tradueixMissatge } from './scheduler/missatges.js'
+import { ref, onMounted, onBeforeUnmount, computed, watch, nextTick, provide } from 'vue'
+import * as apiPlanificador from '../api/planificador'
 import { ruta } from '../basePath'
 import { dataAmbAny, dataIso } from '../dates'
 import { useToast } from 'primevue/usetoast'
@@ -10,28 +273,35 @@ import { useI18n } from 'vue-i18n'
 
 import Steps from 'primevue/steps'
 import Button from 'primevue/button'
-import Toast from 'primevue/toast'
 import Menu from 'primevue/menu'
 import Message from 'primevue/message'
 import ConfirmDialog from 'primevue/confirmdialog'
+import { senseHorari } from '../dataTreball'
+import AvisSenseHorari from '../components/AvisSenseHorari.vue'
+import AvisErrorCarrega from '../components/AvisErrorCarrega.vue'
 import PublicarVigilanciesDialog from '../components/PublicarVigilanciesDialog.vue'
 import SchedulerDialogs from './scheduler/steps/SchedulerDialogs.vue'
 import SchedulerStepAnalysis from './scheduler/steps/SchedulerStepAnalysis.vue'
 import SchedulerStepConfig from './scheduler/steps/SchedulerStepConfig.vue'
+import { iniciSenseCabuda } from './scheduler/duradaExamen.js'
 import SchedulerStepGroups from './scheduler/steps/SchedulerStepGroups.vue'
 import SchedulerStepRestrictions from './scheduler/steps/SchedulerStepRestrictions.vue'
 import SchedulerStepResults from './scheduler/steps/SchedulerStepResults.vue'
-import { parsePerSessioReport, parsePerSlotsReport, parseProfessorsSlotReport } from './scheduler/analysisParsers'
-import { getExamsUnics, normalizeText } from './scheduler/textUtils'
-import { formatDateLocal, toDomId, isSameDay, parseIsoLocal as _parseIsoLocal, formatLocalDate, getWeekNumber } from './scheduler/dateUtils'
+import { getExamsUnics } from './scheduler/textUtils'
+import { formatDateLocal, toDomId, isSameDay, parseIsoLocal as _parseIsoLocal, formatLocalDate, setmanesDeLesDates } from './scheduler/dateUtils'
 import { buildId, extreuNivell as _extreuNivell } from './scheduler/idUtils'
 import { formatIncidentFull as formatIncidentFullRaw, formatIncidentShort as formatIncidentShortRaw } from './scheduler/incidentFormatters'
 import { useAlliberamentsPerNivell } from './scheduler/useAlliberamentsPerNivell'
 import { useSchedulerApi } from './scheduler/useSchedulerApi'
+import { parametresDelMotor } from './scheduler/motors'
+import { useDesamentPlanificador } from './scheduler/useDesamentPlanificador'
+import { restriccionsDeLesFiles } from './scheduler/restriccionsDesades.js'
 import { useSchedulerRestrictions } from './scheduler/useSchedulerRestrictions'
 import { useSchedulerResults } from './scheduler/useSchedulerResults'
 import { useSchedulerIncidencies } from './scheduler/useSchedulerIncidencies'
 import { useSchedulerSlotsConfig } from './scheduler/useSchedulerSlotsConfig'
+import { useDialegsInterns } from '../dialegsInterns'
+import { useConfirmaSortida, useAvisTancarPestanya } from '../composables/useConfirmaSortida'
 
 const toast = useToast()
 const { t, locale, te } = useI18n()
@@ -39,8 +309,10 @@ const { t, locale, te } = useI18n()
 // ESTAT
 const pasActiu = ref(0)
 const stepperContainerRef = ref(null)
-const loading = ref(true), generating = ref(false), savingRestr = ref(false)
-const config = ref(null), status = ref(null), selectedDates = ref([]), result = ref(null)
+const loading = ref(true), generating = ref(false)
+const config = ref(null), selectedDates = ref([]), result = ref(null)
+// L'ordre dels nivells (el de la Configuració d'exàmens), per a l'editor manual
+provide('ordreNivells', computed(() => config.value?.nivells || []))
 const modeEdicio = ref(false)
 // Durades del titular i de l'examen
 const duradesGrups = ref([])  // [{ id, nom, assignatures, durada, durada_examen }]
@@ -94,8 +366,19 @@ const mostrarDialogIntents = ref(false)
 const mostrarDialogIncompat = ref(false)
 const incompatibilitats = ref([])
 const incompatErrorMsg = ref('')
+const explicacioNoDisponible = ref(null) // referència de l'error si no s'ha pogut preparar l'explicació
 const intentsLog = ref([])
-const llistaAssignatures = ref([]), llistaProfessors = ref([]), llistaGrups = ref([]), llistaSessions = ref([]), llistaHoresDisponibles = ref([]), genConfigHoresArray = ref([])
+const llistaProfessors = ref([]), llistaSessions = ref([]), llistaHoresDisponibles = ref([]), genConfigHoresArray = ref([])
+// Una marca d'inici on no hi cap cap examen del nivell (avís a la graella)
+const iniciNoHiCap = (nivell, hora) => iniciSenseCabuda({
+  nivell,
+  hora,
+  hores: llistaHoresDisponibles.value,
+  examens: llistaSessions.value,
+  grups: duradesGrups.value,
+  generalExamen: duradaExamen.value || config.value?.durada_examen,
+  generalTitular: config.value?.durada_titular,
+})
 
 const recompteNivells = computed(() => result.value?.horari?.metadata?.recompte_nivells || {})
 const recompteTotals = computed(() => {
@@ -155,7 +438,6 @@ const motors = computed(() => motorsMetadata.value.map((m) => ({ label: localize
 const genConfig = ref({
   motor: 'v3',
   nivells_actius: [],
-  max_dies: 5,
 })
 
 const currentMotorMeta = computed(() => motorsMetadata.value.find(m => m.id === genConfig.value.motor))
@@ -177,10 +459,7 @@ const advancedParams = computed(() => {
 // Aplica defaults del motor seleccionat al genConfig
 const aplicarDefaultsMotor = (motorId) => {
   const meta = motorsMetadata.value.find(m => m.id === motorId)
-  if (!meta?.params) return
-  for (const [key, val] of Object.entries(meta.params)) {
-    genConfig.value[key] = val
-  }
+  Object.assign(genConfig.value, parametresDelMotor(meta))
 }
 
 // Quan canvia el motor, actualitza els params amb els defaults nous
@@ -190,22 +469,23 @@ watch(() => genConfig.value.motor, (nouMotor) => {
 
 watch(() => config.value?.durada_titular, (val, prev) => {
   if (!configReady.value || val === prev) return
-  scheduleConfigSave()
+  canviaConfig()
 })
 
 watch(duradaExamen, (val, prev) => {
   if (!configReady.value || val === prev) return
-  scheduleConfigSave()
+  canviaConfig()
 })
 
 const mostrarParametresAvancats = ref(false)
 const configReady = ref(false)
-let configSaveTimer = null
-let configSaveIdleId = null
+// La càrrega inicial ha fallat: no es pot desar ni generar fins que es torni a carregar
+const carregaFallida = ref(false)
 const pesos = ref({
   restriccio_dura: 1000,
-  preferencia_mateix_dia: -500,
-  preferencia_mateix_slot: -2000,
+  restriccio_dura_violada: 10000,
+  // Positius: amb 0 la preferència no fa res. La «mateixa data i hora» té com a base restriccio_dura.
+  preferencia_mateix_dia: 500,
   preferencia_dies_diferents: 500
 })
 const pesosInfo = computed(() => ({
@@ -213,13 +493,13 @@ const pesosInfo = computed(() => ({
     label: t('scheduler.view.weights.restriccioDura.label'),
     desc: t('scheduler.view.weights.restriccioDura.desc')
   },
+  restriccio_dura_violada: {
+    label: t('scheduler.view.weights.restriccioDuraViolada.label'),
+    desc: t('scheduler.view.weights.restriccioDuraViolada.desc')
+  },
   preferencia_mateix_dia: {
     label: t('scheduler.view.weights.preferenciaMateixDia.label'),
     desc: t('scheduler.view.weights.preferenciaMateixDia.desc')
-  },
-  preferencia_mateix_slot: {
-    label: t('scheduler.view.weights.preferenciaMateixSlot.label'),
-    desc: t('scheduler.view.weights.preferenciaMateixSlot.desc')
   },
   preferencia_dies_diferents: {
     label: t('scheduler.view.weights.preferenciaDiesDiferents.label'),
@@ -227,7 +507,7 @@ const pesosInfo = computed(() => ({
   }
 }))
 
-// Defaults sincronitzats amb backend (scheduler_engine/defaults.py)
+// Defaults sincronitzats amb backend (planificador/compartit/constants.py)
 const costosProfessors = ref({
   globals: { substitucio: 80, abans_jornada: 30, despres_jornada: 30, no_treballa_dia: 60 },
   individuals: {}
@@ -267,7 +547,6 @@ const restriccionsPreferencies = ref([])
 const restriccionsIncompatibilitats = ref([])
 const restriccionsMateixSlot = ref([])
 const professorsHorariEstricte = ref([])
-const preferencies = ref([])
 
 // Pins = sessions que tenen restricció dia_fix + hora_fix (derivat de restriccionsDiesHores)
 const pinnedNoms = computed(() => {
@@ -285,20 +564,20 @@ const pinnedNoms = computed(() => {
 const assignaturesInexistents = ref([])
 const carregarAssignaturesInexistents = async () => {
   try {
-    const { data } = await axios.get('/api/scheduler/restriccions')
+    const { data } = await apiPlanificador.restriccions()
     assignaturesInexistents.value = data.assignatures_inexistents || []
-  } catch (err) {
+  } catch {
     assignaturesInexistents.value = []
   }
 }
 const treureAssignaturesInexistents = async () => {
   try {
-    const { data } = await axios.post('/api/scheduler/restriccions/treure-inexistents')
-    aplicarRestriccions(data.restriccions)
+    const trets = await treuInexistents()
+    if (!trets) return
     assignaturesInexistents.value = []
-    toast.add({ severity: 'success', summary: t('scheduler.view.staleSubjects.removed', { count: data.trets.length }, data.trets.length), life: 4000 })
-  } catch (err) {
-    toast.add({ severity: 'error', summary: t('common.error') })
+    toast.add({ severity: 'success', summary: t('scheduler.view.staleSubjects.removed', { count: trets.length }, trets.length), life: 4000 })
+  } catch (errorCapturat) {
+    avisaError(errorCapturat, () => toast.add({ severity: 'error', summary: t('common.error') }))
   }
 }
 
@@ -309,64 +588,66 @@ const ultimResultatDesat = ref(null)
 const recuperarUltimResultat = async () => {
   if (result.value) return
   try {
-    const { data } = await axios.get('/api/scheduler/ultim-resultat')
+    const { data } = await apiPlanificador.ultimResultat()
     if (data?.resultat?.horari?.dies?.length && !result.value) {
       result.value = data.resultat
       resultatRecuperat.value = data.resultat
       ultimResultatDesat.value = new Date(data.desat).toLocaleString(locale.value)
+      // Un horari desat abans de les incidències amb dades: es recalcula per tenir-les
+      if (data.resultat.horari.metadata?.format_incidencies !== 2) await recalcularCostVisualitzacio({ desa: false })
     }
-  } catch (err) {
+  } catch {
     // Sense horari recuperat, la pantalla funciona igual
   }
 }
+
+// La càrrega de la pantalla (també «Torna a carregar» si ha fallat)
+const carrega = () => carregarDades().then(recuperarUltimResultat)
 
 // Dates d'un curs anterior: la configuració d'exàmens és la del curs actual
 // (el backend tampoc deixa publicar-hi)
 const cursAnterior = ref(null)
 // Quin horari (XML) fa servir el planificador: el de la primera data planificada
 const horariPlanificacio = ref(null)
+const senseXml = ref(senseHorari.value)
 let temporitzadorCurs = null
+// Respostes fora d'ordre: només s'aplica la de les últimes dates triades
+let versioDates = 0
 watch(selectedDates, (dates) => {
   clearTimeout(temporitzadorCurs)
   temporitzadorCurs = setTimeout(async () => {
+    const versio = ++versioDates
+    const vigent = () => versio === versioDates
     const llista = (dates || []).map(formatLocalDate)
     try {
       const anterior = horariPlanificacio.value?.data_referencia
-      const { data: horari } = await axios.get('/api/scheduler/horari', { params: { dates: llista.join(',') || undefined } })
+      const { data: horari } = await apiPlanificador.horari({ params: { dates: llista.join(',') || undefined } })
+      if (!vigent()) return
       horariPlanificacio.value = horari
       // Amb un altre horari, els professors, grups i hores són uns altres
-      if (anterior && horari.data_referencia !== anterior) await carregarDadesHorari(horari.data_referencia)
-    } catch (err) {
+      if (anterior && horari.data_referencia !== anterior) await carregarDadesHorari(horari.data_referencia, vigent)
+    } catch {
       // Sense aquesta informació no es mostra l'avís; la resta funciona igual
     }
+    if (!vigent()) return
     if (!llista.length) {
       cursAnterior.value = null
       return
     }
     try {
-      const { data } = await axios.get('/api/scheduler/curs-dates', { params: { dates: llista.join(',') } })
-      cursAnterior.value = data.curs_anterior
-    } catch (err) {
-      cursAnterior.value = null
+      const { data } = await apiPlanificador.cursDates({ params: { dates: llista.join(',') } })
+      if (vigent()) cursAnterior.value = data.curs_anterior
+    } catch {
+      if (vigent()) cursAnterior.value = null
     }
   }, 300)
 }, { deep: true })
-
-const onPinChanged = async () => {
-  try {
-    const { data } = await axios.get('/api/scheduler/restriccions')
-    aplicarRestriccions(data.restriccions)
-  } catch (err) {
-    console.error('Error recarregant restriccions:', err)
-  }
-}
 
 const clearAllPins = async () => {
   const unpins = Array.from(pinnedNoms.value)
   if (!unpins.length) return
   try {
-    await axios.post('/api/scheduler/restriccions/pin', { pins: [], unpins })
-    await onPinChanged()
+    await fixaExamens({ pins: [], unpins })
   } catch (err) {
     console.error('Error desfixant tot:', err)
   }
@@ -374,7 +655,6 @@ const clearAllPins = async () => {
 
 // Dies de la setmana (font única)
 const diesSetmana = ['Dilluns', 'Dimarts', 'Dimecres', 'Dijous', 'Divendres']
-const diesCurts = diesSetmana.map(nom => ({ curt: nom.slice(0, 2), nom }))
 const dayLabels = computed(() => ({
   Dilluns: t('scheduler.days.monday'),
   Dimarts: t('scheduler.days.tuesday'),
@@ -386,7 +666,6 @@ const dayLabels = computed(() => ({
 }))
 const getDayLabel = (dayName) => dayLabels.value[dayName] || dayName
 const slotsValidsPerNivell = ref({})
-const horesPerNivell = ref({}) // Format: { "1-BATX": ["09:00", "11:30"], ... }
 
 const {
   alliberamentsPerNivell,
@@ -395,6 +674,7 @@ const {
   onDatesChange,
   getDatesPerNivellOrdenades,
   formatDataCurta,
+  formatDataSencera,
   isAlliberat,
   isIniciExamen,
   toggleAlliberat,
@@ -412,43 +692,14 @@ const {
   config,
   selectedDates,
   configReady,
-  scheduleConfigSave,
+  canviaConfig: () => canviaConfig(),
   llistaHoresDisponibles,
   formatDateLocal,
   parseIsoLocal: _parseIsoLocal,
   isSameDay,
 })
 
-// Model per al MultiSelect d'hores per nivell (mostra buit si usa globals)
-const horesPerNivellModel = computed(() => {
-  const result = {}
-  for (const nivell of (genConfig.value?.nivells_actius || [])) {
-    result[nivell] = horesPerNivell.value[nivell] || []
-  }
-  return result
-})
-
-// Hores úniques per la graella global (ordenades segons l'ordre del XML)
-const horesGraella = computed(() => {
-  const seleccionades = new Set(genConfigHoresArray.value || [])
-  return llistaHoresDisponibles.value.filter(h => seleccionades.has(h))
-})
-const {
-  getHoresGraellaPerNivell,
-  onHoresNivellChange,
-  resetHoresNivell,
-  isSlotEnabledPerNivell,
-  toggleNivellSlot,
-  resetNivellSlots,
-  serialitzarSlotsValidsPerNivell,
-} = useSchedulerSlotsConfig({
-  horesPerNivell,
-  horesPerNivellModel,
-  slotsValidsPerNivell,
-  horesGraella,
-  llistaHoresDisponibles,
-  diesSetmana,
-})
+const { serialitzarSlotsValidsPerNivell } = useSchedulerSlotsConfig({ slotsValidsPerNivell })
 
 const imprimirAnalisi = () => {
   window.print()
@@ -464,11 +715,16 @@ const imprimirHorari = async () => {
   }
 }
 
-const perSessioParsed = computed(() => parsePerSessioReport(analisiResult.value?.per_sessio))
-const perSlotsParsed = computed(() => parsePerSlotsReport(analisiResult.value?.per_slots))
-const professorsSlotParsed = computed(() => parseProfessorsSlotReport(analisiResult.value?.professors_slot))
+// Els informes d'Analitzar arriben com a dades
+const llista = (valor) => (Array.isArray(valor) ? valor : [])
+const perSessioParsed = computed(() => llista(analisiResult.value?.per_sessio))
+const perSlotsParsed = computed(() => llista(analisiResult.value?.per_slots))
+const professorsSlotParsed = computed(() => llista(analisiResult.value?.professors_slot))
 
+// Les restriccions tal com es van carregar: en desar, es conserva el que la pantalla no edita
+const restriccionsCarregades = ref({})
 const aplicarRestriccions = (r) => {
+  restriccionsCarregades.value = r || {}
   const dures = r.restriccions_dures || {}
 
   const profMap = dures.professors_limit_dies_especifics || {}
@@ -555,7 +811,6 @@ const aplicarRestriccions = (r) => {
   })
 
   restriccionsPreferencies.value = prefs
-  preferencies.value = prefs.map((item, idx) => ({ ...item, __id: `${item.tipus}-${idx}` }))
 
   const slotsValidsData = dures.slots_valids_per_nivell || {}
   const perNivell = {}
@@ -567,8 +822,6 @@ const aplicarRestriccions = (r) => {
     perNivell[nivell] = set
   })
   slotsValidsPerNivell.value = perNivell
-
-  // Nota: combinacions permeses i dies exclosos es gestionaran fora d'aquest flux simplificat.
 }
 
 // Serialitzar alliberaments per enviar al backend (dates a string YYYY-MM-DD local)
@@ -607,88 +860,53 @@ const desarDialogDurada = () => {
     duradesGrups.value.push({ id: Date.now(), nom, assignatures: sessions, durada, durada_examen })
   }
   mostrarDialogDurada.value = false
-  scheduleConfigSave()
+  canviaConfig()
 }
 
 const eliminarDuradaGrup = (id) => {
   duradesGrups.value = duradesGrups.value.filter(g => g.id !== id)
-  scheduleConfigSave()
+  canviaConfig()
 }
 
-const desarMotorConfig = async (opts = {}) => {
-  if (!config.value) return
-  const { silent = false } = opts || {}
-  try {
+// Tot es desa sol (useDesamentPlanificador.js)
+const { teCanvis: canvisPendents, avisDesament, canviaConfig, desaPendents, fixaExamens, treuInexistents } = useDesamentPlanificador({
+  t,
+  configReady,
+  carregaFallida,
+  // Hores tal qual (format XML) + hores per nivell + alliberaments + durades per grups
+  cosDeConfiguracio: () => {
     sincronitzarDatesGlobals()
-    // Desar hores tal qual (format XML) + hores per nivell + alliberaments + durades per grups
-    await axios.put('/api/scheduler/config', {
+    return {
       durada_titular: config.value.durada_titular,
       durada_examen: duradaExamen.value,
       durades_grups: duradesGrups.value.map(({ id, ...rest }) => rest),
       nivells_actius: genConfig.value.nivells_actius,
       alliberaments_per_nivell: serializeAlliberaments()
-    })
-    await desarDates()
-    if (!silent) {
-      toast.add({ severity: 'success', summary: t('scheduler.view.messages.configSaved') })
     }
-  } catch (e) { console.error(e) }
-}
-
-function scheduleConfigSave() {
-  if (!configReady.value) return
-  if (configSaveTimer) clearTimeout(configSaveTimer)
-  if (configSaveIdleId && typeof window !== 'undefined' && typeof window.cancelIdleCallback === 'function') {
-    window.cancelIdleCallback(configSaveIdleId)
-    configSaveIdleId = null
-  }
-  configSaveTimer = setTimeout(() => {
-    configSaveTimer = null
-    const runSave = () => {
-      configSaveIdleId = null
-      desarMotorConfig({ silent: true })
-    }
-    if (typeof window !== 'undefined' && typeof window.requestIdleCallback === 'function') {
-      configSaveIdleId = window.requestIdleCallback(runSave, { timeout: 800 })
-      return
-    }
-    runSave()
-  }, 400)
-}
-
-const flushPendingConfigSave = async () => {
-  if (!configReady.value) return
-  if (configSaveTimer) {
-    clearTimeout(configSaveTimer)
-    configSaveTimer = null
-  }
-  if (configSaveIdleId && typeof window !== 'undefined' && typeof window.cancelIdleCallback === 'function') {
-    window.cancelIdleCallback(configSaveIdleId)
-    configSaveIdleId = null
-  }
-  await desarMotorConfig({ silent: true })
-}
-
-const desarDates = async () => {
-  try {
-    const dates = selectedDates.value.map(formatLocalDate)
-    await axios.put('/api/scheduler/dates', { selected_dates: dates })
-  } catch (e) {
-    console.error(e)
-  }
-}
-
-// Ref indirecta per desarTotAlBackend (es resol després de useSchedulerRestrictions)
-const _desarTotAlBackendRef = ref(null)
+  },
+  datesTriades: () => selectedDates.value.map(formatLocalDate),
+  restriccionsDeLaPantalla: () => restriccionsDeLesFiles({
+    professors: restriccionsProfessors.value,
+    diesHores: restriccionsDiesHores.value,
+    preferencies: restriccionsPreferencies.value,
+    incompatibilitats: restriccionsIncompatibilitats.value,
+    mateixSlot: restriccionsMateixSlot.value,
+    horariEstricte: professorsHorariEstricte.value,
+    slotsValids: serialitzarSlotsValidsPerNivell()
+  }),
+  restriccionsCarregades,
+  pesos,
+  costosProfessors,
+  aplicarRestriccions,
+})
 
 const {
   carregarDades,
   carregarDadesHorari,
-  carregarSessions,
   onNivellsChange,
   generarHorari,
-  recalcularCostVisualitzacio,
   analitzarDisponibilitat,
+  recalcularCostVisualitzacio,
 } = useSchedulerApi({
   t,
   toast,
@@ -697,19 +915,16 @@ const {
   analisiLoading,
   analisiResult,
   result,
-  status,
   config,
   configReady,
+  carregaFallida,
   motorsMetadata,
   genConfig,
   genConfigHoresArray,
   selectedDates,
   llistaHoresDisponibles,
-  llistaAssignatures,
   llistaProfessors,
-  llistaGrups,
   llistaSessions,
-  horesPerNivell,
   alliberamentsPerNivell,
   duradesGrups,
   duradaExamen,
@@ -718,6 +933,7 @@ const {
   intentsLog,
   incompatibilitats,
   incompatErrorMsg,
+  explicacioNoDisponible,
   mostrarDialogIncompat,
   mostrarDialogIntents,
   pasActiu,
@@ -725,12 +941,11 @@ const {
   aplicarDefaultsMotor,
   sincronitzarDatesGlobals,
   aplicarRestriccions,
-  serializeAlliberaments,
-  desarMotorConfig,
-  flushPendingConfigSave,
-  desarTotAlBackend: (...args) => _desarTotAlBackendRef.value?.(...args),
+  canviaConfig,
+  desaPendents,
   formatLocalDate,
   horariPlanificacio,
+  senseXml,
 })
 
 const {
@@ -772,7 +987,6 @@ const {
   obrirDialogCostProfessor,
   desarDialogCostProfessor,
   eliminarCostProfessor,
-  desarTotAlBackend,
 } = useSchedulerRestrictions({
   t,
   toast,
@@ -785,54 +999,41 @@ const {
   restriccionsPreferencies,
   restriccionsIncompatibilitats,
   restriccionsMateixSlot,
-  professorsHorariEstricte,
   costosProfessors,
-  pesos,
-  savingRestr,
-  flushPendingConfigSave,
-  desarDates,
-  serialitzarSlotsValidsPerNivell,
+  desaPendents,
   buildId,
   extreuNivell: _extreuNivell,
 })
-_desarTotAlBackendRef.value = desarTotAlBackend
-
-const showSessioTitle = (sessio) => {
-  if (!sessio?.nom) return false
-  if (!Array.isArray(sessio.examens) || sessio.examens.length !== 1) return true
-  const sessioNom = normalizeText(sessio.nom)
-  const examNom = normalizeText(sessio.examens[0]?.assignatura || '')
-  return sessioNom !== examNom
-}
 
 const formatIncidentFull = (group, incident) => formatIncidentFullRaw(group, incident, t)
 const formatIncidentShort = (group, incident) => formatIncidentShortRaw(group, incident, t)
 
-const tornarGestor = () => { window.history.pushState({}, '', ruta()); window.dispatchEvent(new PopStateEvent('popstate')) }
+// En sortir es desa el que esperi; només es pregunta si no s'ha pogut
+const confirmaSortida = useConfirmaSortida()
+const sortidaAcceptada = ref(false)
+const teCanvis = computed(() => canvisPendents.value && !sortidaAcceptada.value)
+const potSortir = async () => {
+  if (teCanvis.value) await desaPendents()
+  sortidaAcceptada.value = await confirmaSortida(teCanvis.value)
+  return sortidaAcceptada.value
+}
+// useAplicacio.js ho mira amb «Enrere»
+defineExpose({ potSortir, teCanvis })
+useAvisTancarPestanya(() => teCanvis.value)
+
+const tornarGestor = async () => {
+  if (!(await potSortir())) return
+  window.history.pushState({}, '', ruta())
+  window.dispatchEvent(new PopStateEvent('popstate'))
+}
 const mostrarPublicarDialog = ref(false)
 const publicarSetmanes = ref([])
 
 const publicarVigilancies = () => {
   if (!result.value?.horari || !selectedDates.value?.length) return
-  // Construir setmanes des de horarisPerSetmana: [{Dilluns: "2026-02-02", ...}, ...]
-  const datesSorted = [...selectedDates.value].sort((a, b) => a - b)
-  const setmanesMap = []
-  let setmanaActual = null
-  datesSorted.forEach(data => {
-    const numSetmana = getWeekNumber(data)
-    if (!setmanaActual || setmanaActual._num !== numSetmana) {
-      setmanaActual = { _num: numSetmana }
-      setmanesMap.push(setmanaActual)
-    }
-    const diaNom = data.toLocaleDateString('ca-ES', { weekday: 'long' })
-    const diaNomCap = diaNom.charAt(0).toUpperCase() + diaNom.slice(1)
-    setmanaActual[diaNomCap] = formatLocalDate(data)
-  })
-  // Netejar _num intern
-  publicarSetmanes.value = setmanesMap.map(s => {
-    const { _num, ...rest } = s
-    return rest
-  })
+  // Les mateixes setmanes que la graella: [{Dilluns: "2026-02-02", ...}, ...]
+  publicarSetmanes.value = setmanesDeLesDates(selectedDates.value).map(({ diesNom }) =>
+    Object.fromEntries(Object.entries(diesNom).map(([dia, data]) => [dia, formatLocalDate(data)])))
   mostrarPublicarDialog.value = true
 }
 
@@ -848,10 +1049,12 @@ const eliminarRestriccio = (tipus, id) => {
   else if (tipus === 'diesHores') restriccionsDiesHores.value = restriccionsDiesHores.value.filter(r => r.id !== id)
   else if (tipus === 'incompatibilitats') restriccionsIncompatibilitats.value = restriccionsIncompatibilitats.value.filter(r => r.id !== id)
   else if (tipus === 'mateixSlot') restriccionsMateixSlot.value = restriccionsMateixSlot.value.filter(r => r.id !== id)
+  desaPendents()
 }
 
 const eliminarPreferencia = (id) => {
   restriccionsPreferencies.value = restriccionsPreferencies.value.filter(r => r.id !== id)
+  desaPendents()
 }
 const pasSeguent = () => pasActiu.value++
 const pasAnterior = () => pasActiu.value--
@@ -859,7 +1062,7 @@ const pasAnterior = () => pasActiu.value--
 const centerActiveStep = (behavior = 'smooth') => {
   const container = stepperContainerRef.value
   if (!container) return
-  const activeItem = container.querySelector('.p-steps-item.p-highlight')
+  const activeItem = container.querySelector('.p-steps-item.p-steps-item-active')
   if (!activeItem) return
   const maxScroll = container.scrollWidth - container.clientWidth
   if (maxScroll <= 0) return
@@ -893,7 +1096,6 @@ const {
   logsEnllacos,
   logsIncidencies,
   incidenciesCount,
-  incidenciesStats,
   bestIntent,
   horesExamenConfig,
   getSlotPerHora,
@@ -914,18 +1116,13 @@ const {
   config,
   intentsLog,
   diesSetmana,
-  getWeekNumber,
+  setmanesDeLesDates,
   getDayLabel,
 })
 const {
-  getAvisosExamen,
-  getEnllacosExamen,
   getAvisosIconsExamen,
   getAvisosTitleExamen,
-  getSessioClass,
-  getIncidentIcon,
   getNivellClass,
-  incidenciesDetallades,
 } = useSchedulerIncidencies({
   t,
   logsIncidencies,
@@ -933,8 +1130,22 @@ const {
   result,
 })
 
+// «Enrere» tanca aquests diàlegs com la creu (dialegsInterns.js)
+useDialegsInterns({
+  'planificador-durada': mostrarDialogDurada,
+  'planificador-professor': mostrarDialogProfessor,
+  'planificador-dia-hora': mostrarDialogDiaHora,
+  'planificador-preferencia-dia': mostrarDialogPreferenciaDia,
+  'planificador-incompatibilitat': mostrarDialogIncompatibilitat,
+  'planificador-agrupacio': mostrarDialogAgrupacio,
+  'planificador-cost-professor': mostrarDialogCostProfessor,
+  'planificador-intents': mostrarDialogIntents,
+  'planificador-incompatibilitats': mostrarDialogIncompat,
+  'planificador-publica': mostrarPublicarDialog,
+})
+
 onMounted(() => {
-  carregarDades().then(recuperarUltimResultat)
+  carrega()
   carregarAssignaturesInexistents()
   nextTick(() => requestAnimationFrame(() => centerActiveStep('auto')))
   window.addEventListener('resize', onStepperResize)

@@ -24,7 +24,13 @@
         @change="emit('selecciona', fila, $event.target.checked)"
       />
     </td>
-    <td class="fila-vigilancia__ordre">
+    <td
+      class="fila-vigilancia__ordre"
+      :data-accions-fila="pistaAccions ? true : undefined"
+      :tabindex="pistaAccions ? 0 : undefined"
+      :aria-describedby="pistaAccions || undefined"
+      :aria-label="pistaAccions ? $t('common.actions') : undefined"
+    >
       <!-- Pantalles tàctils: on tocar per veure les accions de la fila -->
       <i class="pi pi-ellipsis-v fila-vigilancia__mes" aria-hidden="true"></i>
       <template v-if="mobil">
@@ -37,14 +43,14 @@
         ><i class="pi pi-bars"></i></span>
         <button
           type="button"
-          class="fila-vigilancia__moure"
+          class="fila-vigilancia__moure taula-discreta"
           :disabled="primera"
           :aria-label="$t('vigilancies.table.moveUp')"
           @click="emit('mou', fila, -1)"
         ><i class="pi pi-angle-up"></i></button>
         <button
           type="button"
-          class="fila-vigilancia__moure"
+          class="fila-vigilancia__moure taula-discreta"
           :disabled="ultima"
           :aria-label="$t('vigilancies.table.moveDown')"
           @click="emit('mou', fila, 1)"
@@ -64,7 +70,7 @@
     <td>
       <CampDesplegable
         :modelValue="fila.nivell || ''"
-        :options="[$t('vigilancies.placeholders.level'), ...opcions.nivells]"
+        :options="opcions.nivells"
         :placeholder="$t('vigilancies.placeholders.level')"
         :etiqueta="$t('vigilancies.columns.level')"
         @change="emit('canvi', fila, 'nivell', $event)"
@@ -73,7 +79,9 @@
     <td>
       <CampDesplegable
         :modelValue="fila.tipus || ''"
-        :options="opcions.tipusDe(fila.nivell)"
+        :options="opcionsAmbBuit($t('vigilancies.placeholders.type'), opcions.tipusDe(fila.nivell))"
+        optionLabel="label"
+        optionValue="value"
         :placeholder="$t('vigilancies.placeholders.type')"
         :etiqueta="$t('vigilancies.columns.type')"
         @change="emit('canvi', fila, 'tipus', $event)"
@@ -82,7 +90,9 @@
     <td>
       <CampDesplegable
         :modelValue="fila.grups || ''"
-        :options="[$t('vigilancies.placeholders.groups'), ...opcions.grupsDe(fila.nivell)]"
+        :options="opcionsAmbBuit($t('vigilancies.placeholders.groups'), opcions.grupsDe(fila.nivell))"
+        optionLabel="label"
+        optionValue="value"
         :placeholder="$t('vigilancies.placeholders.groups')"
         :etiqueta="$t('common.group')"
         @change="emit('canvi', fila, 'grups', $event)"
@@ -91,7 +101,9 @@
     <td>
       <CampDesplegable
         :modelValue="fila.aula || ''"
-        :options="[$t('vigilancies.placeholders.room'), ...opcions.aules]"
+        :options="opcionsAmbBuit($t('vigilancies.placeholders.room'), opcions.aules)"
+        optionLabel="label"
+        optionValue="value"
         :placeholder="$t('vigilancies.placeholders.room')"
         :etiqueta="$t('common.room')"
         @change="emit('canvi', fila, 'aula', $event)"
@@ -111,6 +123,7 @@
       <input
         class="fila-vigilancia__observacions"
         type="text"
+        maxlength="500"
         :value="fila.comentaris || ''"
         :title="fila.comentaris || null"
         :placeholder="$t('common.commentsPlaceholder')"
@@ -121,14 +134,14 @@
     <td class="fila-vigilancia__accions taula-accions">
       <button
         type="button"
-        class="taula-accio"
+        class="taula-discreta taula-accio"
         :title="$t('vigilancies.actions.duplicateRow')"
         :aria-label="$t('vigilancies.actions.duplicateRow')"
         @click="emit('afegeix', fila)"
       ><i class="pi pi-clone" aria-hidden="true"></i></button>
       <button
         type="button"
-        class="taula-accio taula-accio--perill"
+        class="taula-discreta taula-accio taula-accio--perill"
         :title="$t('common.delete')"
         :aria-label="$t('common.delete')"
         @click="emit('esborra', fila)"
@@ -141,6 +154,7 @@
 import { computed, ref } from 'vue'
 import AjudaVigilant from './AjudaVigilant.vue'
 import CampDesplegable from './CampDesplegable.vue'
+import { opcionsAmbBuit } from '../../filtres.js'
 import SelectorVigilant from './SelectorVigilant.vue'
 
 const props = defineProps({
@@ -152,6 +166,8 @@ const props = defineProps({
   etiquetaVigilant: { type: String, default: '' },
   seleccionada: { type: Boolean, default: false },
   activa: { type: Boolean, default: false }, // pantalles tàctils: la fila tocada, amb les accions a sota
+  // Pantalles tàctils: l'id del text que descriu les accions; amb, la cel·la és enfocable i les obre amb el teclat
+  pistaAccions: { type: String, default: null },
   ressaltada: { type: Boolean, default: false },
   titularLliure: { type: Boolean, default: false },
   mobil: { type: Boolean, default: true }, // es pot canviar d'ordre (sense filtres)
@@ -187,7 +203,7 @@ const agafada = ref(false)
 }
 
 @keyframes ressalta {
-  0%, 60% { background-color: #fde68a; }
+  0%, 60% { background-color: var(--avis-200); }
   100% { background-color: transparent; }
 }
 
@@ -198,13 +214,13 @@ const agafada = ref(false)
 .fila-vigilancia__seleccio input {
   width: 1rem;
   height: 1rem;
-  accent-color: var(--primary-color, #6366f1);
+  accent-color: var(--principal-500);
   cursor: pointer;
 }
 
 .fila-vigilancia__ordre {
   white-space: nowrap;
-  color: #9ca3af;
+  color: var(--text-tenue);
 }
 
 .fila-vigilancia__nansa {
@@ -219,12 +235,6 @@ const agafada = ref(false)
   background: transparent;
   color: inherit;
   cursor: pointer;
-  opacity: 0;
-}
-
-.fila-vigilancia:hover .fila-vigilancia__moure,
-.fila-vigilancia__moure:focus-visible {
-  opacity: 1;
 }
 
 .fila-vigilancia__moure:disabled {
@@ -246,7 +256,7 @@ const agafada = ref(false)
 
   .fila-vigilancia__mes {
     display: inline-block;
-    padding: 0.5rem;
+    padding: var(--espai-2);
   }
 }
 
@@ -257,21 +267,21 @@ const agafada = ref(false)
 
 .fila-vigilancia__hora {
   white-space: nowrap;
-  color: #6b7280;
-  font-size: 0.9rem;
+  color: var(--text-color-secondary);
+  font-size: var(--lletra-cos);
 }
 
 .fila-vigilancia__observacions {
   width: 100%;
   min-height: 2rem;
-  padding: 0.3rem 0.5rem;
-  border: 1px solid #e5e7eb;
-  border-radius: 6px;
+  padding: 0.3rem var(--espai-2);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radi-control);
   font: inherit;
 }
 
 .fila-vigilancia__observacions:focus {
-  border-color: var(--primary-color, #6366f1);
+  border-color: var(--principal-500);
   outline: none;
 }
 

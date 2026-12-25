@@ -1,5 +1,5 @@
 import { ref, computed } from 'vue'
-import axios from 'axios'
+import * as apiCursos from '../../api/cursos.js'
 import { dataIso } from '../../dates'
 
 // Estat compartit a nivell de mòdul: el tab Cursos (llista + CRUD) i el tab
@@ -22,7 +22,7 @@ const formatIsoDate = dataIso
 const carregarCursos = async () => {
   carregantCursos.value = true
   try {
-    const { data } = await axios.get('/api/cursos')
+    const data = await apiCursos.llista()
     cursos.value = data
   } finally {
     carregantCursos.value = false
@@ -31,7 +31,7 @@ const carregarCursos = async () => {
 
 const carregarAvisosXml = async () => {
   try {
-    const { data } = await axios.get('/api/cursos/validacio-xml')
+    const data = await apiCursos.validacioXml()
     avisosXml.value = data
   } catch {
     avisosXml.value = []
@@ -40,11 +40,10 @@ const carregarAvisosXml = async () => {
 
 // Si hi ha un curs que comença en el futur, oferir la seva data d'inici com a drecera:
 // és el cas típic de "preparar l'horari del curs vinent".
+// L'API dona els cursos del més recent al més antic: el primer futur és l'últim de la llista
 const cursFuturSuggerit = computed(() => {
   const avui = formatIsoDate(new Date())
-  return [...cursos.value]
-    .filter(c => c.data_inici > avui)
-    .sort((a, b) => a.data_inici.localeCompare(b.data_inici))[0] || null
+  return cursos.value.filter(c => c.data_inici > avui).at(-1) || null
 })
 
 export function useCursos() {

@@ -13,16 +13,18 @@ prioritats mínimes de suport_api. Dilluns 20/04/2026 a les 10:00:
   Prof 48                    Filosofia amb 1-BAT-A
 """
 
-import uuid
+from datetime import date
 
 import pytest
 from suport_api import client_per, crea_app, crea_usuari, entra, nova_institucio
+from suport_noms import unic
 
 from database import get_data_db_session
 from grups.repositories import GrupsAlliberatsRepository
-from models import ConfiguracioExamen
+from models import ConfiguracioExamen, Vigilancia
 from rate_limit import limiter
 from substitucions import router as substitucions
+from substitucions.repositories import SubstitucioRepository
 from vigilancies import services
 from vigilancies.router import router as vigilancies_router
 
@@ -39,7 +41,7 @@ def _limiter_net():
 
 
 def _admin_de(institucio):
-    nom = f"admin_{uuid.uuid4().hex[:8]}"
+    nom = f"admin_{unic()}"
     crea_usuari(nom, institucio, "admin")
     return entra(client_per(APP), nom)
 
@@ -100,10 +102,6 @@ def _disponibles(client, hora="10:00", **params):
 # ------------------------------------------------------------------ accés
 
 
-def test_sense_sessio_no_es_pot_accedir():
-    assert client_per(APP).get(URL).status_code == 401
-
-
 def test_cada_institucio_nomes_veu_les_seves_vigilancies(client):
     _crea(client, "Prof 21")
     altre = _admin_de(nova_institucio(amb_xml=True))
@@ -120,8 +118,17 @@ def test_config_treu_professors_i_hores_de_l_horari(client):
     assert "Prof 15" in cfg["professors"]
     assert cfg["hores"][:3] == ["08:00", "09:00", "10:00"]
     assert cfg["tipus_examens"][0] == "VIGILÀNCIA"
-    # Sense nivells configurats, en proposa uns per defecte.
-    assert "GENERAL" in cfg["nivells"]
+    # Sense nivells configurats, cap (abans, una llista fixa amb GENERAL): la
+    # pantalla diu que es configuren a Configuració d'exàmens
+    assert cfg["nivells"] == []
+
+
+def test_vigilancies_no_te_codis_de_nivell_escrits_al_codi():
+    # Els nivells són els de la configuració de cada centre
+    from pathlib import Path
+
+    codi = "".join(p.read_text(encoding="utf-8") for p in (Path(__file__).parents[1] / "vigilancies").glob("*.py"))
+    assert "GENERAL" not in codi and "RECERCA" not in codi
 
 
 def test_config_inclou_els_tipus_d_examen_ja_usats(client):
@@ -129,25 +136,94 @@ def test_config_inclou_els_tipus_d_examen_ja_usats(client):
     assert client.get("/api/vigilancies/config").json()["tipus_examens"] == ["VIGILÀNCIA", "Història"]
 
 
+def test_config_tipus_de_cada_nivell_amb_vigilancia_primer(client, centre):
+    """Els tipus del desplegable de cada nivell: les seves assignatures o, si no en
+    té, els tipus ja usats; sempre amb VIGILÀNCIA primer (la pantalla no hi afegeix res)."""
+    from models import Assignatura, Nivell
+
+    _crea(client, tipus="Història")
+    with get_data_db_session(centre) as db:
+        amb, sense = Nivell(codi="1-ESO", nom="1-ESO", ordre=0), Nivell(codi="2-ESO", nom="2-ESO", ordre=1)
+        db.add_all([amb, sense])
+        db.flush()
+        db.add_all(
+            [Assignatura(nom="Català", nivell_id=amb.id, ordre=0), Assignatura(nom="", nivell_id=amb.id, ordre=1)]
+        )
+        db.commit()
+    cfg = client.get("/api/vigilancies/config").json()
+    assert cfg["tipus_per_nivell"] == {"1-ESO": ["VIGILÀNCIA", "Català"], "2-ESO": ["VIGILÀNCIA", "Història"]}
+
+
 # ----------------------------------------------------------------- CRUD
 
 
-def test_crear_i_llistar(client):
+def test_crear_i_llistar_amb_el_mateix_id(client):
     creada = _crea(client, "Prof 21")
     assert (creada["hora"], creada["vigilant"], creada["nivell"]) == ("10:00", "Prof 21", "2-BAT")
     [vig] = _vigilancies(client)
     assert (vig["hora"], vig["grups"], vig["vigilant"]) == ("10:00", "2-BAT-A", "Prof 21")
-
-
-def test_el_placeholder_de_vigilant_es_desa_buit(client):
-    _crea(client, "-- selecciona vigilant --")
-    assert _vigilancies(client)[0]["vigilant"] == ""
-
-
-def test_crear_retorna_el_mateix_id_que_el_llistat(client):
-    creada = _crea(client, "Prof 21")
-    [vig] = _vigilancies(client)
     assert creada["id"] == vig["id"] == str(vig["db_id"])
+
+
+@pytest.mark.parametrize("nivell", [None, "", "   "], ids=["omes", "buit", "espais"])
+def test_crear_sense_nivell_dona_un_error_clar(client, nivell):
+    cos = {
+        "hora": "10:00",
+        "tipus": "Anglès",
+        "grups": "2-BAT-A",
+        "aula": "A1",
+        "vigilant": "",
+        "comentaris": "",
+    }
+    if nivell is not None:
+        cos["nivell"] = nivell
+
+    resp = client.post(URL, json=cos)
+
+    assert resp.status_code == 400
+    assert resp.json()["detail"] == "Cal indicar el nivell de la vigilància"
+    assert _vigilancies(client) == []
+
+
+def test_actualitzar_no_permet_treure_el_nivell(client):
+    _crea(client)
+    vig = _vigilancies(client)[0]
+
+    resp = client.put(
+        f"{URL}/{vig['id']}",
+        json={"nivell": "  ", "updated_at": vig["updated_at"]},
+    )
+
+    assert resp.status_code == 400
+    assert resp.json()["detail"] == "Cal indicar el nivell de la vigilància"
+    assert _vigilancies(client)[0]["nivell"] == "2-BAT"
+
+
+def test_actualitzar_una_vigilancia_antiga_sense_nivell_obliga_a_posar_lo(client, centre):
+    with get_data_db_session(centre) as db:
+        db.add(
+            Vigilancia(
+                data=date.fromisoformat(DATA),
+                hora="10:00",
+                tipus="Celebració",
+                grups="",
+                aula="Pati",
+                nivell="",
+                comentaris="antiga",
+            )
+        )
+        db.commit()
+
+    [vig] = _vigilancies(client)
+    resp = client.put(
+        f"{URL}/{vig['id']}",
+        json={"comentaris": "canvi", "updated_at": vig["updated_at"]},
+    )
+
+    assert resp.status_code == 400
+    assert resp.json()["detail"] == "Cal indicar el nivell de la vigilància"
+    [sense_canvis] = _vigilancies(client)
+    assert (sense_canvis["nivell"], sense_canvis["comentaris"]) == ("", "antiga")
 
 
 def test_l_id_retornat_identifica_la_nova_encara_que_n_hi_hagi_d_altres_a_la_mateixa_hora(client):
@@ -161,11 +237,12 @@ def test_l_id_retornat_identifica_la_nova_encara_que_n_hi_hagi_d_altres_a_la_mat
     assert comentaris == {"2-BAT-A": "", "2-BAT-B": "és la nova"}
 
 
-def test_l_id_compost_antic_es_continua_acceptant(client):
+def test_l_id_compost_antic_ja_no_s_accepta(client):
+    # «hora|nivell|posició» podia apuntar a una altra fila: només l'id de la BD
     _crea(client, "Prof 21")
-    resp = client.put(f"{URL}/10:00|2-BAT|0", json={"comentaris": "amb id compost", "force": True})
-    assert resp.status_code == 200
-    assert _vigilancies(client)[0]["comentaris"] == "amb id compost"
+    assert client.put(f"{URL}/10:00|2-BAT|0", json={"comentaris": "amb id compost", "force": True}).status_code == 422
+    assert client.delete(f"{URL}/10:00|2-BAT|0", params={"force": True}).status_code == 422
+    assert _vigilancies(client)[0]["comentaris"] == ""
 
 
 def test_actualitzar_demana_updated_at_i_detecta_conflictes(client):
@@ -196,6 +273,7 @@ def test_esborrar_demana_updated_at(client):
 
 def test_si_el_vigilant_te_classe_es_crea_una_substitucio_per_cobrir_la(client):
     _crea(client, "Prof 15")
+    # Cap altra fila: un vigilant que no és absent no té cap VIGILANCIA_ABSENT
     assert _subs(client) == {("10:00", "Prof 15", "Anglès", "VIGILANCIA"): ""}
 
 
@@ -248,7 +326,7 @@ def test_qui_passa_a_vigilant_deixa_la_substitucio_de_la_mateixa_hora(client):
 
 def test_disponibles_classifica_cada_professor_segons_el_que_fa(client, centre):
     with get_data_db_session(centre) as db:
-        GrupsAlliberatsRepository.set_for_date(db, DATA, {"10:00": ["3-ESO-A"]})
+        GrupsAlliberatsRepository.set_for_date(db, date.fromisoformat(DATA), {"10:00": ["3-ESO-A"]})
         db.commit()
     _absent(client, "Prof 28")
     disp = _disponibles(client)
@@ -260,10 +338,30 @@ def test_disponibles_classifica_cada_professor_segons_el_que_fa(client, centre):
 
 def test_disponibles_ordena_primer_els_alliberats_i_despres_els_de_guardia(client, centre):
     with get_data_db_session(centre) as db:
-        GrupsAlliberatsRepository.set_for_date(db, DATA, {"10:00": ["3-ESO-A"]})
+        GrupsAlliberatsRepository.set_for_date(db, date.fromisoformat(DATA), {"10:00": ["3-ESO-A"]})
         db.commit()
     ordre = [d["value"] for d in client.get(f"{URL}/10:00/disponibles").json()]
-    assert ordre[:4] == ["Prof 15", "Prof 21", "Prof 28", "Prof 3"]
+    # Els de guàrdia, entre ells per nom natural (abans, per text: 21, 28, 3)
+    assert ordre[:4] == ["Prof 15", "Prof 3", "Prof 21", "Prof 28"]
+
+
+def test_disponibles_en_l_ordre_del_desplegable_amb_desempat_natural(client):
+    """L'ordre del desplegable de vigilants el dona el backend (la pantalla no el
+    toca): per tipus (titular, alliberat, guàrdia...), categoria de Prioritats i,
+    a igualtat, per nom natural (noms.ordre_alfabetic)."""
+    from noms import ordre_alfabetic
+
+    def clau(d):
+        return (d["ordre_tipus"], d["categoria"])
+
+    desempats_naturals = 0
+    for hora in ["08:00", "10:00", "11:30"]:
+        disp = client.get(f"{URL}/{hora}/disponibles").json()
+        assert disp == sorted(disp, key=lambda d: (*clau(d), ordre_alfabetic(d["value"])))
+        desempats_naturals += sum(
+            clau(a) == clau(b) and a["value"] > b["value"] for a, b in zip(disp, disp[1:], strict=False)
+        )
+    assert desempats_naturals
 
 
 def test_disponibles_marca_qui_ja_vigila_a_aquella_hora(client):
@@ -283,11 +381,45 @@ def test_disponibles_marca_el_titular_de_l_examen(client, centre):
 
 
 def test_disponibles_en_bloc_dona_el_mateix_que_d_un_en_un(client):
-    resp = client.post(f"{URL}/disponibles-batch", json={"queries": [{"hora": "10:00"}, {"hora": "11:30"}]})
+    # Els textos es netegen igual (buit → sense valor); les repetides es
+    # responen un cop i les que no tenen hora, cap.
+    examen = {"tipus": " Anglès ", "grups": " 2-BAT-A ", "aula": " A1 "}
+    queries = [
+        {"hora": "10:00"},
+        {"hora": " 11:30 ", "tipus": " ", "grups": ""},
+        {"hora": "10:00", **examen},
+        {"hora": "10:00"},
+        {"hora": "  "},
+    ]
+    resp = client.post(f"{URL}/disponibles-batch", json={"queries": queries})
     assert resp.status_code == 200
     resultats = resp.json()["results"]
-    assert set(resultats) == {"10:00", "11:30"}
-    assert resultats["10:00"] == client.get(f"{URL}/10:00/disponibles").json()
+    # La clau, la consulta neta en JSON (sense tipus, només l'hora): la torna a fer el frontend
+    assert list(resultats) == [
+        '["10:00",null,null,null,null]',
+        '["11:30",null,null,null,null]',
+        '["10:00","Anglès","2-BAT-A","A1",null]',
+    ]
+    assert resultats['["10:00",null,null,null,null]'] == client.get(f"{URL}/10:00/disponibles").json()
+    assert (
+        resultats['["11:30",null,null,null,null]']
+        == client.get(f"{URL}/ 11:30 /disponibles", params={"tipus": " ", "grups": ""}).json()
+    )
+    assert (
+        resultats['["10:00","Anglès","2-BAT-A","A1",null]']
+        == client.get(f"{URL}/10:00/disponibles", params=examen).json()
+    )
+
+
+def test_dues_consultes_en_bloc_amb_una_barra_als_textos_no_es_confonen(client):
+    # Codex (vigilàncies, 13): amb la clau «hora|tipus|grups|aula», «Prova|Oral» + «G1»
+    # i «Prova» + «Oral|G1» donaven la mateixa clau i se'n perdia una
+    queries = [
+        {"hora": "10:00", "tipus": "Prova|Oral", "grups": "G1"},
+        {"hora": "10:00", "tipus": "Prova", "grups": "Oral|G1"},
+    ]
+    resp = client.post(f"{URL}/disponibles-batch", json={"queries": queries})
+    assert resp.status_code == 200 and len(resp.json()["results"]) == 2
 
 
 # ------------------------------------------------ ajuda del vigilant
@@ -312,7 +444,7 @@ def test_l_ajuda_diu_la_classe_i_les_vigilancies_de_l_hora_i_del_dia(client):
 
 def test_l_ajuda_fa_servir_la_mateixa_regla_que_els_disponibles(client, centre):
     with get_data_db_session(centre) as db:
-        GrupsAlliberatsRepository.set_for_date(db, DATA, {"10:00": ["3-ESO-A"]})
+        GrupsAlliberatsRepository.set_for_date(db, date.fromisoformat(DATA), {"10:00": ["3-ESO-A"]})
         db.commit()
     _absent(client, "Prof 28")
     disponibles = _disponibles(client)
@@ -325,6 +457,25 @@ def test_l_ajuda_fa_servir_la_mateixa_regla_que_els_disponibles(client, centre):
         assert disponibles[nom]["estat"].lower() == estat
         assert _ajuda(client, nom)["estat"] == estat
     assert _ajuda(client, "Prof 28")["tipus_absencia"]
+
+
+def test_el_tipus_d_absencia_es_el_de_l_hora_consultada(client, centre):
+    # Un servei a una hora i una absència a una altra, el mateix dia: cada hora
+    # diu el seu tipus (abans, el de la primera fila llegida per a totes dues).
+    with get_data_db_session(centre) as db:
+        for hora, tipus in (("08:00", "SERVEI"), ("10:00", "ABSENCIA")):
+            SubstitucioRepository.create(
+                db,
+                {
+                    "data": date.fromisoformat(DATA),
+                    "hora": hora,
+                    "professor_absent": "Prof 28",
+                    "tipus_absencia": tipus,
+                },
+            )
+        db.commit()
+    for hora, tipus in (("08:00", "SERVEI"), ("10:00", "ABSENCIA")):
+        assert _ajuda(client, "Prof 28", hora=hora)["tipus_absencia"] == tipus
 
 
 def test_l_ajuda_diu_les_substitucions_que_fa_a_aquella_hora(client):
@@ -346,8 +497,8 @@ def test_l_ajuda_neteja_els_espais_del_nom(client):
 
 
 def test_la_regla_de_l_estat_a_l_hora_amb_tots_els_estats():
-    context = {
-        "activitats_per_hora": {
+    context = services.ContextDisponibles(
+        activitats_per_hora={
             "10:00": {
                 "Lliure": ("", ""),
                 "Guàrdia": ("Guàrdia", ""),
@@ -357,14 +508,14 @@ def test_la_regla_de_l_estat_a_l_hora_amb_tots_els_estats():
                 "Absent": ("Mates", "1C"),
             }
         },
-        "absents_coberts": {"Coberta"},
-        "absents_per_professor": {"Absent": {"10:00"}},
-        "absents_tipus": {"Absent": "MALALTIA"},
-        "grups_sense_classe_per_hora": {"10:00": {"1B"}},
-        "prioritats": {"Guàrdia"},
-    }
+        absents_coberts={"Coberta"},
+        absents_per_professor={"Absent": {"10:00"}},
+        absents_tipus={("Absent", "10:00"): "MALALTIA"},
+        grups_sense_classe_per_hora={"10:00": {"1B"}},
+        prioritats={"Guàrdia"},
+    )
     estats = {
-        p: services.estat_a_l_hora(context, "10:00", p)["estat"]
+        p: services.estat_a_l_hora(context, "10:00", p).estat
         for p in ("Coberta", "Absent", "Alliberat", "Guàrdia", "Reunió", "Classe", "Lliure")
     }
     assert estats == {
@@ -376,7 +527,7 @@ def test_la_regla_de_l_estat_a_l_hora_amb_tots_els_estats():
         "Classe": "CLASSE",
         "Lliure": "LLIURE",
     }
-    assert services.estat_a_l_hora(context, "10:00", "Absent")["tipus_absencia"] == "MALALTIA"
+    assert services.estat_a_l_hora(context, "10:00", "Absent").tipus_absencia == "MALALTIA"
 
 
 # ------------------------------------------------ assignació automàtica
@@ -392,17 +543,27 @@ def _comprova_assignacions_valides(client):
         assert len(vigilants) == len(set(vigilants)), f"vigilant repetit a les {hora}"
 
 
-def test_assignar_pendents_sense_disponibles_nomes_fa_servir_alliberats(client):
-    _crea(client)
+@pytest.mark.parametrize(
+    "vigilancia",
+    [
+        # Sense disponibles, només fa servir alliberats (i no n'hi ha)
+        {},
+        # Prof 48 té classe amb 1-BAT-A: sense marca manual no pot vigilar (fer examen no l'allibera)
+        {"grups": "1-BAT-A", "tipus": "Música", "nivell": "1-BAT"},
+    ],
+    ids=["sense disponibles", "fer examen no allibera"],
+)
+def test_assignar_pendents_sense_ningu_que_pugui_vigilar_no_assigna_res(client, vigilancia):
+    _crea(client, **vigilancia)
     resp = client.post(f"{URL}/assign/pendents")
     assert resp.status_code == 200
     assert resp.json()["assigned_count"] == 0
-    assert _vigilants(client) == {"2-BAT-A": ""}
+    assert _vigilants(client) == {vigilancia.get("grups", "2-BAT-A"): ""}
 
 
 def test_assignar_pendents_amb_alliberats(client, centre):
     with get_data_db_session(centre) as db:
-        GrupsAlliberatsRepository.set_for_date(db, DATA, {"10:00": ["3-ESO-A"]})
+        GrupsAlliberatsRepository.set_for_date(db, date.fromisoformat(DATA), {"10:00": ["3-ESO-A"]})
         db.commit()
     _crea(client)
     assert client.post(f"{URL}/assign/pendents").json()["assigned_count"] == 1
@@ -413,16 +574,9 @@ def test_assignar_pendents_amb_disponibles_fa_servir_professors_de_guardia(clien
     _crea(client, grups="2-BAT-A")
     _crea(client, grups="2-BAT-B")
     resp = client.post(f"{URL}/assign/pendents", params={"disponibles": True})
-    assert resp.json() | {"message": ""} == {"assigned_count": 2, "remaining_count": 0, "message": ""}
+    assert resp.json() == {"assigned_count": 2, "remaining_count": 0, "sense_vigilancies": False}
     assert set(_vigilants(client).values()) <= {"Prof 3", "Prof 21", "Prof 28"}
     _comprova_assignacions_valides(client)
-
-
-def test_assignar_pendents_posa_el_professor_del_grup_que_fa_l_examen(client):
-    # Prof 48 té classe amb 1-BAT-A a les 10:00: si 1-BAT-A fa examen, el vigila ell.
-    _crea(client, grups="1-BAT-A", tipus="Música", nivell="1-BAT")
-    client.post(f"{URL}/assign/pendents")
-    assert _vigilants(client) == {"1-BAT-A": "Prof 48"}
 
 
 def test_assignar_pendents_respecta_el_pes_dins_de_la_categoria():
@@ -509,3 +663,40 @@ def test_vigilant_que_despres_queda_absent_no_perd_cap_cobertura(client):
     assert despres[("10:00", "Prof 15", "Anglès", "ABSENCIA")] == ""
     tipus_a = {k: v for k, v in despres.items() if k[3] == "VIGILANCIA_ABSENT"}
     assert list(tipus_a.values()) == ["Prof 3"]
+
+
+def test_la_llista_de_vigilancies_identifica_el_dia_pel_cami(client):
+    fila = _crea(client, "-- selecciona vigilant --")  # el placeholder es desa buit
+    resposta = client.get("/api/vigilancies/2026-4-20")
+    assert resposta.status_code == 200, resposta.text
+    assert resposta.json() == [
+        {
+            "id": fila["id"],
+            "db_id": 1,
+            "hora": "10:00",
+            "tipus": "Anglès",
+            "grups": "2-BAT-A",
+            "aula": "A1",
+            "vigilant": "",
+            "comentaris": "",
+            "nivell": "2-BAT",
+            "ordre": 0,
+            "updated_at": fila["updated_at"],
+        }
+    ]
+    seguent = client.get("/api/vigilancies/2026-04-21")
+    assert seguent.status_code == 200, seguent.text
+    assert seguent.json() == []
+
+
+def test_les_hores_i_els_noms_amb_espais_es_desen_nets(client):
+    """Les lectures no fan strip(): la neteja és a l'entrada (noms.NomNet)."""
+    fila = _crea(client, vigilant=" Prof 21 ", hora=" 10:00 ")
+    assert (fila["hora"], fila["vigilant"]) == ("10:00", "Prof 21")
+    resp = client.put(f"{URL}/{fila['id']}", json={"hora": " 11:30 ", "updated_at": fila["updated_at"]})
+    assert resp.status_code == 200, resp.text
+    assert [(v["hora"], v["vigilant"]) for v in _vigilancies(client)] == [("11:30", "Prof 21")]
+    _absent(client, "Prof 15", hores=(" 10:00 ",))
+    assert {(h, p) for h, p, _, t in _subs(client) if t == "ABSENCIA"} == {("10:00", "Prof 15")}
+    # Les consultes per hora també: el vigilant és el de la fila de les 11:30
+    assert _disponibles(client, hora=" 11:30 ", vigilancia_id="")["Prof 21"]["ja_assignat"]

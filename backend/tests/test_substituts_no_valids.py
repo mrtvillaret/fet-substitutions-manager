@@ -8,10 +8,9 @@ Dilluns 19/10/2026 a les 10:00: Prof 15 fa Anglès a 3-ESO-A, Prof 1 té classe
 amb 3-ESO-C i Prof 3 fa guàrdia.
 """
 
-import uuid
-
 import pytest
 from suport_api import client_per, crea_app, crea_usuari, entra, nova_institucio
+from suport_noms import unic
 
 from grups import router as grups
 from rate_limit import limiter
@@ -32,7 +31,7 @@ def _limiter_net():
 @pytest.fixture
 def client():
     centre = nova_institucio(amb_xml=True)
-    nom = f"user_{uuid.uuid4().hex[:8]}"
+    nom = f"user_{unic()}"
     crea_usuari(nom, centre, "user")
     return entra(client_per(APP), nom)
 
@@ -91,6 +90,7 @@ def test_qui_perd_la_condicio_d_alliberat_deixa_de_ser_substitut(client):
         "classe",
     )
     assert tret["classe_grup"] == "3-ESO-C"
+    assert tret["data"] == "2026-10-19"
 
 
 def test_el_professor_alliberat_que_deixa_de_ser_ho_deixa_de_ser_substitut(client):
@@ -112,7 +112,7 @@ def test_qui_passa_a_ser_absent_deixa_de_ser_substitut(client):
 
     assert _fila(client)["substitut"] == ""
     [tret] = resp["substituts_trets"]
-    assert (tret["substitut"], tret["motiu"]) == ("Prof 3", "absent")
+    assert (tret["substitut"], tret["motiu"], tret["data"]) == ("Prof 3", "absent", "2026-10-19")
 
 
 def test_un_canvi_del_dia_no_assigna_cap_substitut(client):

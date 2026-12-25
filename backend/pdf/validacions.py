@@ -5,154 +5,65 @@ importa, perquè dins de cada hora surten en l'ordre en què s'afegeixen.
 """
 
 import logging
+import re
 from collections import defaultdict
+from collections.abc import Callable, Sequence
+from datetime import date
+from typing import cast
 
-from core.alliberats import sense_classe
+from grups.disponibilitat import sense_classe
+from horari.domain import Dia
 from i18n_setup import translate
+from prioritats.repositories import NoSubstituirRepository
 from substitucions.domain import DiaEscolar
+from substitucions.encadenades import avisos_encadenades
+from substitucions.files import FilaSubstitucio
+from substitucions.visibilitat import es_visible_a_substitucions
+from textos import nom_net
+from vigilancies.analisi import analitza_vigilancies
 
 log = logging.getLogger(__name__)
 
 
-def _per_hora(vigilancies: list) -> dict:
-    per_hora = defaultdict(list)
-    for v in vigilancies:
-        if v.get("hora", ""):
-            per_hora[v["hora"]].append(v)
-    return per_hora
+# Què diu ja l'anàlisi de vigilàncies d'una fila de vigilància (VIGILANCIA: la
+# classe que deixa el vigilant; VIGILANCIA_ABSENT: la vigilància del vigilant
+# absent): els tipus de problema que fan innecessària cada comprovació de files.
+# Les files que no són de vigilància, o que l'anàlisi no ha tractat (sense cap
+# vigilància associada), es revisen sempre.
+_SENSE_SUBSTITUT_JA_ANALITZAT: dict[str, tuple[str, ...]] = {
+    "VIGILANCIA": ("classe_sense_cobertura", "classe_coberta"),
+    "VIGILANCIA_ABSENT": ("vigilant_absent_sense_cobertura", "vigilant_absent_cobert"),
+}
+_SUBSTITUT_ABSENT_JA_ANALITZAT: dict[str, tuple[str, ...]] = {
+    "VIGILANCIA": ("classe_sense_cobertura",),
+    "VIGILANCIA_ABSENT": ("vigilant_absent_sense_cobertura",),
+}
 
 
-def _vigilancies_incompletes(dia: DiaEscolar, conflicts: list) -> None:
-    for v in dia.vigilancies:
-        hora, tipus = v.get("hora", ""), v.get("tipus", "")
-        if not hora:
-            continue
-        if not (v.get("vigilant") or "").strip():
-            conflicts.append(translate("❌ {hora}: {tipus} sense vigilant assignat").format(hora=hora, tipus=tipus))
-        if not (v.get("aula") or "").strip():
-            conflicts.append(translate("🏫 {hora}: {tipus} sense aula assignada").format(hora=hora, tipus=tipus))
+def _hi_ha_problema(problemes: list, tipus: tuple[str, ...], hora: str, professor: str) -> bool:
+    return any(p["tipus"] in tipus and p["hora"] == hora and p["professor"] == professor for p in problemes)
 
 
-def _vigilancies_duplicades(vigilancies_per_hora: dict, warnings: list) -> None:
-    for hora, vigs in vigilancies_per_hora.items():
-        vigilants = [v.get("vigilant") for v in vigs if v.get("vigilant")]
-        for vigilant in set(vigilants):
-            count = vigilants.count(vigilant)
-            if count > 1:
-                warnings.append(
-                    translate("🔄 {hora}: {vigilant} assignat {count} vegades com a vigilant").format(
-                        hora=hora, vigilant=vigilant, count=count
-                    )
-                )
-
-    for hora, vigs in vigilancies_per_hora.items():
-        aules = [v.get("aula") for v in vigs if v.get("aula") and v.get("aula") != "ENLLAÇ"]
-        for aula in set(aules):
-            if aules.count(aula) > 1:
-                warnings.append(translate("🏫 {hora}: Aula {aula} duplicada").format(hora=hora, aula=aula))
+def _es_vigilancia_del_substitut(sub: FilaSubstitucio, problemes: list) -> bool:
+    """Una cobertura de vigilant absent que l'anàlisi dona per bona és la vigilància
+    del substitut, no una substitució: les feines repetides del substitut ja les diu
+    l'anàlisi (vigilant i substitut alhora, assignat N vegades com a vigilant)."""
+    return sub.tipus_absencia == "VIGILANCIA_ABSENT" and any(
+        p["tipus"] == "vigilant_absent_cobert"
+        and p["hora"] == sub.hora
+        and p["professor"] == sub.professor_absent
+        and p["cobertura_efectiva"] == nom_net(sub.substitut)
+        for p in problemes
+    )
 
 
-class _Cobertures:
-    """Qui no és a la seva hora i com està cobert, segons les files del dia."""
-
-    def __init__(self, dia: DiaEscolar, warnings: list):
-        # Absents a una hora (també els vigilants absents) i en tot el dia
-        self.absents_per_hora = defaultdict(set)
-        self.absents_del_dia = set()
-        # {hora: {professor: substitut}}: classes de vigilants cobertes (VIGILANCIA)
-        self.classes_de_vigilants = defaultdict(dict)
-        # {(professor, hora): substitut}: vigilants absents coberts (VIGILANCIA_ABSENT)
-        self.vigilants_absents_coberts = {}
-
-        for sub in dia.files:
-            hora = sub.get("hora", "")
-            professor = sub.get("professor_absent", "")
-            tipus = (sub.get("tipus_absencia") or "").upper().strip()
-
-            if tipus == "VIGILANCIA":
-                if hora and professor:
-                    self.classes_de_vigilants[hora][professor] = sub.get("substitut", "").strip()
-                continue
-            if tipus == "VIGILANCIA_ABSENT":
-                if hora and professor:
-                    self.absents_per_hora[hora].add(professor)
-                    self.absents_del_dia.add(professor)
-                    substitut = sub.get("substitut", "").strip()
-                    if substitut:
-                        self.vigilants_absents_coberts[(professor, hora)] = substitut
-                    else:
-                        warnings.append(
-                            translate("❌ {hora}: {prof} - VIGILÀNCIA sense substitut assignat").format(
-                                hora=hora, prof=professor
-                            )
-                        )
-                continue
-            if tipus in ("VIGILÀNCIA", "ENCADENADA"):
-                continue
-            if hora and professor:
-                self.absents_per_hora[hora].add(professor)
-                self.absents_del_dia.add(professor)
-
-
-def _vigilants(dia: DiaEscolar, vigilancies_per_hora: dict, cob: _Cobertures, warnings: list) -> None:
-    """Vigilants absents (coberts o no) i vigilants que tenen classe. Per a
-    vigilàncies, el grup que fa l'examen sí que allibera el professor."""
-    if dia.horari is None:
-        for hora, vigs in vigilancies_per_hora.items():
-            for vig in vigs:
-                vigilant = vig.get("vigilant", "")
-                if (
-                    vigilant
-                    and vigilant in cob.absents_del_dia
-                    and (vigilant, hora) not in cob.vigilants_absents_coberts
-                ):
-                    warnings.append(
-                        translate("⚠️ {hora}: Vigilant {vigilant} absent sense cobertura").format(
-                            hora=hora, vigilant=vigilant
-                        )
-                    )
-        return
-
-    for hora, vigs in vigilancies_per_hora.items():
-        lliures = {v.get("grups", "") for v in vigs if v.get("grups", "")} | set(dia.alliberats.get(hora, []))
-        for vig in vigs:
-            vigilant = vig.get("vigilant", "")
-            if not vigilant:
-                continue
-            if vigilant in cob.absents_per_hora.get(hora, set()):
-                substitut = cob.vigilants_absents_coberts.get((vigilant, hora))
-                if substitut:
-                    warnings.append(
-                        translate("ℹ️ {hora}: Vigilant {vigilant} absent (cobert per {substitut})").format(
-                            hora=hora, vigilant=vigilant, substitut=substitut
-                        )
-                    )
-                else:
-                    warnings.append(
-                        translate("⚠️ {hora}: Vigilant {vigilant} absent sense cobertura").format(
-                            hora=hora, vigilant=vigilant
-                        )
-                    )
-                continue
-
-            activitat = dia.activitat(vigilant, hora)
-            assignatura, grup = activitat.get("assignatura", ""), activitat.get("grup", "")
-            if not grup.strip() or not assignatura.strip():
-                continue  # guàrdia, reforç... o cap activitat: lliure
-            # Només si no està lliure i la seva classe no té ja una cobertura
-            if not sense_classe(vigilant, grup, lliures) and vigilant not in cob.classes_de_vigilants.get(hora, {}):
-                warnings.append(
-                    translate("⚠️ {hora}: Vigilant {vigilant} té classe ({assignatura}, {grup})").format(
-                        hora=hora, vigilant=vigilant, assignatura=assignatura, grup=grup
-                    )
-                )
-
-
-def _substituts_repetits(dia: DiaEscolar, vigilancies_per_hora: dict, warnings: list) -> None:
+def _substituts_repetits(dia: DiaEscolar, warnings: list, problemes: list) -> None:
     substituts_per_hora = defaultdict(list)
     for sub in dia.files:
-        if sub.get("hora", "") and sub.get("substitut", ""):
-            substituts_per_hora[sub["hora"]].append(sub["substitut"])
+        if _es_vigilancia_del_substitut(sub, problemes):
+            continue
+        if sub.hora and sub.substitut:
+            substituts_per_hora[sub.hora].append(sub.substitut)
     for hora, substituts in substituts_per_hora.items():
         for substitut in set(substituts):
             count = substituts.count(substitut)
@@ -163,122 +74,148 @@ def _substituts_repetits(dia: DiaEscolar, vigilancies_per_hora: dict, warnings: 
                     )
                 )
 
-    for hora, vigs in vigilancies_per_hora.items():
-        vigilants = {v.get("vigilant", "").strip() for v in vigs if (v.get("vigilant") or "").strip()}
-        substituts = {
-            s.get("substitut", "").strip()
-            for s in dia.files
-            if s.get("hora") == hora and (s.get("substitut") or "").strip()
-        }
-        for professor in sorted(vigilants & substituts):
-            warnings.append(
-                translate("⚠️ {hora}: {professor} és vigilant i substitut alhora").format(hora=hora, professor=professor)
-            )
 
-
-def _absencies_sense_substitut(dia: DiaEscolar, conflicts: list) -> None:
-    """Només les que cal cobrir: amb grup i que el grup no estigui sense classe."""
-    for sub in dia.files:
-        hora, grup = sub.get("hora", ""), sub.get("grup", "")
-        prof_absent = sub.get("professor_absent", "")
-        if (sub.get("substitut") or "").strip() or not grup.strip():
-            continue
-        if not sense_classe(prof_absent, grup, dia.alliberats.get(hora, [])):
-            conflicts.append(
-                translate("❌ {hora}: {prof_absent} ({assignatura}, {grup}) sense substitut").format(
-                    hora=hora, prof_absent=prof_absent, assignatura=sub.get("assignatura", ""), grup=grup
-                )
-            )
-
-
-def _baixes_i_substituts_no_valids(
-    dia: DiaEscolar, vigilancies_per_hora: dict, conflicts: list, warnings: list
+def _absencies_sense_substitut(
+    dia: DiaEscolar, conflicts: list, problemes: list, no_substituir: frozenset[str]
 ) -> None:
-    for hora, vigs in vigilancies_per_hora.items():
-        for vig in vigs:
-            vigilant = vig.get("vigilant", "")
-            if vigilant and vigilant in dia.baixes:
-                warnings.append(
-                    translate("🔄 {hora}: {vigilant} té una absència coberta però és assignat com a vigilant").format(
-                        hora=hora, vigilant=vigilant
-                    )
+    """Només les que cal cobrir: amb grup, que el grup no estigui sense classe i que la fila
+    es vegi a Substitucions (una activitat a «No substituir» no es cobreix)."""
+    for sub in dia.files:
+        hora, grup = sub.hora, cast(str, sub.grup)
+        prof_absent = sub.professor_absent
+        if (sub.substitut or "").strip() or not grup.strip():
+            continue
+        if _hi_ha_problema(
+            problemes, _SENSE_SUBSTITUT_JA_ANALITZAT.get(sub.tipus_absencia or "", ()), hora, prof_absent
+        ):
+            continue
+        alliberats = dia.alliberats.get(hora, [])
+        if not sense_classe(prof_absent, grup, alliberats) and es_visible_a_substitucions(
+            sub, no_substituir, alliberats
+        ):
+            conflicts.append(
+                translate("{hora}: {prof_absent} ({assignatura}, {grup}) sense substitut").format(
+                    hora=hora, prof_absent=prof_absent, assignatura=sub.assignatura, grup=grup
                 )
+            )
 
+
+def _motiu_ja_analitzat(sub: FilaSubstitucio, motiu: dict, problemes: list) -> bool:
+    """Un substitut absent o de baixa fa que l'anàlisi doni la classe o la vigilància
+    per no coberta; la classe del substitut d'un vigilant absent, l'anàlisi la
+    comprova com la de qualsevol vigilant."""
+    if motiu["motiu"] in ("absent", "baixa"):
+        tipus = _SUBSTITUT_ABSENT_JA_ANALITZAT.get(sub.tipus_absencia or "", ())
+        return _hi_ha_problema(problemes, tipus, sub.hora, sub.professor_absent)
+    if motiu["motiu"] == "classe":
+        if sub.tipus_absencia == "VIGILANCIA":
+            return _hi_ha_problema(problemes, ("classe_sense_cobertura",), sub.hora, sub.professor_absent)
+        if _es_vigilancia_del_substitut(sub, problemes):
+            classe = ("classe_sense_cobertura", "classe_coberta")
+            return _hi_ha_problema(problemes, classe, sub.hora, cast(str, nom_net(sub.substitut)))
+    return False
+
+
+def _baixes_i_substituts_no_valids(dia: DiaEscolar, conflicts: list, warnings: list, problemes: list) -> None:
     # Substituts que ja no poden fer la substitució (la mateixa regla que
-    # «Reassignar problemàtics»). Ser vigilant ja s'ha avisat a _substituts_repetits.
+    # «Reassignar problemàtics»), tret del que ja diu l'anàlisi de vigilàncies.
     motius = [
-        (sub, dia.motius_substitut(sub["substitut"].strip(), sub.get("hora", "")))
+        (sub, [m for m in dia.motius_substitut(substitut, sub.hora) if not _motiu_ja_analitzat(sub, m, problemes)])
         for sub in dia.files
-        if (sub.get("substitut") or "").strip()
+        if (substitut := (sub.substitut or "").strip())
     ]
     for sub, mots in motius:
         if any(m["motiu"] == "baixa" for m in mots):
             warnings.append(
                 translate("🔄 {hora}: {substitut} té una absència coberta però és assignat com a substitut").format(
-                    hora=sub.get("hora", ""), substitut=sub["substitut"]
+                    hora=sub.hora, substitut=sub.substitut
                 )
             )
     for sub, mots in motius:
         for m in mots:
             if m["motiu"] == "absent":
                 conflicts.append(
-                    translate("❌ {hora}: Substitut {substitut} està absent!").format(
-                        hora=sub.get("hora", ""), substitut=sub["substitut"]
+                    translate("{hora}: Substitut {substitut} està absent!").format(
+                        hora=sub.hora, substitut=sub.substitut
+                    )
+                )
+            elif m["motiu"] == "fora_horari":  # el mateix text que el del vigilant fora de l'horari
+                conflicts.append(
+                    translate("{hora}: {vigilant} no és a l’horari d’aquell dia").format(
+                        hora=sub.hora, vigilant=sub.substitut
                     )
                 )
             elif m["motiu"] == "classe":
                 warnings.append(
-                    translate("⚠️ {hora}: Substitut {substitut} té classe ({assignatura_sub}, {grup_sub})").format(
-                        hora=sub.get("hora", ""),
-                        substitut=sub["substitut"],
+                    translate("{hora}: Substitut {substitut} té classe ({assignatura_sub}, {grup_sub})").format(
+                        hora=sub.hora,
+                        substitut=sub.substitut,
                         assignatura_sub=m["classe_assignatura"],
                         grup_sub=m["classe_grup"],
                     )
                 )
 
 
-def _resum_cobertures(cob: _Cobertures, warnings: list) -> None:
-    cobertes = sum(1 for profs in cob.classes_de_vigilants.values() for s in profs.values() if s)
-    pendents = sum(1 for profs in cob.classes_de_vigilants.values() for s in profs.values() if not s)
-    if cobertes > 0:
-        warnings.append(f"ℹ️ {cobertes} vigilàncies cobertes automàticament (substitució tècnica)")
-    if pendents > 0:
-        warnings.append(f"❌ {pendents} vigilàncies cobertes automàticament sense substitut assignat")
+def hora_de_l_avis(avis: str, hores: Sequence[str]) -> str | None:
+    """L'hora de l'horari amb què comença un avís («10:00: …», «🔄 PATI: …»),
+    o None si no en té cap."""
+    trobades = [hora for hora in hores if re.match(rf"\W*{re.escape(hora)}:", avis)]
+    return max(trobades, key=len) if trobades else None
 
 
-def _clau_hora(text: str):
-    """L'hora d'un missatge, per ordenar-los (els que no en tenen, al final)."""
-    try:
-        parts = text.split(":")
-        if len(parts) >= 2:
-            return (int(parts[0].split()[-1]), int(parts[1].split()[0]))
-    except (ValueError, IndexError):
-        pass
-    return (99, 99)
+def ordre_de_l_horari(hores: Sequence[str]) -> Callable[[str], int]:
+    """Clau d'ordenació dels avisos: l'ordre de les hores de l'horari del dia (el
+    PATI al seu lloc) i, amb `sorted`, dins de cada hora l'ordre en què arriben;
+    els que no són d'una hora de l'horari, al final. És l'ordre de la revisió i
+    de la llista d'avisos del PDF."""
+    posicio = {hora: i for i, hora in enumerate(hores)}
+    return lambda avis: posicio.get(hora_de_l_avis(avis, hores) or "", len(hores))
 
 
-def valida_dia(db, data: str, institucio: str, avisos_prioritat) -> dict:
-    """`avisos_prioritat(dia, vigilancies_per_hora)`: els avisos de substituts
-    que es podrien canviar per un altre de més prioritat."""
-    dia = DiaEscolar(db, data, institucio)
-    vigilancies_per_hora = _per_hora(dia.vigilancies)
-    conflicts, warnings = [], []
+def valida_dia(
+    db, data: date, institucio: str, avisos_prioritat, *, amb_substitucions: bool, amb_vigilancies: bool
+) -> dict:
+    """Els avisos de les seccions triades del PDF, en l'ordre de l'horari del dia.
+    `avisos_prioritat(dia)`: els avisos de substituts que es podrien canviar per
+    un altre de més prioritat."""
+    dia = DiaEscolar(db, Dia.del_centre(data, institucio))
+    conflicts: list[str] = []
+    warnings: list[str] = []
 
-    _vigilancies_incompletes(dia, conflicts)
-    _vigilancies_duplicades(vigilancies_per_hora, warnings)
-    cob = _Cobertures(dia, warnings)
-    _vigilants(dia, vigilancies_per_hora, cob, warnings)
-    _substituts_repetits(dia, vigilancies_per_hora, warnings)
-    _absencies_sense_substitut(dia, conflicts)
-    _baixes_i_substituts_no_valids(dia, vigilancies_per_hora, conflicts, warnings)
-    warnings.extend(avisos_prioritat(dia, vigilancies_per_hora))
-    _resum_cobertures(cob, warnings)
+    problemes = analitza_vigilancies(dia)
+    conflicts.extend(p["missatge"] for p in problemes if p["gravetat"] == "important")
+    warnings.extend(p["missatge"] for p in problemes if p["gravetat"] == "avis")
+    # Els informatius només surten (plegats) a la revisió: el PDF no els imprimeix
+    informatius = [p["missatge"] for p in problemes if p["gravetat"] == "informacio"]
+    _substituts_repetits(dia, warnings, problemes)
+    no_substituir = NoSubstituirRepository.vigents_a(db, data)
+    _absencies_sense_substitut(dia, conflicts, problemes, no_substituir)
+    _baixes_i_substituts_no_valids(dia, conflicts, warnings, problemes)
+    warnings.extend(avisos_prioritat(dia))
+    encadenades = avisos_encadenades(dia.files, no_substituir)
+    warnings.extend(encadenades)
 
-    conflicts.sort(key=_clau_hora)
-    warnings.sort(key=_clau_hora)
+    # Cada PDF porta els avisos de les seves seccions: els de l'anàlisi de
+    # vigilàncies, amb les vigilàncies, excepte els de la classe que deixa el
+    # vigilant (classe_*), que és una fila de substitucions; la resta, amb les
+    # substitucions.
+    de_vigilancies = {p["missatge"] for p in problemes if not p["tipus"].startswith("classe_")}
+
+    def de_la_tria(avis: str) -> bool:
+        return amb_vigilancies if avis in de_vigilancies else amb_substitucions
+
+    clau = ordre_de_l_horari(dia.horari.hores if dia.horari is not None else [])
+    problemes = sorted((p for p in problemes if de_la_tria(p["missatge"])), key=lambda p: clau(p["missatge"]))
+    conflicts = sorted(filter(de_la_tria, conflicts), key=clau)
+    warnings = sorted(filter(de_la_tria, warnings), key=clau)
+    informatius = sorted(filter(de_la_tria, informatius), key=clau)
+    encadenades = [avis for avis in encadenades if de_la_tria(avis)]
     return {
+        "problemes_vigilancies": problemes,
+        "avisos_encadenades": encadenades,
         "conflicts": conflicts,
         "warnings": warnings,
-        "total": len(conflicts) + len(warnings),
+        "informatius": informatius,
+        "total": len(conflicts) + len(warnings) + len(informatius),
         "has_critical": len(conflicts) > 0,
     }

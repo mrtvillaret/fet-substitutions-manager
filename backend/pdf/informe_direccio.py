@@ -3,12 +3,11 @@ Generador d'informe de direcció en PDF
 Informe complet d'absències, substitucions i vigilàncies
 """
 
-import html
-from datetime import datetime
+from datetime import date
 from pathlib import Path
 
 from reportlab.lib import colors
-from reportlab.lib.enums import TA_CENTER, TA_LEFT, TA_RIGHT
+from reportlab.lib.enums import TA_CENTER, TA_LEFT
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import cm
@@ -23,9 +22,12 @@ from reportlab.platypus import (
     TableStyle,
 )
 
+import rellotge
 from i18n_setup import setup_translation
 from i18n_setup import translate as _
 from pdf.dies import dies_capcalera
+from pdf.estils import estil as _s
+from pdf.text import _text
 
 # Paleta de colors moderna
 C_NAVY = colors.HexColor("#1e3a5f")
@@ -40,21 +42,9 @@ C_GREY_TXT = colors.HexColor("#7f8c8d")
 C_WHITE = colors.white
 C_BLACK = colors.HexColor("#2c3e50")
 
-PAGE_W, PAGE_H = A4
+PAGE_W = A4[0]
 MARGIN = 1.5 * cm
 CONTENT_W = PAGE_W - 2 * MARGIN
-
-
-def _text(valor) -> str:
-    """Text de les dades apte per a un Paragraph: ReportLab hi interpreta
-    etiquetes (<b>, <font>, <img src=...>), i un "<" escrit per un usuari
-    trencava l'informe o li feia llegir fitxers del servidor."""
-    return html.escape(str(valor or ""), quote=False)
-
-
-def _s(name, **kwargs):
-    """Crea un ParagraphStyle ràpid"""
-    return ParagraphStyle(name, **kwargs)
 
 
 STYLES = {
@@ -75,15 +65,6 @@ STYLES = {
         alignment=TA_LEFT,
         leading=18,
         spaceBefore=8,
-    ),
-    "kpi_num": _s("kpi_num", fontName="Helvetica-Bold", fontSize=26, textColor=C_NAVY, alignment=TA_CENTER, leading=30),
-    "kpi_lbl": _s("kpi_lbl", fontName="Helvetica", fontSize=8, textColor=C_GREY_TXT, alignment=TA_CENTER, leading=11),
-    "table_header": _s("th", fontName="Helvetica-Bold", fontSize=9, textColor=C_WHITE, alignment=TA_CENTER, leading=12),
-    "table_cell": _s("td", fontName="Helvetica", fontSize=8.5, textColor=C_BLACK, alignment=TA_LEFT, leading=12),
-    "table_cell_c": _s("tdc", fontName="Helvetica", fontSize=8.5, textColor=C_BLACK, alignment=TA_CENTER, leading=12),
-    "table_cell_r": _s("tdr", fontName="Helvetica", fontSize=8.5, textColor=C_BLACK, alignment=TA_RIGHT, leading=12),
-    "table_cell_bold": _s(
-        "tdb", fontName="Helvetica-Bold", fontSize=8.5, textColor=C_BLACK, alignment=TA_LEFT, leading=12
     ),
     "note": _s("note", fontName="Helvetica-Oblique", fontSize=8, textColor=C_GREY_TXT, alignment=TA_LEFT, leading=11),
     "footer": _s("footer", fontName="Helvetica", fontSize=8, textColor=C_GREY_TXT, alignment=TA_CENTER, leading=11),
@@ -117,6 +98,43 @@ def _table_style_base(header_color=C_NAVY, row_alt=C_GREY_BG):
     )
 
 
+# Els colors de fons dels degradats, en RGB de 0 a 1 (literals: calculats a
+# partir de C_ORANGE i companyia, els decimals i el PDF canviarien)
+TARONJA = (0.902, 0.494, 0.133)  # #e67e22
+BLAU = (0.161, 0.502, 0.725)  # #2980b9
+VERD_BLAVOS = (0.086, 0.627, 0.522)  # #16a085
+
+
+# Els estils dels textos de les taules, un per combinació (abans se'n creava un
+# de nou a cada cel·la); el nom intern no surt al PDF
+_ESTILS: dict[tuple, ParagraphStyle] = {}
+
+
+def _estil(mida: float, interlineat: float, color=None, alineacio=TA_CENTER, negreta: bool = False) -> ParagraphStyle:
+    """L'estil d'un text de taula, creat una sola vegada per combinació."""
+    clau = (mida, interlineat, None if color is None else color.hexval(), alineacio, negreta)
+    if clau not in _ESTILS:
+        propietats = {
+            "fontName": "Helvetica-Bold" if negreta else "Helvetica",
+            "fontSize": mida,
+            "alignment": alineacio,
+            "leading": interlineat,
+        }
+        if color is not None:
+            propietats["textColor"] = color
+        _ESTILS[clau] = _s(f"text_{len(_ESTILS)}", **propietats)
+    return _ESTILS[clau]
+
+
+def _degradat(valor: int, maxim: int, base_rgb: tuple[float, float, float]) -> colors.Color:
+    """De blanc (0) a `base_rgb` (el màxim), en proporció al valor."""
+    if maxim == 0 or valor == 0:
+        return C_WHITE
+    intensitat = min(valor / maxim, 1.0)
+    r, g, b = (1.0 - intensitat * (1.0 - base) for base in base_rgb)
+    return colors.Color(r, g, b)
+
+
 def _linia_hores(hores_triades) -> str:
     """La línia de la capçalera amb les hores del filtre (si n'hi ha)."""
     if not hores_triades:
@@ -125,21 +143,20 @@ def _linia_hores(hores_triades) -> str:
 
 
 def _header_block(
-    nom_centre: str, data_inici: str, data_final: str, timestamp: str, logo_path: str = None, hores_triades=None
+    nom_centre: str,
+    data_inici: date,
+    data_final: date,
+    timestamp: str,
+    logo_path: str | None = None,
+    hores_triades=None,
 ) -> list:
     """Bloc de capçalera amb fons fosc, logo opcional i nom del centre"""
-
-    def fmt(d):
-        try:
-            return datetime.strptime(d, "%Y-%m-%d").strftime("%d/%m/%Y")
-        except (ValueError, TypeError):
-            return d
 
     text_cell = [
         Paragraph(_("Informe de Substitucions"), STYLES["title"]),
         Paragraph(
             f"<font size='13'><b>{_text(nom_centre)}</b></font><br/>"
-            f"<font size='9' color='#a8c8e8'>{_('Període')}: {fmt(data_inici)} – {fmt(data_final)}"
+            f"<font size='9' color='#a8c8e8'>{_('Període')}: {data_inici:%d/%m/%Y} – {data_final:%d/%m/%Y}"
             f" &nbsp;|&nbsp; {_('Generat')}: {timestamp}</font>"
             f"{_linia_hores(hores_triades)}",
             STYLES["subtitle"],
@@ -149,7 +166,7 @@ def _header_block(
     if logo_path and Path(logo_path).exists():
         MAX_H = 1.8 * cm
         MAX_W = 4.0 * cm
-        from PIL import Image as PILImage
+        from PIL import Image as PILImage  # noqa: PLC0415 — Pillow només es carrega quan l’informe té logo.
 
         with PILImage.open(logo_path) as pil_img:
             img_w, img_h = pil_img.size
@@ -197,47 +214,44 @@ def _kpi_cards(stats: dict) -> list:
     cobertura = stats["cobertura_pct"]
     dies_actius = stats["dies_actius"]
 
-    def card(num, lbl, color):
-        data = [
-            [
-                Paragraph(
-                    str(num),
-                    _s("kn", fontName="Helvetica-Bold", fontSize=24, textColor=color, alignment=TA_CENTER, leading=28),
-                )
-            ],
-            [
-                Paragraph(
-                    lbl,
-                    _s("kl", fontName="Helvetica", fontSize=7.5, textColor=C_GREY_TXT, alignment=TA_CENTER, leading=10),
-                )
-            ],
+    targetes = [
+        (
+            Paragraph(str(num), _estil(24, 28, color=color, negreta=True)),
+            Paragraph(lbl, _estil(7.5, 10, color=C_GREY_TXT)),
+            color,
+        )
+        for num, lbl, color in [
+            (total_abs, _("Absències"), C_ORANGE),
+            (total_serv, _("Serveis"), C_BLUE),
+            (total_baixa, _("Absències cobertes"), C_RED),
+            (total_subs, _("Amb substitut"), C_TEAL),
+            (f"{cobertura:.0f}%", _("Cobertura"), C_GREEN),
+            (dies_actius, _("Dies amb incid."), C_NAVY),
         ]
-        t = Table(data, colWidths=[(CONTENT_W / 6) - 0.15 * cm])
-        t.setStyle(
+    ]
+    return fila_de_targetes(targetes, marge=0.15 * cm, farciment=10)
+
+
+def fila_de_targetes(targetes: list, marge: float, farciment: int) -> list:
+    """Una fila de targetes (xifra, etiqueta i color de la ratlla de dalt) que
+    ocupa l'amplada de la pàgina; també la fa servir l'informe de professors."""
+    cel_les = []
+    for num, etiqueta, color in targetes:
+        targeta = Table([[num], [etiqueta]], colWidths=[(CONTENT_W / len(targetes)) - marge])
+        targeta.setStyle(
             TableStyle(
                 [
                     ("BACKGROUND", (0, 0), (-1, -1), C_GREY_BG),
-                    ("TOPPADDING", (0, 0), (-1, -1), 10),
-                    ("BOTTOMPADDING", (0, 0), (-1, -1), 10),
+                    ("TOPPADDING", (0, 0), (-1, -1), farciment),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), farciment),
                     ("LEFTPADDING", (0, 0), (-1, -1), 4),
                     ("RIGHTPADDING", (0, 0), (-1, -1), 4),
                     ("LINEABOVE", (0, 0), (-1, 0), 3, color),
                 ]
             )
         )
-        return t
-
-    row = [
-        [
-            card(total_abs, _("Absències"), C_ORANGE),
-            card(total_serv, _("Serveis"), C_BLUE),
-            card(total_baixa, _("Absències cobertes"), C_RED),
-            card(total_subs, _("Amb substitut"), C_TEAL),
-            card(f"{cobertura:.0f}%", _("Cobertura"), C_GREEN),
-            card(dies_actius, _("Dies amb incid."), C_NAVY),
-        ]
-    ]
-    t = Table(row, colWidths=[(CONTENT_W / 6)] * 6, hAlign="LEFT")
+        cel_les.append(targeta)
+    t = Table([cel_les], colWidths=[(CONTENT_W / len(targetes))] * len(targetes), hAlign="LEFT")
     t.setStyle(
         TableStyle(
             [
@@ -250,7 +264,7 @@ def _kpi_cards(stats: dict) -> list:
     return [t, Spacer(1, 0.5 * cm)]
 
 
-def _section_title(text: str, color=C_NAVY) -> list:
+def _section_title(text: str) -> list:
     return [
         HRFlowable(width=CONTENT_W, thickness=0.5, color=C_GREY_MID, spaceAfter=4),
         Paragraph(text, STYLES["section"]),
@@ -302,59 +316,102 @@ def _taula_evolucio_mensual(per_mes: list) -> list:
     return elems
 
 
-def _mini_bar(value: int, max_val: int, width: float, color) -> Table:
-    """Barra de progrés horitzontal inline"""
-    if max_val == 0:
-        fill_w = 0
-    else:
-        fill_w = max(width * value / max_val, 0.01 * cm if value > 0 else 0)
-    empty_w = max(width - fill_w, 0)
-    data = [[""]]
-    bar = Table(data, colWidths=[fill_w], rowHeights=[0.35 * cm])
-    bar.setStyle(
-        TableStyle(
-            [
-                ("BACKGROUND", (0, 0), (-1, -1), color),
-                ("TOPPADDING", (0, 0), (-1, -1), 0),
-                ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
-                ("LEFTPADDING", (0, 0), (-1, -1), 0),
-                ("RIGHTPADDING", (0, 0), (-1, -1), 0),
-            ]
-        )
-    )
-    if empty_w > 0:
-        outer = Table([[bar, ""]], colWidths=[fill_w, empty_w], rowHeights=[0.35 * cm])
-        outer.setStyle(
-            TableStyle(
-                [
-                    ("BACKGROUND", (1, 0), (1, 0), colors.HexColor("#e8ecf0")),
-                    ("TOPPADDING", (0, 0), (-1, -1), 0),
-                    ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
-                    ("LEFTPADDING", (0, 0), (-1, -1), 0),
-                    ("RIGHTPADDING", (0, 0), (-1, -1), 0),
-                ]
-            )
-        )
-        return outer
-    return bar
-
-
 def _text_color_for_bg(bg: colors.Color) -> colors.Color:
     """Text blanc si el fons és fosc, negre si és clar"""
     luminance = 0.299 * bg.red + 0.587 * bg.green + 0.114 * bg.blue
     return C_WHITE if luminance < 0.65 else C_BLACK
 
 
-def _heatmap_color_blue(value: int, max_val: int) -> colors.Color:
-    """Color de blanc a blau per serveis (#2980b9)"""
-    if max_val == 0 or value == 0:
-        return C_WHITE
-    intensity = min(value / max_val, 1.0)
-    base_r, base_g, base_b = 0.161, 0.502, 0.725  # #2980b9
-    r = 1.0 - intensity * (1.0 - base_r)
-    g = 1.0 - intensity * (1.0 - base_g)
-    b = 1.0 - intensity * (1.0 - base_b)
-    return colors.Color(r, g, b)
+def _guio() -> Paragraph:
+    """Una cel·la de mes sense res: «—» gris."""
+    return Paragraph("—", _estil(7, 9, color=C_GREY_MID))
+
+
+def _cella_del_mes(abs_serv: tuple[int, int], fons) -> Paragraph:
+    """Absències/serveis d'un professor en un mes («—» si no en té cap), amb
+    el text blanc o negre segons el `fons` de la cel·la, com a les altres matrius."""
+    a, s = abs_serv
+    if a == 0 and s == 0:
+        return _guio()
+    a_str = f"<b>{a}</b>" if a > 0 else "0"
+    color = C_BLACK if fons is None else _text_color_for_bg(fons)
+    return Paragraph(f"{a_str}/{s}", _estil(7.5, 10, color=color))
+
+
+def noms_curts_dels_mesos(mesos: list[str]) -> list[str]:
+    """Les capçaleres de mesos («Setembre 2026» → «Set»). Si algun nom curt es
+    repeteix (un interval de més de 12 mesos), totes porten l'any curt («Set 26»,
+    «Set 27»). Totes les matrius de l'informe fan servir la mateixa llista de
+    mesos (`mesos_ordenats`), i per tant tenen les mateixes capçaleres."""
+    curts = [m.split()[0][:3] for m in mesos]
+    if len(set(curts)) == len(curts):
+        return curts
+    return [f"{curt} {m.split()[-1][-2:]}" for curt, m in zip(curts, mesos, strict=True)]
+
+
+def _matriu_mesos(
+    etiqueta: str,
+    mesos: list,
+    files: list,
+    *,
+    nom_de,
+    cella,
+    fons,
+    totals,
+    titols_totals: list[str],
+    amplada_nom: float,
+    amplada_total: float,
+    color_capcalera,
+    estil_totals: list,
+) -> Table:
+    """Una matriu files × mesos amb columnes de total al final: la capçalera
+    (l'etiqueta, els mesos curts i els títols dels totals), les amplades, la
+    base de l'estil i el fons de degradat de cada cel·la. Cada taula en diu
+    `cella(fila, mes)` (el Paragraph), `fons(fila, mes)` (el color o None),
+    `totals(fila)` (els Paragraph de les columnes de total) i `estil_totals`
+    (les ordres de TableStyle de la capçalera i de les columnes de total)."""
+    mesos_curts = noms_curts_dels_mesos(mesos)
+    titol_total = _estil(7, 9, color=C_WHITE, negreta=True)
+    capcalera = (
+        [Paragraph(etiqueta, _estil(7.5, 10, color=C_WHITE, alineacio=TA_LEFT, negreta=True))]
+        + [Paragraph(mc, titol_total) for mc in mesos_curts]
+        + [Paragraph(titol, titol_total) for titol in titols_totals]
+    )
+    rows = [capcalera]
+    fons_cel_les = []  # el fons de degradat de cada cel·la, en el mateix recorregut que les files
+    for r_idx, fila in enumerate(files, start=1):
+        row = [Paragraph(_text(nom_de(fila)), _estil(7.5, 10, color=C_BLACK, alineacio=TA_LEFT))]
+        for c_idx, mes in enumerate(mesos, start=1):
+            row.append(cella(fila, mes))
+            color = fons(fila, mes)
+            if color is not None:
+                fons_cel_les.append(("BACKGROUND", (c_idx, r_idx), (c_idx, r_idx), color))
+        row.extend(totals(fila))
+        rows.append(row)
+
+    n_mesos = len(mesos)
+    mes_w = (CONTENT_W - amplada_nom - len(titols_totals) * amplada_total) / n_mesos
+    col_w = [amplada_nom] + [mes_w] * n_mesos + [amplada_total] * len(titols_totals)
+
+    t = Table(rows, colWidths=col_w, hAlign="LEFT")
+    st = TableStyle(
+        [
+            ("BACKGROUND", (0, 0), (-1, 0), color_capcalera),
+            ("TOPPADDING", (0, 0), (-1, 0), 5),
+            ("BOTTOMPADDING", (0, 0), (-1, 0), 5),
+            ("TOPPADDING", (0, 1), (-1, -1), 3),
+            ("BOTTOMPADDING", (0, 1), (-1, -1), 3),
+            ("LEFTPADDING", (0, 0), (-1, -1), 4),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 4),
+            ("GRID", (0, 0), (-1, -1), 0.3, C_GREY_MID),
+            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+            ("ROWBACKGROUNDS", (0, 1), (-1, -1), [C_WHITE, C_GREY_BG]),
+            *estil_totals,
+            *fons_cel_les,
+        ]
+    )
+    t.setStyle(st)
+    return t
 
 
 def _taula_matriu_professors_mesos(
@@ -366,169 +423,65 @@ def _taula_matriu_professors_mesos(
     if not mesos:
         return elems
 
-    mesos_curts = [m.split()[0][:3] for m in mesos]
-
     max_abs = max((v for d in per_professor_mes_abs.values() for v in d.values()), default=1) or 1
     max_serv = max((v for d in per_professor_mes_serv.values() for v in d.values()), default=1) or 1
 
-    # Capçalera
-    header = (
-        [
+    totals_de = {p["nom"]: p for p in professors}
+
+    def mes_de(p, mes):
+        return per_professor_mes_abs.get(p["nom"], {}).get(mes, 0), per_professor_mes_serv.get(p["nom"], {}).get(mes, 0)
+
+    def fons(p, mes):
+        # El que és més gran domina: taronja per absències, blau per serveis
+        a, s = mes_de(p, mes)
+        if a > 0 and a >= s:
+            return _degradat(a, max_abs, TARONJA)
+        if s > 0:
+            return _degradat(s, max_serv, BLAU)
+        return None
+
+    def totals(p):
+        return [
             Paragraph(
-                _("Professor/a"),
-                _s("ph", fontName="Helvetica-Bold", fontSize=7.5, textColor=C_WHITE, alignment=TA_LEFT, leading=10),
-            )
-        ]
-        + [
-            Paragraph(
-                mc, _s("mhc", fontName="Helvetica-Bold", fontSize=7, textColor=C_WHITE, alignment=TA_CENTER, leading=9)
-            )
-            for mc in mesos_curts
-        ]
-        + [
-            Paragraph(
-                _("Abs"),
-                _s("tha", fontName="Helvetica-Bold", fontSize=7, textColor=C_WHITE, alignment=TA_CENTER, leading=9),
+                str(p["absencies"]) if p["absencies"] else "—",
+                _estil(7.5, 10, color=C_BLACK, negreta=True),
             ),
             Paragraph(
-                _("Serv"),
-                _s("ths", fontName="Helvetica-Bold", fontSize=7, textColor=C_WHITE, alignment=TA_CENTER, leading=9),
+                str(p["serveis"]) if p["serveis"] else "—",
+                _estil(7.5, 10, color=C_BLACK, negreta=True),
             ),
+            Paragraph(str(p["total"]), _estil(7.5, 10, color=C_BLACK, negreta=True)),
+        ]
+
+    elems.append(
+        _matriu_mesos(
+            _("Professor/a"),
+            mesos,
+            # Els primers professors de la llista, en el mateix ordre (pdf/services: MAX_PROFESSORS_PER_MES)
+            [totals_de[nom] for nom in per_professor_mes_abs],
+            nom_de=lambda p: p["nom"],
+            cella=lambda p, mes: _cella_del_mes(mes_de(p, mes), fons(p, mes)),
+            fons=fons,
+            totals=totals,
             # Absències + serveis: el que decideix l'ordre de les files
-            Paragraph(
-                _("Total"),
-                _s("tht", fontName="Helvetica-Bold", fontSize=7, textColor=C_WHITE, alignment=TA_CENTER, leading=9),
-            ),
-        ]
+            titols_totals=[_("Abs"), _("Serv"), _("Total")],
+            amplada_nom=3.8 * cm,
+            amplada_total=1.0 * cm,
+            color_capcalera=C_NAVY,
+            estil_totals=[
+                ("BACKGROUND", (-3, 0), (-1, 0), C_ORANGE),
+                ("BACKGROUND", (-3, 1), (-3, -1), colors.HexColor("#fff0e0")),
+                ("BACKGROUND", (-2, 1), (-2, -1), colors.HexColor("#e8f4fb")),
+                ("LINEABOVE", (0, -1), (-1, -1), 0.5, C_GREY_MID),
+            ],
+        )
     )
-
-    # Pre-calcular backgrounds per determinar color text
-    bg_matrix = {}
-    for p in professors[: len(per_professor_mes_abs)]:
-        nom = p["nom"]
-        abs_data = per_professor_mes_abs.get(nom, {})
-        serv_data = per_professor_mes_serv.get(nom, {})
-        for mes in mesos:
-            a = abs_data.get(mes, 0)
-            s = serv_data.get(mes, 0)
-            if a > 0 and a >= s:
-                bg_matrix[(nom, mes)] = _heatmap_color(a, max_abs)
-            elif s > 0:
-                bg_matrix[(nom, mes)] = _heatmap_color_blue(s, max_serv)
-            else:
-                bg_matrix[(nom, mes)] = C_WHITE
-
-    rows = [header]
-    for p in professors[: len(per_professor_mes_abs)]:
-        nom = p["nom"]
-        abs_data = per_professor_mes_abs.get(nom, {})
-        serv_data = per_professor_mes_serv.get(nom, {})
-        tot_abs = p["absencies"]
-        tot_serv = p["serveis"]
-
-        row = [
-            Paragraph(
-                _text(nom),
-                _s("pn", fontName="Helvetica", fontSize=7.5, textColor=C_BLACK, alignment=TA_LEFT, leading=10),
-            )
-        ]
-        for mes in mesos:
-            a = abs_data.get(mes, 0)
-            s = serv_data.get(mes, 0)
-            if a == 0 and s == 0:
-                cell = Paragraph(
-                    "—",
-                    _s("pz", fontName="Helvetica", fontSize=7, textColor=C_GREY_MID, alignment=TA_CENTER, leading=9),
-                )
-            else:
-                a_str = f'<font color="#c0392b"><b>{a}</b></font>' if a > 0 else '<font color="#c0392b">0</font>'
-                s_str = f'<font color="#7c3aed">{s}</font>' if s > 0 else '<font color="#7c3aed">0</font>'
-                cell = Paragraph(
-                    f"{a_str}/{s_str}", _s("pcell", fontName="Helvetica", fontSize=7.5, alignment=TA_CENTER, leading=10)
-                )
-            row.append(cell)
-
-        row.append(
-            Paragraph(
-                str(tot_abs) if tot_abs else "—",
-                _s(
-                    "pta",
-                    fontName="Helvetica-Bold",
-                    fontSize=7.5,
-                    textColor=colors.HexColor("#c0392b"),
-                    alignment=TA_CENTER,
-                    leading=10,
-                ),
-            )
-        )
-        row.append(
-            Paragraph(
-                str(tot_serv) if tot_serv else "—",
-                _s(
-                    "pts",
-                    fontName="Helvetica-Bold",
-                    fontSize=7.5,
-                    textColor=colors.HexColor("#7c3aed"),
-                    alignment=TA_CENTER,
-                    leading=10,
-                ),
-            )
-        )
-        row.append(
-            Paragraph(
-                str(p["total"]),
-                _s("ptt", fontName="Helvetica-Bold", fontSize=7.5, textColor=C_BLACK, alignment=TA_CENTER, leading=10),
-            )
-        )
-        rows.append(row)
-
-    n_mesos = len(mesos)
-    nom_w = 3.8 * cm
-    tot_w = 1.0 * cm
-    mes_w = (CONTENT_W - nom_w - 3 * tot_w) / n_mesos
-    col_w = [nom_w] + [mes_w] * n_mesos + [tot_w, tot_w, tot_w]
-
-    t = Table(rows, colWidths=col_w, hAlign="LEFT")
-    st = TableStyle(
-        [
-            ("BACKGROUND", (0, 0), (-1, 0), C_NAVY),
-            ("TOPPADDING", (0, 0), (-1, 0), 5),
-            ("BOTTOMPADDING", (0, 0), (-1, 0), 5),
-            ("TOPPADDING", (0, 1), (-1, -1), 3),
-            ("BOTTOMPADDING", (0, 1), (-1, -1), 3),
-            ("LEFTPADDING", (0, 0), (-1, -1), 4),
-            ("RIGHTPADDING", (0, 0), (-1, -1), 4),
-            ("GRID", (0, 0), (-1, -1), 0.3, C_GREY_MID),
-            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-            ("ROWBACKGROUNDS", (0, 1), (-1, -1), [C_WHITE, C_GREY_BG]),
-            # Columnes totals destacades
-            ("BACKGROUND", (-3, 0), (-1, 0), C_ORANGE),
-            ("BACKGROUND", (-3, 1), (-3, -1), colors.HexColor("#fff0e0")),
-            ("BACKGROUND", (-2, 1), (-2, -1), colors.HexColor("#e8f4fb")),
-            ("LINEABOVE", (0, -1), (-1, -1), 0.5, C_GREY_MID),
-        ]
-    )
-
-    # Heatmap: fons taronja per absències, blau per serveis (el que és més gran domina)
-    for r_idx, p in enumerate(professors[: len(per_professor_mes_abs)], start=1):
-        nom = p["nom"]
-        abs_data = per_professor_mes_abs.get(nom, {})
-        serv_data = per_professor_mes_serv.get(nom, {})
-        for c_idx, mes in enumerate(mesos, start=1):
-            a = abs_data.get(mes, 0)
-            s = serv_data.get(mes, 0)
-            if a > 0 and a >= s:
-                st.add("BACKGROUND", (c_idx, r_idx), (c_idx, r_idx), _heatmap_color(a, max_abs))
-            elif s > 0:
-                st.add("BACKGROUND", (c_idx, r_idx), (c_idx, r_idx), _heatmap_color_blue(s, max_serv))
-
-    t.setStyle(st)
-    elems.append(t)
     elems.append(Spacer(1, 0.2 * cm))
     elems.append(
         Paragraph(
-            f'<font color="#c0392b">■ {_("Absències reals")}</font> &nbsp;&nbsp; '
-            f'<font color="#7c3aed">■ {_("Serveis / comissions")}</font> &nbsp;&nbsp; '
+            f'<font color="#{C_ORANGE.hexval()[2:]}">■</font> {_("Absències")} &nbsp;&nbsp; '
+            f'<font color="#{C_BLUE.hexval()[2:]}">■</font> {_("Serveis")} &nbsp;&nbsp; '
+            f"{_('Cada cel·la: absències/serveis')} &nbsp;&nbsp; "
             f"{_('Intensitat de color: proporció respecte al màxim del curs')}",
             STYLES["note"],
         )
@@ -553,128 +506,38 @@ def _taula_matriu_substitucions_mesos(per_substitut_mes: dict, mesos: list, prof
     if not mesos or not per_substitut_mes:
         return elems
 
-    mesos_curts = [m.split()[0][:3] for m in mesos]
     max_val = max((v for d in per_substitut_mes.values() for v in d.values()), default=1) or 1
 
-    def _heatmap_teal(value, max_v):
-        if max_v == 0 or value == 0:
-            return C_WHITE
-        intensity = min(value / max_v, 1.0)
-        r = 1.0 - intensity * (1.0 - 0.086)
-        g = 1.0 - intensity * (1.0 - 0.627)
-        b = 1.0 - intensity * (1.0 - 0.522)
-        return colors.Color(r, g, b)
+    totals_subs = {p["nom"]: p for p in professors_subs}
 
-    header = (
-        [
-            Paragraph(
-                _("Professor/a"),
-                _s("sh", fontName="Helvetica-Bold", fontSize=7.5, textColor=C_WHITE, alignment=TA_LEFT, leading=10),
-            )
-        ]
-        + [
-            Paragraph(
-                mc, _s("shc", fontName="Helvetica-Bold", fontSize=7, textColor=C_WHITE, alignment=TA_CENTER, leading=9)
-            )
-            for mc in mesos_curts
-        ]
-        + [
-            Paragraph(
-                _("Total"),
-                _s("sht", fontName="Helvetica-Bold", fontSize=7, textColor=C_WHITE, alignment=TA_CENTER, leading=9),
-            )
-        ]
-    )
+    def valor(p, mes):
+        return per_substitut_mes.get(p["nom"], {}).get(mes, 0)
 
-    rows = [header]
-    for p in professors_subs[: len(per_substitut_mes)]:
-        nom = p["nom"]
-        mes_data = per_substitut_mes.get(nom, {})
-        total = p["total"]
-        row = [
-            Paragraph(
-                _text(nom),
-                _s("spn", fontName="Helvetica", fontSize=7.5, textColor=C_BLACK, alignment=TA_LEFT, leading=10),
-            )
-        ]
-        for mes in mesos:
-            val = mes_data.get(mes, 0)
-            if val == 0:
-                cell = Paragraph(
-                    "—",
-                    _s("spz", fontName="Helvetica", fontSize=7, textColor=C_GREY_MID, alignment=TA_CENTER, leading=9),
-                )
-            else:
-                cell = Paragraph(
-                    f"<b>{val}</b>",
-                    _s(
-                        "spcell",
-                        fontName="Helvetica-Bold",
-                        fontSize=7.5,
-                        textColor=C_NAVY,
-                        alignment=TA_CENTER,
-                        leading=10,
-                    ),
-                )
-            row.append(cell)
-        row.append(
-            Paragraph(
-                str(total),
-                _s("sptot", fontName="Helvetica-Bold", fontSize=7.5, textColor=C_TEAL, alignment=TA_CENTER, leading=10),
-            )
+    def cella(p, mes):
+        val = valor(p, mes)
+        return Paragraph(f"<b>{val}</b>", _estil(7.5, 10, color=C_NAVY, negreta=True)) if val else _guio()
+
+    elems.append(
+        _matriu_mesos(
+            _("Professor/a"),
+            mesos,
+            # Els primers substituts de la llista, en el mateix ordre (pdf/services: MAX_PROFESSORS_PER_MES)
+            [totals_subs[nom] for nom in per_substitut_mes],
+            nom_de=lambda p: p["nom"],
+            cella=cella,
+            fons=lambda p, mes: _degradat(valor(p, mes), max_val, VERD_BLAVOS) if valor(p, mes) > 0 else None,
+            totals=lambda p: [Paragraph(str(p["total"]), _estil(7.5, 10, color=C_TEAL, negreta=True))],
+            titols_totals=[_("Total")],
+            amplada_nom=3.8 * cm,
+            amplada_total=1.2 * cm,
+            color_capcalera=C_TEAL,
+            estil_totals=[("BACKGROUND", (-1, 1), (-1, -1), colors.HexColor("#e0f5f1"))],
         )
-        rows.append(row)
-
-    n_mesos = len(mesos)
-    nom_w = 3.8 * cm
-    tot_w = 1.2 * cm
-    mes_w = (CONTENT_W - nom_w - tot_w) / n_mesos
-    col_w = [nom_w] + [mes_w] * n_mesos + [tot_w]
-
-    t = Table(rows, colWidths=col_w, hAlign="LEFT")
-    st = TableStyle(
-        [
-            ("BACKGROUND", (0, 0), (-1, 0), C_TEAL),
-            ("TOPPADDING", (0, 0), (-1, 0), 5),
-            ("BOTTOMPADDING", (0, 0), (-1, 0), 5),
-            ("TOPPADDING", (0, 1), (-1, -1), 3),
-            ("BOTTOMPADDING", (0, 1), (-1, -1), 3),
-            ("LEFTPADDING", (0, 0), (-1, -1), 4),
-            ("RIGHTPADDING", (0, 0), (-1, -1), 4),
-            ("GRID", (0, 0), (-1, -1), 0.3, C_GREY_MID),
-            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-            ("ROWBACKGROUNDS", (0, 1), (-1, -1), [C_WHITE, C_GREY_BG]),
-            ("BACKGROUND", (-1, 1), (-1, -1), colors.HexColor("#e0f5f1")),
-        ]
     )
-
-    for r_idx, p in enumerate(professors_subs[: len(per_substitut_mes)], start=1):
-        nom = p["nom"]
-        mes_data = per_substitut_mes.get(nom, {})
-        for c_idx, mes in enumerate(mesos, start=1):
-            val = mes_data.get(mes, 0)
-            if val > 0:
-                st.add("BACKGROUND", (c_idx, r_idx), (c_idx, r_idx), _heatmap_teal(val, max_val))
-
-    t.setStyle(st)
-    elems.append(t)
     elems.append(Spacer(1, 0.2 * cm))
     elems.append(Paragraph(_("Intensitat de color: proporció respecte al màxim del curs"), STYLES["note"]))
     elems.append(Spacer(1, 0.4 * cm))
     return elems
-
-
-def _heatmap_color(value: int, max_val: int) -> colors.Color:
-    """Color de blanc a taronja fosc segons intensitat"""
-    if max_val == 0 or value == 0:
-        return C_WHITE
-    intensity = min(value / max_val, 1.0)
-    # Blanc → taronja (#e67e22)
-    base_r, base_g, base_b = 0.902, 0.494, 0.133
-    r = 1.0 - intensity * (1.0 - base_r)
-    g = 1.0 - intensity * (1.0 - base_g)
-    b = 1.0 - intensity * (1.0 - base_b)
-    return colors.Color(r, g, b)
 
 
 def _color_cobertura(pct: int) -> colors.Color:
@@ -686,64 +549,41 @@ def _color_cobertura(pct: int) -> colors.Color:
     return colors.HexColor("#c0392b")
 
 
-def _taula_grups_per_nivell(grups_data: dict) -> list:
-    """Taula resum de grups agrupada per nivell amb cobertura"""
-    elems = _section_title(_("Impacte per grup i nivell"))
-
-    ordre = grups_data["ordre_nivells"]
-    per_nivell = grups_data["per_nivell"]
-
-    # ── Part 1: Resum per nivell ───────────────────────────────────────
-    elems.append(
-        Paragraph(
-            _("Resum per nivell"),
-            _s("sub", fontName="Helvetica-Bold", fontSize=10, textColor=C_NAVY, leading=14, spaceBefore=4),
-        )
-    )
-    elems.append(Spacer(1, 0.2 * cm))
-
-    headers_niv = [_("Nivell"), _("Grups"), _("Absències"), _("Amb substitut"), _("Pendents"), _("Cobertura")]
-    rows_niv = [headers_niv]
-    for niv in ordre:
-        if niv not in per_nivell:
-            continue
-        v = per_nivell[niv]
-        rows_niv.append(
+def _taula_impacte_per_grup(grups_data: dict) -> list:
+    """Absències i cobertura de cada grup, sense nivells d'exàmens."""
+    elems = _section_title(_("Impacte per grup"))
+    grups = grups_data["grups_ordenats"]
+    rows = [[_("Grup"), _("Absències"), _("Amb substitut"), _("Pendents"), _("Cobertura")]]
+    for grup in grups:
+        rows.append(
             [
-                niv,
-                str(v["n_grups"]),
-                str(v["absencies"]),
-                str(v["cobertes"]),
-                str(v["pendents"]),
-                f"{v['pct']}%",
+                grup["nom"],
+                str(grup["absencies"]),
+                str(grup["cobertes"]),
+                str(grup["pendents"]),
+                f"{grup['pct']}%",
             ]
         )
-    # Fila total
-    tot_abs = sum(v["absencies"] for v in per_nivell.values())
-    tot_cob = sum(v["cobertes"] for v in per_nivell.values())
+    tot_abs = sum(grup["absencies"] for grup in grups)
+    tot_cob = sum(grup["cobertes"] for grup in grups)
     tot_pen = tot_abs - tot_cob
     tot_pct = round(tot_cob / tot_abs * 100) if tot_abs else 0
-    rows_niv.append([_("TOTAL"), "—", str(tot_abs), str(tot_cob), str(tot_pen), f"{tot_pct}%"])
+    rows.append([_("Total amb grup"), str(tot_abs), str(tot_cob), str(tot_pen), f"{tot_pct}%"])
 
-    col_niv = [3 * cm, 1.8 * cm, 2.5 * cm, 3 * cm, 2.5 * cm, 2.5 * cm]
-    t_niv = Table(rows_niv, colWidths=col_niv, hAlign="LEFT")
-    st_niv = _table_style_base(C_NAVY)
-    for col in range(1, 6):
-        st_niv.add("ALIGN", (col, 1), (col, -1), "CENTER")
-    # Color cobertura per fila de nivell
-    for r_idx, niv in enumerate([n for n in ordre if n in per_nivell], start=1):
-        pct = per_nivell[niv]["pct"]
-        c = _color_cobertura(pct)
-        st_niv.add("TEXTCOLOR", (5, r_idx), (5, r_idx), c)
-        st_niv.add("FONTNAME", (5, r_idx), (5, r_idx), "Helvetica-Bold")
-    # Fila total
-    last = len(rows_niv) - 1
-    st_niv.add("BACKGROUND", (0, last), (-1, last), colors.HexColor("#d5e8f5"))
-    st_niv.add("FONTNAME", (0, last), (-1, last), "Helvetica-Bold")
-    st_niv.add("LINEABOVE", (0, last), (-1, last), 1, C_NAVY)
-    st_niv.add("TEXTCOLOR", (5, last), (5, last), _color_cobertura(tot_pct))
-    t_niv.setStyle(st_niv)
-    elems.append(t_niv)
+    taula = Table(rows, colWidths=[4 * cm, 3 * cm, 3.2 * cm, 2.5 * cm, 3 * cm], hAlign="LEFT")
+    estil = _table_style_base(C_NAVY)
+    for col in range(1, 5):
+        estil.add("ALIGN", (col, 1), (col, -1), "CENTER")
+    for r_idx, grup in enumerate(grups, start=1):
+        estil.add("TEXTCOLOR", (4, r_idx), (4, r_idx), _color_cobertura(grup["pct"]))
+        estil.add("FONTNAME", (4, r_idx), (4, r_idx), "Helvetica-Bold")
+    last = len(rows) - 1
+    estil.add("BACKGROUND", (0, last), (-1, last), colors.HexColor("#d5e8f5"))
+    estil.add("FONTNAME", (0, last), (-1, last), "Helvetica-Bold")
+    estil.add("LINEABOVE", (0, last), (-1, last), 1, C_NAVY)
+    estil.add("TEXTCOLOR", (4, last), (4, last), _color_cobertura(tot_pct))
+    taula.setStyle(estil)
+    elems.append(taula)
     elems.append(Spacer(1, 0.3 * cm))
     elems.append(
         Paragraph(
@@ -768,112 +608,45 @@ def _taula_matriu_grups_mesos(grups_data: dict) -> list:
     if not mesos or not grups_ordenats:
         return elems
 
-    mesos_curts = [m.split()[0][:3] for m in mesos]
     max_val = max((v for d in per_grup_mes.values() for v in d.values()), default=1) or 1
 
-    header = (
-        [
-            Paragraph(
-                _("Grup"),
-                _s("gh", fontName="Helvetica-Bold", fontSize=7.5, textColor=C_WHITE, alignment=TA_LEFT, leading=10),
-            ),
-            Paragraph(
-                _("Niv."),
-                _s("ghn", fontName="Helvetica-Bold", fontSize=7, textColor=C_WHITE, alignment=TA_CENTER, leading=9),
-            ),
-        ]
-        + [
-            Paragraph(
-                mc, _s("ghc", fontName="Helvetica-Bold", fontSize=7, textColor=C_WHITE, alignment=TA_CENTER, leading=9)
-            )
-            for mc in mesos_curts
-        ]
-        + [
-            Paragraph(
-                _("Tot."),
-                _s("ght", fontName="Helvetica-Bold", fontSize=7, textColor=C_WHITE, alignment=TA_CENTER, leading=9),
-            )
-        ]
-    )
+    def valor(g, mes):
+        return per_grup_mes.get(g["nom"], {}).get(mes, 0)
 
-    rows = [header]
-    for g in grups_ordenats:
-        nom = g["nom"]
-        mes_data = per_grup_mes.get(nom, {})
-        row = [
-            Paragraph(
-                _text(nom),
-                _s("gn", fontName="Helvetica", fontSize=7.5, textColor=C_BLACK, alignment=TA_LEFT, leading=10),
-            ),
-            Paragraph(
-                _text(g["nivell"]).replace(" ", "\n"),
-                _s("gnv", fontName="Helvetica", fontSize=6.5, textColor=C_GREY_TXT, alignment=TA_CENTER, leading=8),
-            ),
-        ]
-        for mes in mesos:
-            val = mes_data.get(mes, 0)
-            if val == 0:
-                cell = Paragraph(
-                    "—",
-                    _s("gz", fontName="Helvetica", fontSize=7, textColor=C_GREY_MID, alignment=TA_CENTER, leading=9),
-                )
-            else:
-                bg = _heatmap_color(val, max_val)
-                tc = _text_color_for_bg(bg)
-                cell = Paragraph(
-                    f'<font color="{tc.hexval()}"><b>{val}</b></font>',
-                    _s("gcell", fontName="Helvetica-Bold", fontSize=7.5, alignment=TA_CENTER, leading=10),
-                )
-            row.append(cell)
-        row.append(
-            Paragraph(
-                str(g["absencies"]),
-                _s("gtot", fontName="Helvetica-Bold", fontSize=7.5, textColor=C_NAVY, alignment=TA_CENTER, leading=10),
-            )
+    def cella(g, mes):
+        val = valor(g, mes)
+        if not val:
+            return _guio()
+        # El text, blanc o negre segons el fons
+        tc = _text_color_for_bg(_degradat(val, max_val, TARONJA))
+        return Paragraph(f'<font color="{tc.hexval()}"><b>{val}</b></font>', _estil(7.5, 10, negreta=True))
+
+    elems.append(
+        _matriu_mesos(
+            _("Grup"),
+            mesos,
+            grups_ordenats,
+            nom_de=lambda g: g["nom"],
+            cella=cella,
+            fons=lambda g, mes: _degradat(valor(g, mes), max_val, TARONJA) if valor(g, mes) > 0 else None,
+            totals=lambda g: [Paragraph(str(g["absencies"]), _estil(7.5, 10, color=C_NAVY, negreta=True))],
+            titols_totals=[_("Tot.")],
+            amplada_nom=2.8 * cm,
+            amplada_total=1.0 * cm,
+            color_capcalera=C_NAVY,
+            estil_totals=[
+                ("BACKGROUND", (-1, 1), (-1, -1), colors.HexColor("#eaf0f8")),
+                ("FONTNAME", (-1, 1), (-1, -1), "Helvetica-Bold"),
+            ],
         )
-        rows.append(row)
-
-    n_mesos = len(mesos)
-    nom_w = 2.8 * cm
-    niv_w = 1.5 * cm
-    tot_w = 1.0 * cm
-    mes_w = (CONTENT_W - nom_w - niv_w - tot_w) / n_mesos
-    col_w = [nom_w, niv_w] + [mes_w] * n_mesos + [tot_w]
-
-    t = Table(rows, colWidths=col_w, hAlign="LEFT")
-    st = TableStyle(
-        [
-            ("BACKGROUND", (0, 0), (-1, 0), C_NAVY),
-            ("TOPPADDING", (0, 0), (-1, 0), 5),
-            ("BOTTOMPADDING", (0, 0), (-1, 0), 5),
-            ("TOPPADDING", (0, 1), (-1, -1), 3),
-            ("BOTTOMPADDING", (0, 1), (-1, -1), 3),
-            ("LEFTPADDING", (0, 0), (-1, -1), 4),
-            ("RIGHTPADDING", (0, 0), (-1, -1), 4),
-            ("GRID", (0, 0), (-1, -1), 0.3, C_GREY_MID),
-            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-            ("ROWBACKGROUNDS", (0, 1), (-1, -1), [C_WHITE, C_GREY_BG]),
-            ("BACKGROUND", (-1, 1), (-1, -1), colors.HexColor("#eaf0f8")),
-            ("FONTNAME", (-1, 1), (-1, -1), "Helvetica-Bold"),
-        ]
     )
-
-    for r_idx, g in enumerate(grups_ordenats, start=1):
-        mes_data = per_grup_mes.get(g["nom"], {})
-        for c_idx, mes in enumerate(mesos, start=2):  # +2 per nom+niv
-            val = mes_data.get(mes, 0)
-            if val > 0:
-                st.add("BACKGROUND", (c_idx, r_idx), (c_idx, r_idx), _heatmap_color(val, max_val))
-
-    t.setStyle(st)
-    elems.append(t)
     elems.append(Spacer(1, 0.2 * cm))
     elems.append(Paragraph(_("Intensitat de color: proporció d'absències respecte al màxim del curs"), STYLES["note"]))
     elems.append(Spacer(1, 0.4 * cm))
     return elems
 
 
-def _taula_matriu_dia_hora(per_dia_hora: dict, per_hora: dict, hores_xml: list = None) -> list:
+def _taula_matriu_dia_hora(per_dia_hora: dict, per_hora: dict, hores_xml: list[str] | None = None) -> list:
     """Matriu hores × dies amb heatmap d'absències"""
     elems = _section_title(_("Distribució per dia de la setmana i hora"))
 
@@ -906,15 +679,11 @@ def _taula_matriu_dia_hora(per_dia_hora: dict, per_hora: dict, hores_xml: list =
     header_row = [
         Paragraph(
             _("Hora"),
-            _s("mh", fontName="Helvetica-Bold", fontSize=8, textColor=C_WHITE, alignment=TA_CENTER, leading=10),
+            _estil(8, 10, color=C_WHITE, negreta=True),
         )
     ]
     for dc in dies_curt:
-        header_row.append(
-            Paragraph(
-                dc, _s("mh2", fontName="Helvetica-Bold", fontSize=8, textColor=C_WHITE, alignment=TA_CENTER, leading=10)
-            )
-        )
+        header_row.append(Paragraph(dc, _estil(8, 10, color=C_WHITE, negreta=True)))
 
     rows = [header_row]
 
@@ -922,7 +691,7 @@ def _taula_matriu_dia_hora(per_dia_hora: dict, per_hora: dict, hores_xml: list =
         row = [
             Paragraph(
                 _text(hora),
-                _s("mhr", fontName="Helvetica-Bold", fontSize=8, textColor=C_NAVY, alignment=TA_CENTER, leading=10),
+                _estil(8, 10, color=C_NAVY, negreta=True),
             )
         ]
         for dia in dies_ordre:
@@ -932,14 +701,14 @@ def _taula_matriu_dia_hora(per_dia_hora: dict, per_hora: dict, hores_xml: list =
             if abs_n == 0:
                 cell_text = Paragraph(
                     "—",
-                    _s("mc0", fontName="Helvetica", fontSize=8, textColor=C_GREY_MID, alignment=TA_CENTER, leading=10),
+                    _estil(8, 10, color=C_GREY_MID),
                 )
             else:
-                pct = int(sub_n / abs_n * 100) if abs_n > 0 else 0
+                pct = round(sub_n / abs_n * 100) if abs_n > 0 else 0
                 cell_text = Paragraph(
                     f'<font size="11" color="{C_NAVY.hexval()}"><b>{abs_n}</b></font>'
                     f'<br/><font size="7" color="#16a085">▶ {sub_n} ({pct}%)</font>',
-                    _s("mc", fontName="Helvetica", fontSize=8, alignment=TA_CENTER, leading=12),
+                    _estil(8, 12),
                 )
             row.append(cell_text)
         rows.append(row)
@@ -948,17 +717,17 @@ def _taula_matriu_dia_hora(per_dia_hora: dict, per_hora: dict, hores_xml: list =
     total_row = [
         Paragraph(
             _("TOTAL"),
-            _s("mtt", fontName="Helvetica-Bold", fontSize=7.5, textColor=C_NAVY, alignment=TA_CENTER, leading=10),
+            _estil(7.5, 10, color=C_NAVY, negreta=True),
         )
     ]
     for dia in dies_ordre:
         tot_abs = sum(per_dia_hora.get((dia, h), {}).get("absencies", 0) for h in hores_ordre)
         tot_sub = sum(per_dia_hora.get((dia, h), {}).get("substitucions", 0) for h in hores_ordre)
-        pct = int(tot_sub / tot_abs * 100) if tot_abs > 0 else 0
+        pct = round(tot_sub / tot_abs * 100) if tot_abs > 0 else 0
         total_row.append(
             Paragraph(
                 f'<b>{tot_abs}</b><br/><font size="7" color="#16a085">{tot_sub} ({pct}%)</font>',
-                _s("mtt2", fontName="Helvetica-Bold", fontSize=8, alignment=TA_CENTER, leading=12),
+                _estil(8, 12, negreta=True),
             )
         )
     rows.append(total_row)
@@ -999,7 +768,7 @@ def _taula_matriu_dia_hora(per_dia_hora: dict, per_hora: dict, hores_xml: list =
     for r_idx, hora in enumerate(hores_ordre, start=1):
         for c_idx, dia in enumerate(dies_ordre, start=1):
             abs_n = per_dia_hora.get((dia, hora), {}).get("absencies", 0)
-            bg = _heatmap_color(abs_n, max_abs)
+            bg = _degradat(abs_n, max_abs, TARONJA)
             st.add("BACKGROUND", (c_idx, r_idx), (c_idx, r_idx), bg)
 
     t.setStyle(st)
@@ -1023,12 +792,12 @@ def _taula_matriu_dia_hora(per_dia_hora: dict, per_hora: dict, hores_xml: list =
 def generar_informe_pdf(
     dades: dict,
     nom_centre: str,
-    data_inici: str,
-    data_final: str,
+    data_inici: date,
+    data_final: date,
     export_dir: str = "exports",
-    logo_path: str = None,
+    logo_path: str | None = None,
     lang: str = "ca",
-    hores_triades: list = None,
+    hores_triades: list[str] | None = None,
 ) -> str:
     """
     Genera l'informe de direcció en PDF. Amb `hores_triades` (el filtre per
@@ -1042,10 +811,10 @@ def generar_informe_pdf(
     export_path = Path(export_dir)
     export_path.mkdir(parents=True, exist_ok=True)
 
-    ts = datetime.now().strftime("%y%m%d_%H%M%S")
+    ts = rellotge.ara().strftime("%y%m%d_%H%M%S")
     filename = export_path / f"informe_direccio_{ts}.pdf"
 
-    timestamp = datetime.now().strftime("%d/%m/%Y %H:%M")
+    timestamp = rellotge.ara().strftime("%d/%m/%Y %H:%M")
 
     doc = SimpleDocTemplate(
         str(filename),
@@ -1100,10 +869,10 @@ def generar_informe_pdf(
             hores_xml=dades.get("hores_ordre"),
         )
 
-    # Grups per nivell + matriu grups × mesos
+    # Impacte per grup + matriu grups × mesos
     if dades.get("grups_data"):
         story.append(PageBreak())
-        story += _taula_grups_per_nivell(dades["grups_data"])
+        story += _taula_impacte_per_grup(dades["grups_data"])
         story.append(PageBreak())
         story += _taula_matriu_grups_mesos(dades["grups_data"])
 
@@ -1113,7 +882,9 @@ def generar_informe_pdf(
     story.append(Spacer(1, 0.2 * cm))
     story.append(
         Paragraph(
-            _("Informe generat el {timestamp} · {nom_centre}").format(timestamp=timestamp, nom_centre=nom_centre),
+            _("Informe generat el {timestamp} · {nom_centre}").format(
+                timestamp=timestamp, nom_centre=_text(nom_centre)
+            ),
             STYLES["footer"],
         )
     )

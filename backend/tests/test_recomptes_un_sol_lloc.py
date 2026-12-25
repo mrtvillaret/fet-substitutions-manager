@@ -6,14 +6,13 @@ informes no compten pel seu compte (FUNCIONAMENT.md, apartat 6).
 """
 
 import ast
-import re
-import uuid
 from datetime import date
 from pathlib import Path
 
 import pytest
 from fastapi import Depends
 from suport_api import client_per, crea_app, crea_usuari, entra, nova_institucio
+from suport_noms import unic
 
 from auth.dependencies import require_admin
 from database import get_data_db_session
@@ -77,7 +76,7 @@ def _centre():
             )
         )
         db.commit()
-    usuari = f"admin_{uuid.uuid4().hex[:8]}"
+    usuari = f"admin_{unic()}"
     crea_usuari(usuari, centre, "admin")
     return centre, entra(client_per(APP), usuari)
 
@@ -88,16 +87,23 @@ def test_la_web_i_els_informes_donen_el_mateix(hores):
     filtre = {"hores": hores} if hores else {}
 
     def web(ruta, **params):
+        """Com la pantalla: el resum, els professors, la taula, el temporal i
+        les classes, del lot (/batch); el detall d'un professor, a part."""
+        part = ruta if ruta in ("resum", "professors", "taula", "temporal", "classes") else None
         resposta = client.get(
-            f"/api/estadistiques/{ruta}", params={"data_inici": INICI, "data_final": FINAL, **filtre, **params}
+            f"/api/estadistiques/{'batch' if part else ruta}",
+            params={"data_inici": INICI, "data_final": FINAL, **filtre, **params},
         )
         assert resposta.status_code == 200, resposta.text
-        return resposta.json()
+        return resposta.json()[part] if part else resposta.json()
 
     triades = frozenset(hores) if hores else None
     with get_data_db_session(centre) as db:
-        direccio = informes.dades_direccio(db, INICI, FINAL, [], hores=triades)
-        professors = {p["nom"]: p for p in informes.dades_professors(db, INICI, FINAL, hores=triades)}
+        direccio = informes.dades_direccio(db, date.fromisoformat(INICI), date.fromisoformat(FINAL), [], hores=triades)
+        professors = {
+            p["nom"]: p
+            for p in informes.dades_professors(db, date.fromisoformat(INICI), date.fromisoformat(FINAL), hores=triades)
+        }
 
     stats = direccio["stats"]
     cobertura = web("resum")["cobertura"]
@@ -168,21 +174,49 @@ def test_el_desplegable_de_substituts_compta_les_substitucions_fetes_com_estadis
         db.add(GrupAlliberat(data=date(2026, 3, 11), hora="09:00", grups="professor:Prof 10"))
         db.commit()
 
-    taula = client.get("/api/estadistiques/taula", params={"data_inici": INICI, "data_final": FINAL}).json()
+    taula = client.get("/api/estadistiques/batch", params={"data_inici": INICI, "data_final": FINAL}).json()["taula"]
     fetes = {f["professor"]: f["substitucions_fetes"] for f in taula["professors"]}
     desplegable = {}
     for hora in ("08:00", "10:00"):
         resposta = client.get(f"/api/substitucions/2026-03-02/{hora}/disponibles")
         assert resposta.status_code == 200, resposta.text
         for d in resposta.json()["disponibles"]:
-            n, total = re.search(r"\((\d+)/(\d+)\)", d["text_display"]).groups()
-            desplegable[(d["professor"], hora)] = (int(n), int(total))
+            desplegable[(d["professor"], hora)] = (d["fetes_franja"], d["fetes_total"])
 
     assert desplegable[("Prof 21", "10:00")] == (1, 3)
     assert desplegable[("Prof 28", "10:00")] == (0, 1)
     assert {(p, h): total for (p, h), (_, total) in desplegable.items()} == {
         (p, h): fetes.get(p, 0) for (p, h) in desplegable
     }
+
+
+def test_els_recomptes_mensuals_mantenen_l_any_i_els_extrems_de_l_interval():
+    centre, _ = _centre()
+    with get_data_db_session(centre) as db:
+        for dia, tipus, substitut in [
+            (date(2027, 1, 1), "SERVEI", ""),
+            (date(2026, 12, 31), "ABSENCIA", "Prof 5"),
+            (date(2027, 1, 2), "ABSENCIA", "Prof 5"),
+        ]:
+            db.add(
+                Substitucio(
+                    data=dia,
+                    hora="08:00",
+                    professor_absent="Prof 1",
+                    assignatura="Català",
+                    grup="1-ESO-A",
+                    tipus_absencia=tipus,
+                    substitut=substitut,
+                )
+            )
+        db.commit()
+        dades = informes.dades_direccio(db, date(2026, 12, 31), date(2027, 1, 1), [])
+
+    assert dades["mesos_ordenats"] == ["Desembre 2026", "Gener 2027"]
+    assert [(m["mes"], m["absencies"], m["serveis"], m["substitucions"]) for m in dades["per_mes"]] == [
+        ("Desembre 2026", 1, 0, 1),
+        ("Gener 2027", 0, 1, 0),
+    ]
 
 
 # Els fitxers que donen recomptes a la pantalla i als informes: només
@@ -196,7 +230,14 @@ FITXERS_SENSE_RECOMPTES_PROPIS = [
 # tipus de fila de substitució (copiar el camp tipus_absencia per mostrar-lo
 # sí que es pot; triar per tipus, no)
 PROHIBITS = {
-    "noms": {"Substitucio", "Vigilancia", "sense_classe", "NoSubstituirRepository", "GrupsAlliberatsRepository"},
+    "noms": {
+        "Substitucio",
+        "Vigilancia",
+        "sense_classe",
+        "NoSubstituirRepository",
+        "GrupsAlliberatsRepository",
+        "AlliberatsDelDia",
+    },
     "textos": {"ABSENCIA", "SERVEI", "VIGILANCIA_ABSENT", "ENCADENADA", "VIGILANCIA"},
     "atributs": {"tipus_absencia"},  # de les files de la BD (sub.tipus_absencia)
 }
@@ -205,7 +246,23 @@ PROHIBITS = {
 def test_ningu_no_compta_pel_seu_compte_fora_del_modul_comu():
     trobats = []
     for fitxer in FITXERS_SENSE_RECOMPTES_PROPIS:
-        for node in ast.walk(ast.parse(fitxer.read_text(encoding="utf-8"))):
+        arbre = ast.parse(fitxer.read_text(encoding="utf-8"))
+        # La còpia directa a la resposta HTTP és admissible, també amb atributs.
+        copies = {
+            id(valor.values[0])
+            for diccionari in ast.walk(arbre)
+            if isinstance(diccionari, ast.Dict)
+            for clau, valor in zip(diccionari.keys, diccionari.values, strict=True)
+            if isinstance(clau, ast.Constant)
+            and clau.value == "tipus_absencia"
+            and isinstance(valor, ast.BoolOp)
+            and isinstance(valor.op, ast.Or)
+            and len(valor.values) == 2
+            and isinstance(valor.values[0], ast.Attribute)
+            and isinstance(valor.values[1], ast.Constant)
+            and valor.values[1].value == ""
+        }
+        for node in ast.walk(arbre):
             nom = None
             if isinstance(node, ast.Name) and node.id in PROHIBITS["noms"]:
                 nom = node.id
@@ -213,7 +270,7 @@ def test_ningu_no_compta_pel_seu_compte_fora_del_modul_comu():
                 nom = node.name
             elif isinstance(node, ast.Constant) and node.value in PROHIBITS["textos"]:
                 nom = repr(node.value)
-            elif isinstance(node, ast.Attribute) and node.attr in PROHIBITS["atributs"]:
+            elif isinstance(node, ast.Attribute) and node.attr in PROHIBITS["atributs"] and id(node) not in copies:
                 nom = node.attr
             if nom:
                 trobats.append(f"{fitxer.relative_to(BACKEND)}:{getattr(node, 'lineno', '?')} {nom}")
@@ -224,7 +281,7 @@ def test_la_pantalla_substitucions_i_les_absencies_fan_servir_la_mateixa_regla()
     # Quines files es veuen a Substitucions ho decideix una sola funció
     # (substitucions/visibilitat.py); la pantalla (backend) i recomptes/ la
     # criden, i cap dels dos ni el frontend no filtren pel seu compte
-    for fitxer in (BACKEND / "substitucions" / "_consultes.py", BACKEND / "recomptes" / "services.py"):
+    for fitxer in (BACKEND / "substitucions" / "consultes.py", BACKEND / "recomptes" / "services.py"):
         noms = {
             n.id if isinstance(n, ast.Name) else n.attr
             for n in ast.walk(ast.parse(fitxer.read_text(encoding="utf-8")))

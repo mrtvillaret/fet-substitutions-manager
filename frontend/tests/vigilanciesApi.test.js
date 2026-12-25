@@ -1,0 +1,113 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import {
+  ajudaVigilant,
+  assignaPendents,
+  assignaTitulars,
+  configuracio,
+  crea,
+  desaOrdre,
+  disponibles,
+  disponiblesEnBloc,
+  edita,
+  esborra,
+  llista,
+  neteja,
+  ordena,
+  teOrdreManual
+} from '../src/api/vigilancies.js'
+import { clientFals, amb } from './support/crides.js'
+
+test('llista i transforma les vigilàncies del dia', async () => {
+  const { client, peticions } = clientFals([{ id: 1 }])
+  assert.deepEqual(await amb(client, llista, '2026-04-20'), [{ id: 1 }])
+  assert.deepEqual(peticions, [['get', '/api/vigilancies/2026-04-20']])
+})
+
+test('crea i retorna la vigilància creada', async () => {
+  const { client, peticions } = clientFals({ vigilancia: { id: 7 } })
+  assert.deepEqual(await amb(client, crea, '2026-04-20', { hora: '08:00' }), { id: 7 })
+  assert.deepEqual(peticions, [[
+    'post', '/api/vigilancies/2026-04-20', { hora: '08:00' }
+  ]])
+})
+
+test('edita i retorna la resposta completa', async () => {
+  const { client, peticions } = clientFals({ updated_at: 'ara' })
+  assert.deepEqual(await amb(client, edita, '2026-04-20', 7, { aula: 'A1' }), { updated_at: 'ara' })
+  assert.deepEqual(peticions, [[
+    'put', '/api/vigilancies/2026-04-20/7', { aula: 'A1' }
+  ]])
+})
+
+test('esborra amb els paràmetres de concurrència i força', async () => {
+  const { client, peticions } = clientFals()
+  assert.equal(await amb(client, esborra, '2026-04-20', 7, { updatedAt: 'ara', force: true }), undefined)
+  assert.deepEqual(peticions, [[
+    'delete', '/api/vigilancies/2026-04-20/7',
+    { params: { updated_at: 'ara', force: true } }
+  ]])
+})
+
+test('demana disponibles amb els mateixos paràmetres opcionals a la URL', async () => {
+  const { client, peticions } = clientFals([{ value: 'Prof 1' }])
+  const resultat = await amb(client, disponibles, '2026-04-20', 'PATI #2', {
+    tipus: 'Ordinari', grups: 'Grup A', aula: 'A 1'
+  })
+  assert.deepEqual(resultat, [{ value: 'Prof 1' }])
+  assert.deepEqual(peticions, [[
+    'get',
+    '/api/vigilancies/2026-04-20/PATI%20%232/disponibles?tipus=Ordinari&grups=Grup+A&aula=A+1'
+  ]])
+})
+
+test('demana disponibles en bloc i conserva el fallback buit', async () => {
+  const queries = [{ hora: '08:00' }]
+  const { client, peticions } = clientFals({ results: { clau: ['Prof 1'] } })
+  assert.deepEqual(await amb(client, disponiblesEnBloc, '2026-04-20', queries), { clau: ['Prof 1'] })
+  assert.deepEqual(peticions, [[
+    'post', '/api/vigilancies/2026-04-20/disponibles-batch', { queries }
+  ]])
+})
+
+test('demana l’ajuda del vigilant en silenci', async () => {
+  const { client, peticions } = clientFals({ activitats: [] })
+  assert.deepEqual(await amb(client, ajudaVigilant, '2026-04-20', '08:00', 'Prof 1'), { activitats: [] })
+  assert.deepEqual(peticions, [[
+    'get', '/api/vigilancies/2026-04-20/08%3A00/professor',
+    { params: { nom: 'Prof 1' }, _silent: true }
+  ]])
+})
+
+test('carrega la configuració amb les opcions rebudes', async () => {
+  const opcions = { params: { data: '2026-04-20' } }
+  const { client, peticions } = clientFals({ hores: ['08:00'] })
+  assert.deepEqual(await amb(client, configuracio, opcions), { hores: ['08:00'] })
+  assert.deepEqual(peticions, [['get', '/api/vigilancies/config', opcions]])
+})
+
+test('consulta i desa l’ordre', async () => {
+  const consulta = clientFals({ ordre_manual: true })
+  assert.equal(await amb(consulta.client, teOrdreManual, '2026-04-20'), true)
+  assert.deepEqual(consulta.peticions, [['get', '/api/vigilancies/2026-04-20/ordre']])
+
+  const desat = clientFals()
+  assert.equal(await amb(desat.client, desaOrdre, '2026-04-20', '08:00', [3, 1]), undefined)
+  assert.deepEqual(desat.peticions, [[
+    'put', '/api/vigilancies/2026-04-20/ordre', { hora: '08:00', ids: [3, 1] }
+  ]])
+})
+
+test('ordena, assigna i neteja retornant la resposta del servidor', async () => {
+  const casos = [
+    [ordena, ['2026-04-20'], '/api/vigilancies/2026-04-20/sort'],
+    [assignaTitulars, ['2026-04-20'], '/api/vigilancies/2026-04-20/assign/titulars'],
+    [assignaPendents, ['2026-04-20', false], '/api/vigilancies/2026-04-20/assign/pendents?disponibles=false'],
+    [neteja, ['2026-04-20'], '/api/vigilancies/2026-04-20/clear']
+  ]
+  for (const [funcio, args, url] of casos) {
+    const { client, peticions } = clientFals({ message: 'fet' })
+    assert.deepEqual(await amb(client, funcio, ...args), { message: 'fet' })
+    assert.deepEqual(peticions, [['post', url]])
+  }
+})

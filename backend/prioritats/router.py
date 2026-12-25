@@ -10,17 +10,19 @@ Rutes de /api/prioritats:
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
-from dependencies import get_db
+from dependencies import dia_del_calendari, get_db
+from horari.domain import Dia
 from noms import NomNet
+from parametres import Data
 from prioritats import services
 from prioritats.schemas import (
     AssignaturesPrioritatResponse,
     CategoriesResponse,
     CreacioResponse,
-    MissatgeResponse,
     NoSubstituirRequest,
     NoSubstituirResponse,
     PrioritatsRequest,
+    SuccessResponse,
 )
 
 router = APIRouter(prefix="/api/prioritats", tags=["Prioritats i Professors"])
@@ -36,9 +38,9 @@ def get_categories(db: Session = Depends(get_db)):
 
 
 @router.get("/assignatures", response_model=AssignaturesPrioritatResponse)
-def get_assignatures_prioritat(db: Session = Depends(get_db)):
-    """Retorna totes les assignatures amb prioritat"""
-    return {"assignatures": services.llista_assignatures(db)}
+def get_assignatures_prioritat(db: Session = Depends(get_db), dia: Dia = Depends(dia_del_calendari)):
+    """Totes les assignatures amb prioritat i si són a l'horari de la data (sense data, avui)"""
+    return {"assignatures": services.llista_assignatures(db, dia)}
 
 
 # ===== NO SUBSTITUIR =====
@@ -46,29 +48,31 @@ def get_assignatures_prioritat(db: Session = Depends(get_db)):
 
 @router.get("/no-substituir", response_model=NoSubstituirResponse)
 def get_no_substituir(db: Session = Depends(get_db)):
-    """Retorna llista d'assignatures que no es substitueixen"""
-    return {"assignatures": services.llista_no_substituir(db)}
+    """Retorna les assignatures que no es substitueixen avui i les entrades
+    amb data d'inici o de fi futura"""
+    return services.llista_no_substituir(db)
 
 
 @router.post("/no-substituir", response_model=CreacioResponse)
 def create_no_substituir(data: NoSubstituirRequest, db: Session = Depends(get_db)):
     """Afegeix una assignatura a no substituir"""
     assignatura = data.assignatura
-    no_subst_id = services.afegeix_no_substituir(db, assignatura)
-    return {"success": True, "id": no_subst_id, "message": f"Assignatura '{assignatura}' afegida a no substituir"}
+    no_subst_id = services.afegeix_no_substituir(db, assignatura, data.data)
+    return {"success": True, "id": no_subst_id}
 
 
-@router.delete("/no-substituir/{assignatura}", response_model=MissatgeResponse)
-def delete_no_substituir(assignatura: NomNet, db: Session = Depends(get_db)):
-    """Elimina una assignatura de no substituir"""
-    services.treu_no_substituir(db, assignatura)
-    return {"success": True, "message": "Assignatura eliminada de no substituir"}
+@router.delete("/no-substituir/{assignatura:path}", response_model=SuccessResponse)
+def delete_no_substituir(assignatura: NomNet, db: Session = Depends(get_db), data: Data | None = None):
+    """Treu una assignatura de no substituir a partir de `data` (per defecte avui).
+    També la buida («»): el centre que ho vol pot cobrir les hores sense activitat."""
+    services.treu_no_substituir(db, assignatura, data)
+    return {"success": True}
 
 
 # ===== DESAR TOTES LES PRIORITATS =====
 
 
-@router.put("/desar-tot", response_model=MissatgeResponse)
+@router.put("/desar-tot", response_model=SuccessResponse)
 def desar_totes_prioritats(data: PrioritatsRequest, db: Session = Depends(get_db)):
     """
     Desa totes les prioritats d'una vegada:
@@ -78,5 +82,4 @@ def desar_totes_prioritats(data: PrioritatsRequest, db: Session = Depends(get_db
     services.desa_totes(db, data.ordre_categories, data.pesos, data.categories_actives)
     return {
         "success": True,
-        "message": f"Prioritats desades: {len(data.ordre_categories)} categories, {len(data.pesos)} pesos",
     }

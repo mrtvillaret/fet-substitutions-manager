@@ -10,110 +10,44 @@ Dos modes:
 """
 
 import logging
-from dataclasses import dataclass
-from datetime import datetime
+from datetime import date
 
-from grups.repositories import GrupsAlliberatsRepository
-from prioritats.repositories import NoSubstituirRepository
+from horari.domain import Dia
+from substitucions.domain import TIPUS_COBERTURA_VIGILANCIA, DiaEscolar
+from substitucions.files import (
+    FilaSubstitucio,
+    PropostaSubstitucio,
+    clau_fila,
+    fila_de_proposta,
+    fila_sense_substitut,
+)
+from substitucions.quota import SaldoQuota, carrega_quota
+from substitucions.reconciliacio import desa_candidats_quota
 from substitucions.repositories import SubstitucioRepository
 from substitucions.vigilancia_absent import (
     assignar_substituts_pendents as assignar_vigilancies_absents_pendents,
 )
 from substitucions.vigilancia_absent import (
+    encadenades_dels_substituts,
     es_vigilancia_absent,
 )
-from vigilancies.repositories import VigilanciaRepository
 
 log = logging.getLogger(__name__)
 
-# Files que no són absències d'un professor (es gestionen a part)
-TIPUS_NO_ABSENCIA = ("VIGILANCIA", "ENCADENADA", "VIGILANCIA_ABSENT")
-TIPUS_COBERTURA_VIGILANCIA = ("VIGILANCIA", "VIGILANCIA_ABSENT")
 
-
-def clau_fila(sub: dict) -> str:
-    return f"{sub.get('professor_absent', '')}|{sub.get('hora', '')}|{sub.get('assignatura', '')}|{sub.get('grup', '')}"
-
-
-@dataclass
-class EstatDia:
-    """El que el motor necessita saber d'un dia, tal com és a la BD."""
-
-    data: str
-    dia: str  # nom del dia a l'XML
-    files: list  # files de substitució desades
-    absents: dict  # {professor: [hores]}: absències i serveis
-    absents_tipus: dict  # {professor: "ABSENCIA" | "SERVEI"}
-    activitats_fallback: dict  # {(professor, hora): activitat desada}
-    grups: dict  # {hora: set()}: alliberats efectius
-    vigilants: dict  # {hora: set()}: qui vigila un examen
-
-
-def llegeix_estat(db, data: str, horari) -> EstatDia:
-    files = SubstitucioRepository.get_by_date(db, data)
-
-    absents, absents_tipus, activitats_fallback = {}, {}, {}
-    for sub in files:
-        professor = sub.get("professor_absent", "")
-        hora = sub.get("hora", "")
-        tipus = sub.get("tipus_absencia", "") or "ABSENCIA"
-        if tipus in TIPUS_NO_ABSENCIA or not professor or not hora:
-            continue
-        if professor not in absents:
-            absents[professor] = []
-            absents_tipus[professor] = tipus
-        if hora not in absents[professor]:
-            absents[professor].append(hora)
-        activitats_fallback.setdefault(
-            (professor, hora),
-            {
-                "assignatura": sub.get("assignatura", ""),
-                "grup": sub.get("grup", ""),
-                "aula": sub.get("aula", ""),
-            },
-        )
-
-    grups = {
-        hora: set(valors) if isinstance(valors, list) else valors
-        for hora, valors in GrupsAlliberatsRepository.get_by_date(db, data).items()
-    }
-
-    vigilants = {}
-    for vigs in VigilanciaRepository.get_by_date(db, data).values():
-        for vig in vigs:
-            if vig.get("hora") and vig.get("vigilant"):
-                vigilants.setdefault(vig["hora"], set()).add(vig["vigilant"])
-
-    dia = horari.get_dia_name(datetime.strptime(data, "%Y-%m-%d").weekday())
-    return EstatDia(data, dia, files, absents, absents_tipus, activitats_fallback, grups, vigilants)
-
-
-def _ocupats(estat: EstatDia) -> dict:
-    """Qui no pot substituir per hora: els vigilants i els substituts de les
-    files de vigilant absent (perquè el motor no els torni a fer servir)."""
-    ocupats = {hora: set(vigilants) for hora, vigilants in estat.vigilants.items()}
+def _substituts_de_vigilants_absents(estat: DiaEscolar) -> dict[str, set[str]]:
+    """Els substituts de les files de vigilant absent, per hora: no poden
+    substituir (perquè el motor no els torni a fer servir), però no són
+    vigilants i no se'ls cobreix cap classe (si deixen una activitat de les
+    prioritats, en fa una encadenada reconcilia_encadenades)."""
+    ocupats: dict[str, set[str]] = {}
     for sub in estat.files:
-        if es_vigilancia_absent(sub) and sub.get("substitut", "").strip():
-            ocupats.setdefault(sub.get("hora", ""), set()).add(sub["substitut"])
+        if es_vigilancia_absent(sub) and sub.substitut.strip():
+            ocupats.setdefault(sub.hora, set()).add(sub.substitut)
     return ocupats
 
 
-def _fila_nova(data: str, sub: dict, substitut: str, tipus_substitut: str) -> dict:
-    return {
-        "data": data,
-        "hora": sub.get("hora", ""),
-        "professor_absent": sub.get("professor_absent", ""),
-        "assignatura": sub.get("assignatura", ""),
-        "grup": sub.get("grup", ""),
-        "aula": sub.get("aula", ""),
-        "substitut": substitut,
-        "tipus_substitut": tipus_substitut,
-        "tipus_absencia": sub.get("tipus_absencia", ""),
-        "comentaris": sub.get("comentaris", ""),
-    }
-
-
-def _esborra(db, data: str, regenerar_tot: bool) -> None:
+def _esborra(db, data: date, regenerar_tot: bool) -> None:
     """Regenerar tot: totes les files menys les de vigilant absent. Pendents:
     les que no tenen substitut, menys les cobertures de vigilància (que es
     reaprofiten a _desa_files_motor)."""
@@ -121,26 +55,27 @@ def _esborra(db, data: str, regenerar_tot: bool) -> None:
         if regenerar_tot:
             esborra = not es_vigilancia_absent(sub)
         else:
-            esborra = not sub.get("substitut") and sub.get("tipus_absencia") not in TIPUS_COBERTURA_VIGILANCIA
+            esborra = not sub.substitut and sub.tipus_absencia not in TIPUS_COBERTURA_VIGILANCIA
         if esborra:
-            SubstitucioRepository.delete(db, int(sub["id"]))
+            SubstitucioRepository.delete(db, int(sub.id))
 
 
-def _desa_files_motor(db, data: str, files_motor: list, desats: dict) -> None:
-    no_substituir = NoSubstituirRepository.get_all(db)
-
+def _desa_files_motor(db, data: date, files_motor: list[PropostaSubstitucio], desats: dict) -> None:
     # Cobertures de vigilància que han quedat a la BD: les que tenen substitut
     # es deixen; a les pendents s'hi posa el substitut del motor, si n'hi ha.
-    cobertures = [s for s in SubstitucioRepository.get_by_date(db, data) if s.get("tipus_absencia") == "VIGILANCIA"]
-    cobertes = {clau_fila(s) for s in cobertures if s.get("substitut", "").strip()}
-    cobertures_pendents = {clau_fila(s): int(s["id"]) for s in cobertures if not s.get("substitut", "").strip()}
+    cobertures = [s for s in SubstitucioRepository.get_by_date(db, data) if s.tipus_absencia == "VIGILANCIA"]
+    cobertes = {clau_fila(s.professor_absent, s.hora, s.assignatura, s.grup) for s in cobertures if s.substitut.strip()}
+    cobertures_pendents = {
+        clau_fila(s.professor_absent, s.hora, s.assignatura, s.grup): int(s.id)
+        for s in cobertures
+        if not s.substitut.strip()
+    }
 
     for sub in files_motor:
-        clau = clau_fila(sub)
-        substitut = sub.get("substitut", "")
-        tipus_substitut = sub.get("tipus_substitut", "")
+        clau = clau_fila(sub.professor_absent, sub.hora, sub.assignatura, sub.grup)
+        substitut = sub.substitut
 
-        if sub.get("tipus_absencia") == "VIGILANCIA":
+        if sub.tipus_absencia == "VIGILANCIA":
             if clau in cobertes:
                 continue
             if clau in cobertures_pendents:
@@ -150,7 +85,7 @@ def _desa_files_motor(db, data: str, files_motor: list, desats: dict) -> None:
                         cobertures_pendents[clau],
                         {
                             "substitut": substitut,
-                            "tipus_substitut": tipus_substitut,
+                            "tipus_substitut": sub.tipus_substitut,
                         },
                     )
                 continue
@@ -158,90 +93,74 @@ def _desa_files_motor(db, data: str, files_motor: list, desats: dict) -> None:
         if clau in desats:  # ja és a la BD tal com era
             continue
 
-        # El motor pot assignar substituts a activitats que no cal substituir:
-        # es desa l'absència sense substitut.
-        if substitut and substitut.strip() and sub.get("assignatura", "") in no_substituir:
-            log.warning(
-                f"⚠️ IGNORANT substitució de '{sub.get('assignatura', '')}' (està a no_substituir): "
-                f"{sub.get('professor_absent')} a les {sub.get('hora')} → {substitut}"
-            )
-            substitut, tipus_substitut = "", ""
-
-        SubstitucioRepository.create(db, _fila_nova(data, sub, substitut, tipus_substitut))
+        SubstitucioRepository.create(db, fila_de_proposta(data, sub))
 
 
-def _desa_hores_sense_substitucio(db, estat: EstatDia, horari, files_motor: list, tambe_bd: bool) -> None:
+def _desa_hores_sense_substitucio(
+    db, estat: DiaEscolar, horari, files_motor: list[PropostaSubstitucio], tambe_bd: bool
+) -> list[str]:
     """Desa una fila sense substitut per a les hores d'absència que no han
     generat cap substitució (p. ex. una guàrdia): així es continua sabent que
-    el professor és absent. Amb `tambe_bd`, no es repeteixen les que ja són a la BD."""
-    hores_desades = {}
+    el professor és absent. Amb `tambe_bd`, no es repeteixen les que ja són a la BD.
+    Qui ja no és a l'horari del dia (p. ex. se n'havia pujat un altre per error)
+    no hi pot ser absent: no se li'n desa cap, i torna a la llista."""
+    fora_de_l_horari = []
+    hores_desades: dict[str, set[str]] = {}
     for sub in files_motor:
-        if sub.get("professor_absent", "") and sub.get("hora", ""):
-            hores_desades.setdefault(sub["professor_absent"], set()).add(sub["hora"])
+        if sub.professor_absent and sub.hora:
+            hores_desades.setdefault(sub.professor_absent, set()).add(sub.hora)
     if tambe_bd:
         for s in SubstitucioRepository.get_by_date(db, estat.data):
-            hores_desades.setdefault(s.get("professor_absent", ""), set()).add(s.get("hora", ""))
+            hores_desades.setdefault(s.professor_absent, set()).add(s.hora)
 
     for professor, hores in estat.absents.items():
+        if estat.professor_a_horari(professor) is False:
+            fora_de_l_horari.append(professor)
+            continue
         for hora in hores:
             if hora in hores_desades.get(professor, set()):
                 continue
-            activitat = horari.get_activitat(estat.dia, hora, professor) or {}
-            SubstitucioRepository.create(
-                db,
-                {
-                    "data": estat.data,
-                    "hora": hora,
-                    "professor_absent": professor,
-                    "assignatura": activitat.get("assignatura", ""),
-                    "grup": activitat.get("grup", ""),
-                    "aula": activitat.get("aula", ""),
-                    "substitut": "",
-                    "tipus_substitut": "",
-                    "tipus_absencia": estat.absents_tipus.get(professor, "ABSENCIA"),
-                    "comentaris": "",
-                },
-            )
+            activitat = horari.get_activitat(estat.nom_del_dia, hora, professor)
+            if activitat and horari.grup_amagat(activitat.get("grup")):
+                continue  # la classe d'un grup amagat: el professor és fora del gestor a aquella hora
+            tipus = estat.absents_tipus.get((professor, hora), "ABSENCIA")
+            SubstitucioRepository.create(db, fila_sense_substitut(estat.data, hora, professor, activitat, tipus))
+    return fora_de_l_horari
 
 
-def _resum(db, estat: EstatDia, files_motor: list, regenerar_tot: bool, avisos: list[str]) -> dict:
-    """Assignades i pendents: les absències, segons el motor (sap quines calen);
-    les cobertures de vigilància, segons la BD (totes les que tenen assignatura)."""
-    assignades = sum(1 for s in files_motor if s.get("substitut", "").strip())
+def _resum(
+    db, estat: DiaEscolar, files_motor: list[PropostaSubstitucio], regenerar_tot: bool, avisos: list[dict]
+) -> dict:
+    """Assignades i pendents, cada fila una sola vegada: les absències i els
+    serveis, segons el motor (sap quines calen); les cobertures de vigilància
+    (totes les que tenen assignatura) i les encadenades, segons la BD (el
+    motor també en proposa, i les del substitut d'un vigilant absent les
+    crea la generació després del motor)."""
+    de_la_bd = (*TIPUS_COBERTURA_VIGILANCIA, "ENCADENADA")
+    files: list[PropostaSubstitucio | FilaSubstitucio] = [s for s in files_motor if s.tipus_absencia not in de_la_bd]
+    files += [
+        s
+        for s in SubstitucioRepository.get_by_date(db, estat.data)
+        if s.tipus_absencia in de_la_bd and (s.assignatura or "")
+    ]
+    assignades = sum(1 for s in files if s.substitut.strip())
     pendents_detall = [
         {
-            "professor": s.get("professor_absent", ""),
-            "hora": s.get("hora", ""),
-            "assignatura": s.get("assignatura", ""),
-            "grup": s.get("grup", ""),
-            "tipus": s.get("tipus_absencia", ""),
+            "professor": s.professor_absent,
+            "hora": s.hora,
+            "assignatura": s.assignatura or "",
+            "grup": s.grup,
+            "tipus": s.tipus_absencia,
         }
-        for s in files_motor
-        if not s.get("substitut", "").strip()
+        for s in files
+        if not s.substitut.strip()
     ]
-    for s in SubstitucioRepository.get_by_date(db, estat.data):
-        tipus = s.get("tipus_absencia", "")
-        assignatura = s.get("assignatura", "") or ""
-        if tipus not in TIPUS_COBERTURA_VIGILANCIA or not assignatura:
-            continue
-        if s.get("substitut", "").strip():
-            assignades += 1
-        else:
-            pendents_detall.append(
-                {
-                    "professor": s.get("professor_absent", ""),
-                    "hora": s.get("hora", ""),
-                    "assignatura": assignatura,
-                    "grup": s.get("grup", ""),
-                    "tipus": tipus,
-                }
-            )
 
     pendents = len(pendents_detall)
-    verb = "Regenerades" if regenerar_tot else "Generades"
     return {
         "success": True,
-        "message": f"{verb} substitucions per {estat.dia}: {assignades} assignades, {pendents} sense cobertura",
+        # El text de l'avís el munta la pantalla (Generades/Regenerades, el dia i els números)
+        "nom_del_dia": estat.nom_del_dia,
         "total": assignades + pendents,
         "assignades": assignades,
         "pendents": pendents,
@@ -251,42 +170,73 @@ def _resum(db, estat: EstatDia, files_motor: list, regenerar_tot: bool, avisos: 
     }
 
 
-def genera_substitucions_dia(db, data: str, gestors, regenerar_tot: bool, omplir: bool = True) -> dict:
-    """Genera i desa les substitucions d'un dia. `gestors`: el que retorna
-    helpers.get_gestors. Amb `omplir=False` no es tria cap substitut nou, ni
-    per al motor (GestorSubstitucions.assignar_substitucions) ni per a les
-    vigilàncies d'un vigilant absent."""
-    substitucions_mgr, horari, alliberats, _ = gestors
-    estat = llegeix_estat(db, data, horari)
+def genera_substitucions_dia(
+    db, dia: Dia, regenerar_tot: bool, omplir: bool = True, rng=None, quota: SaldoQuota | None = None
+) -> dict:
+    """Genera i desa les substitucions del Dia. Amb `omplir=False` no es tria
+    cap substitut nou, ni per al motor (GestorSubstitucions.assignar_substitucions) ni per a les
+    vigilàncies d'un vigilant absent. Refà els candidats de la quota del dia."""
+    data = dia.data
+    if quota is None:
+        quota = carrega_quota(db, data) if omplir else SaldoQuota(data)
+    substitucions_mgr, horari, alliberats, _ = dia.gestors()
+    estat = DiaEscolar(db, dia)
     # Les files amb substitut es conserven (només en mode pendents)
-    desats = {} if regenerar_tot else {clau_fila(s): s for s in estat.files if s.get("substitut")}
+    desats = (
+        {}
+        if regenerar_tot
+        else {clau_fila(s.professor_absent, s.hora, s.assignatura, s.grup): s for s in estat.files if s.substitut}
+    )
 
     resultat_motor = substitucions_mgr.assignar_substitucions(
-        dia=estat.dia,
+        dia=estat.nom_del_dia,
         absents=estat.absents,
         grups_sense_classe=estat.grups,
-        professors_ocupats_examens=_ocupats(estat),
+        professors_ocupats_examens={hora: set(vigs) for hora, vigs in estat.vigilants_per_hora.items()},
+        altres_ocupats=_substituts_de_vigilants_absents(estat),
         substitucions_existents=desats,
         absents_tipus=estat.absents_tipus,
-        activitats_fallback=estat.activitats_fallback,
         omplir=omplir,
+        rng=rng,
+        quota=quota,
     )
-    files_motor = [s for s in resultat_motor if not s.get("separador")]
+    files_motor = [s for s in resultat_motor if not s.separador]
 
     _esborra(db, data, regenerar_tot)
     _desa_files_motor(db, data, files_motor, desats)
-    _desa_hores_sense_substitucio(db, estat, horari, files_motor, tambe_bd=not regenerar_tot)
+    fora_de_l_horari = _desa_hores_sense_substitucio(db, estat, horari, files_motor, tambe_bd=not regenerar_tot)
 
     # Vigilàncies d'un vigilant absent pendents: s'hi assigna substitut
     if estat.absents and omplir:
         assignar_vigilancies_absents_pendents(
             db,
             data,
-            estat.dia,
+            estat.nom_del_dia,
             alliberats,
             estat.absents,
-            estat.vigilants,
+            estat.vigilants_per_hora,
             grups_sense_classe=estat.grups,
+            rng=rng,
+            quota=quota,
+        )
+    # L'activitat que deixa el substitut d'un vigilant absent: l'encadenada (un
+    # sol nivell, com al motor) i, si s'omple, el seu substitut
+    if encadenades_dels_substituts(db, data) and omplir:
+        assignar_vigilancies_absents_pendents(
+            db,
+            data,
+            estat.nom_del_dia,
+            alliberats,
+            estat.absents,
+            estat.vigilants_per_hora,
+            grups_sense_classe=estat.grups,
+            rng=rng,
+            quota=quota,
+            encadenades=True,
         )
 
-    return _resum(db, estat, files_motor, regenerar_tot, list(getattr(substitucions_mgr, "avisos", [])))
+    desa_candidats_quota(db, dia)
+    avisos = list(getattr(substitucions_mgr, "avisos", []))
+    if fora_de_l_horari:
+        avisos.append({"codi": "absents_fora_de_l_horari", "params": {"professors": ", ".join(fora_de_l_horari)}})
+    return _resum(db, estat, files_motor, regenerar_tot, avisos)

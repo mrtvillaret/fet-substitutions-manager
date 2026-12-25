@@ -1,0 +1,883 @@
+.avis-versio {
+  position: fixed;
+  left: 50%;
+  bottom: 1rem;
+  transform: translateX(-50%);
+  z-index: 1400;
+  display: flex;
+  align-items: center;
+  gap: var(--espai-3);
+  max-width: calc(100vw - 2rem);
+  padding: 0.6rem var(--espai-3) 0.6rem var(--espai-4);
+  background: var(--navy);
+  color: var(--blanc);
+  border-radius: var(--radi-targeta);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+  font-size: var(--lletra-cos);
+}
+
+/* Reinici: a la capa `reset`, per sota del tema (veure capes.css). Fora de
+   cap capa guanyava als estils del tema i els components de PrimeVue perdien
+   els espais interiors (diàlegs, avisos, toasts...). */
+@layer reset {
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  background: var(--background-light);
+  color: var(--text-color-primary);
+}
+
+.p-datatable .p-paginator .p-select {
+  width: auto;
+  height: 2.2rem;
+  min-height: 2.2rem;
+  max-height: 2.2rem;
+}
+
+.p-datatable .p-paginator .p-select .p-select-label {
+  padding: 0.4rem var(--espai-2);
+  line-height: 1.4rem;
+  font-size: var(--lletra-cos);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: center;
+  width: 100%;
+}
+
+.p-datatable .p-paginator .p-select .p-select-dropdown {
+  width: 1.4rem;
+  min-width: 1.4rem;
+  padding: 0;
+}
+
+
+
+.p-datepicker {
+  display: inline-flex;
+  align-items: stretch;
+}
+
+.p-datepicker-dropdown.p-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  width: 2.25rem;
+  height: 2.25rem;
+  align-self: stretch;
+}
+
+.p-inputtext.p-inputtext-sm ~ .p-datepicker-dropdown.p-button {
+  width: 2rem;
+  height: 2rem;
+}
+
+.p-datepicker-dropdown .p-icon {
+  width: 1.1rem;
+  height: 1.1rem;
+  color: currentColor;
+}
+
+/* Avisos (Message): el format compacte de la v4, amb una vora esquerra del color
+   de la severitat (la vora del tema és un outline, igual pels quatre costats) i
+   la icona de la severitat si el missatge no en porta cap (la v4 només la mostra
+   amb la prop icon; la v3 la posava sempre) */
+.p-message {
+  border-inline-start: 4px solid currentColor;
+}
+.p-message + .p-message {
+  margin-top: var(--espai-2);
+}
+.p-message-content:not(:has(.p-message-icon))::before {
+  font-family: 'primeicons';
+  font-size: var(--p-message-icon-size, 1.125rem);
+  line-height: 1;
+  -webkit-font-smoothing: antialiased;
+}
+.p-message-info .p-message-content:not(:has(.p-message-icon))::before { content: "\e924"; } /* pi-info-circle */
+.p-message-success .p-message-content:not(:has(.p-message-icon))::before { content: "\e90a"; } /* pi-check-circle */
+.p-message-warn .p-message-content:not(:has(.p-message-icon))::before { content: "\e922"; } /* pi-exclamation-triangle */
+.p-message-error .p-message-content:not(:has(.p-message-icon))::before { content: "\e90c"; } /* pi-times-circle */
+
+.p-dialog.dialog-stable-height {
+  height: 86vh;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* Diàlegs més compactes que el tema (1.5rem): capçalera i contingut alineats a 1.25rem
+   pels costats. Els diàlegs amb marges propis (Substitucions, Configuració...) els conserven. */
+.p-dialog .p-dialog-header {
+  padding: var(--espai-4) var(--espai-5);
+}
+
+.p-dialog .p-dialog-content {
+  padding: 0 var(--espai-5) var(--espai-5);
+}
+
+.p-dialog.dialog-stable-height .p-dialog-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
+@media (max-width: 720px) {
+  .p-dialog {
+    width: 100vw !important;
+    max-width: 100vw !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    margin: 0 !important;
+    border-radius: 0 !important;
+  }
+
+  .p-dialog-header {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--blanc);
+  }
+
+  .p-dialog-content {
+    overflow: auto;
+    max-height: calc(100dvh - 7rem);
+  }
+
+  .p-dialog-footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    background: var(--blanc);
+  }
+}
+
+/* Al mòbil estret, un botó del peu que no hi cap passa a la fila següent en lloc de partir
+   el text; només el parteix si és més ample que tot el peu */
+@media (max-width: 520px) {
+  .p-dialog-footer {
+    flex-wrap: wrap;
+    gap: var(--espai-2);
+  }
+
+  .p-dialog-footer .p-button {
+    flex-shrink: 0;
+    max-width: 100%;
+  }
+}
+
+
+#app {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+input.p-inputtext {
+  height: 2.25rem;
+  line-height: 2.25rem;
+}
+
+input.p-inputtext.p-inputtext-sm {
+  height: 2rem;
+  line-height: 2rem;
+}
+
+/* Desplegables de tota l'aplicació: amplada del contenidor, alçada mínima 2,5rem (mida
+   tàctil ≥ 40px) i etiqueta de pes 500. El height de 2,25rem només mana on una regla
+   més concreta abaixa el min-height (p. ex. les cel·les de la Configuració d'exàmens). */
+.p-select {
+  display: inline-flex;
+  align-items: center;
+  width: 100%;
+  height: 2.25rem;
+  min-height: 2.5rem;
+  font-size: var(--lletra-cos);
+}
+
+.p-select .p-select-label {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  min-height: 2.5rem;
+  padding: 0 2.25rem 0 var(--espai-3);
+  line-height: 1.2;
+  font-weight: 500;
+}
+
+.p-multiselect { width: 100%; min-height: 2.5rem; font-size: var(--lletra-cos); }
+.p-multiselect .p-multiselect-label { display: flex; align-items: center; min-height: 2.5rem; padding: 0.65rem var(--espai-3); font-weight: 500; }
+.p-multiselect-chip { padding: 0.2rem 0.45rem; min-height: 1.6rem; border-radius: var(--radi-control); margin-right: 0.3rem; }
+
+.login-screen {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at top, var(--fons-app-1) 0%, var(--fons-app-2) 45%, var(--fons-app-3) 100%);
+  padding: var(--espai-7);
+}
+
+.login-card {
+  width: min(420px, 92vw);
+  background: var(--card-background);
+  border-radius: var(--radi-panell);
+  padding: 2.5rem;
+  box-shadow: 0 20px 40px rgba(31, 41, 55, 0.12);
+  border: 1px solid color-mix(in srgb, var(--principal-500) 15%, transparent);
+}
+
+.login-title {
+  font-size: var(--lletra-titol);
+  font-weight: 700;
+  color: var(--text-color-primary);
+}
+
+.login-subtitle {
+  margin: var(--espai-2) 0 1.8rem;
+  color: var(--text-color-secondary);
+}
+
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+}
+
+.login-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: var(--lletra-cos);
+  color: var(--text-color-secondary);
+}
+
+.login-field label {
+  font-weight: 600;
+  color: var(--text-color-primary);
+}
+
+.login-field .p-inputtext {
+  height: 2.25rem;
+  line-height: 2.25rem;
+}
+
+/* Només per als lectors de pantalla (p. ex. una regió viva): fora del flux, no ocupa lloc */
+.nomes-lectors {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.login-error {
+  color: var(--perill-700);
+  font-size: var(--lletra-cos);
+}
+
+.login-submit {
+  justify-content: center;
+  width: 100%;
+}
+
+.login-demo {
+  margin-top: var(--espai-5);
+  padding: var(--espai-3) var(--espai-4);
+  border: 1px solid var(--principal-200);
+  border-radius: var(--radi-control);
+  background: var(--principal-50);
+  font-size: var(--lletra-cos);
+}
+
+.login-demo h2 {
+  margin: 0 0 var(--espai-2);
+  font-size: var(--lletra-cos);
+}
+
+.login-demo p {
+  margin: var(--espai-1) 0;
+}
+
+.password-with-eye {
+  width: 100%;
+}
+
+.password-with-eye .p-password-input {
+  width: 100%;
+  height: 2.25rem;
+  line-height: 2.25rem;
+  padding-right: 2.75rem;
+}
+
+/* Navbar Superior */
+.navbar {
+  background: linear-gradient(135deg, var(--barra-inici) 0%, var(--barra-final) 100%);
+  color: white;
+  padding: var(--espai-4) var(--espai-7);
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espai-7);
+}
+
+.navbar-left {
+  display: flex;
+  align-items: center;
+  flex: 1;
+}
+
+.navbar-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  flex: 0 0 auto;
+}
+
+.logo {
+  font-size: var(--lletra-titol);
+  font-weight: 600;
+  margin: 0;
+  text-align: center;
+}
+
+.config-info {
+  display: flex;
+  gap: var(--espai-4);
+  align-items: center;
+  font-size: var(--lletra-sm);
+  opacity: 0.9;
+}
+
+/* Indicador de curs a la barra: només lectura, derivat de la data seleccionada */
+.curs-indicador {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+}
+
+/* Data anterior al primer curs definit */
+.curs-indicador--cap {
+  opacity: 0.6;
+  font-style: italic;
+}
+
+.date-selector {
+  display: flex;
+  align-items: center;
+  gap: var(--espai-2);
+  background: rgba(255, 255, 255, 0.15);
+  padding: 0.4rem 0.8rem;
+  border-radius: var(--radi-targeta);
+}
+
+
+.nav-date-btn {
+  color: white;
+  font-size: var(--lletra-cos);
+}
+
+/* «Avui»: només surt quan la data no és avui; 40px d'alt (mida tàctil) */
+.nav-avui-btn {
+  min-height: 2.5rem;
+  font-weight: 600;
+}
+
+/* Només amb ratolí: en una pantalla tàctil el :hover es queda enganxat
+   després del toc i el botó semblava seleccionat */
+@media (hover: hover) {
+  .nav-date-btn:hover {
+    background: rgba(255, 255, 255, 0.25) !important;
+  }
+}
+
+.navbar-right {
+  display: flex;
+  gap: var(--espai-2);
+  flex: 1;
+  justify-content: flex-end;
+}
+
+.navbar-right .p-button {
+  color: white;
+}
+
+@media (hover: hover) {
+  .navbar-right .p-button:hover {
+    background: rgba(255, 255, 255, 0.2) !important;
+  }
+}
+
+/* Tabs */
+.tabs-container {
+  background: var(--card-background);
+  border-bottom: 2px solid var(--border-color);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+}
+
+.tabs {
+  display: flex;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 0 var(--espai-7);
+}
+
+.tab {
+  background: none;
+  border: none;
+  padding: var(--espai-4) var(--espai-6);
+  font-size: var(--lletra-base);
+  font-weight: 500;
+  color: var(--text-color-secondary);
+  cursor: pointer;
+  border-bottom: 3px solid transparent;
+  transition: all 0.2s ease;
+  position: relative;
+}
+
+.tab:hover {
+  color: var(--principal-600);
+  background: var(--background-light);
+}
+
+/* El blau 600: amb el 500, el text de la pestanya activa no arribava a 4,5:1 */
+.tab.active {
+  color: var(--principal-600);
+  border-bottom-color: var(--principal-600);
+  background: var(--background-light);
+}
+
+/* Pestanyes de PrimeVue (Tabs) unificades (diàlegs + scheduler) */
+.app-tabview .p-tablist-tab-list {
+  background: var(--fons-suau);
+  border-bottom: 2px solid var(--border-color);
+  padding: 0.2rem var(--espai-2) 0;
+  gap: 0.2rem;
+  align-items: stretch;
+}
+
+.app-tabview .p-tab {
+  display: inline-flex;
+  font-family: inherit; /* és un <button>: no hereta la lletra */
+  margin-bottom: -1px; /* com la pestanya del TabView: trepitja la línia inferior */
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: var(--lletra-sm);
+  font-weight: 600;
+  color: var(--text-color-secondary);
+  background: transparent;
+  border: 1px solid transparent;
+  border-bottom: none;
+  border-radius: var(--radi-targeta) var(--radi-targeta) 0 0;
+  padding: 0.72rem var(--espai-4);
+  min-height: 3.2rem;
+  line-height: 1.12;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+/* Pestanyes amb icona: 3px menys de marge a cada costat, perquè facin la mateixa amplada que
+   quan duien un emoji (si no, les de la Configuració d'exàmens ja no hi cabien). Al mòbil les
+   pestanyes parteixen línia i mana el seu padding. */
+@media (min-width: 721px) {
+  .app-tabview .p-tab:has(.icona-text) { padding-inline: 13px; }
+}
+
+/* Títol de text (no plantilla): com el span del títol del TabView, en una línia */
+.app-tabview .p-tab:not(:has(.tab-header-lines)) {
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.app-tabview .p-tab:not(.p-tab-active):hover {
+  color: var(--text-fort);
+  background: var(--principal-50);
+  border-color: var(--principal-100);
+}
+
+.app-tabview .p-tab.p-tab-active {
+  color: var(--principal-700);
+  background: var(--blanc);
+  border-color: var(--principal-200);
+  box-shadow: 0 -1px 0 var(--principal-100) inset;
+}
+
+.app-tabview .p-tabpanels {
+  background: white;
+  padding: var(--espai-4) var(--espai-3) var(--espai-3);
+}
+
+/* Main Content */
+.main-content {
+  flex: 1;
+  padding: var(--espai-7);
+  max-width: 1400px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+/* Informatiu, no d'error: la demo funciona correctament, però convé saber
+   que és compartida i efímera abans de posar-hi res. */
+.demo-avis {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  max-width: 1400px;
+  margin: var(--espai-4) auto 0;
+  padding: 0.6rem 0.9rem;
+  width: calc(100% - 4rem);
+  border: 1px solid var(--info-200);
+  border-left: 4px solid var(--info-600);
+  border-radius: var(--radi-petit);
+  background: var(--principal-50);
+  color: var(--info-800);
+  font-size: var(--lletra-sm);
+  line-height: 1.35;
+}
+
+.demo-avis .pi {
+  color: var(--info-600);
+  font-size: var(--lletra-subtitol);
+  flex-shrink: 0;
+}
+
+/* Footer */
+.footer {
+  background: var(--pissarra);
+  color: white;
+  text-align: center;
+  padding: var(--espai-4);
+  font-size: var(--lletra-cos);
+}
+
+/* L'enllaç del peu, clar sobre el fons fosc (contrast 7,7; el blau per defecte hi feia 1,2) */
+.footer a {
+  color: var(--principal-200);
+}
+
+/* Millores per PrimeVue */
+.p-button {
+  transition: all 0.3s ease;
+  /* Fer botons una mica més generosos */
+  padding: var(--espai-3) var(--espai-5); /* Augmentar padding */
+  font-size: var(--lletra-cos);     /* Lleuger augment de font size */
+  min-width: unset;       /* Reset per PrimeVue que a vegades posa min-width */
+}
+
+/* Override per botons amb outline */
+.p-button.p-button-outlined {
+  border-width: 2px;
+}
+
+/* Botons de text, mantenir petits */
+.p-button.p-button-text {
+    padding: var(--espai-2) var(--espai-3);
+    font-size: var(--lletra-cos);
+}
+
+/* Un botó petit dins d'una etiqueta, una fitxa o una fila (abans, una icona
+   clicable): de la mida del text del voltant, però amb el focus i el teclat
+   d'un botó. Una sola classe per a tots. */
+.p-button.boto-icona {
+  width: auto;
+  height: auto;
+  padding: 0.125rem var(--espai-1);
+  margin-inline-start: var(--espai-1);
+  font-size: inherit;
+  line-height: 1;
+  color: inherit;
+}
+.p-button-link.boto-icona {
+  text-decoration: underline;
+}
+
+.p-datatable {
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  border-radius: var(--radi-targeta);
+  overflow: hidden;
+}
+
+/* DatePicker dins navbar */
+.navbar .p-datepicker {
+  font-size: var(--lletra-cos);
+}
+
+.navbar .p-datepicker .p-inputtext {
+  background: rgba(255, 255, 255, 0.95);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  padding: var(--espai-2) var(--espai-3);
+}
+
+.navbar .p-datepicker .p-inputtext:focus {
+  border-color: white;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.2);
+}
+
+/* Responsive per la navbar. Per sota de 720 px hi ha la capçalera del mòbil. Entre
+   720 i 1024 (p. ex., un portàtil amb zoom al 125-150%), en una sola fila: la data
+   no s'encongeix; ho fan el títol i els textos de Professors/Hores. */
+.navbar .p-datepicker .p-inputtext { min-width: calc(10ch + 2 * var(--espai-3) + 2px); }
+
+@media (max-width: 1024px) {
+  .navbar {
+    padding: var(--espai-3) var(--espai-4);
+    gap: var(--espai-3);
+  }
+
+  .navbar-left { flex: 0 1 auto; }
+  /* La data, a l'amplada justa de «20/04/2026»: l'espai que sobra és per al títol */
+  .navbar .p-datepicker .p-inputtext { width: calc(10ch + 2 * var(--espai-3) + 2px); }
+  .navbar-right { flex: 0 0 auto; gap: 0; }
+  .navbar .nav-avui-btn { padding-inline: var(--espai-2); }
+  /* Botons d'icona i fletxes de la data, de 3 a 2,5rem */
+  .navbar .p-button.p-button-icon-only { width: 2.5rem; }
+
+  .navbar-center {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .navbar-center .logo {
+    font-size: var(--lletra-base);
+    overflow-wrap: break-word;
+  }
+
+  .navbar-center .config-info {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0 var(--espai-3);
+    font-size: var(--lletra-xs);
+  }
+
+  .tabs {
+    padding: 0 var(--espai-4);
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 720px) {
+  .navbar {
+    padding: var(--espai-3) 0.9rem;
+    gap: var(--espai-3);
+  }
+
+  .date-selector {
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .navbar .p-datepicker {
+    flex: 1 1 220px;
+  }
+
+  .navbar .p-datepicker .p-inputtext {
+    width: 100%;
+  }
+
+  .config-info {
+    display: none;
+  }
+
+  .logo {
+    font-size: var(--lletra-gran);
+  }
+
+  .navbar-right {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .tabs-container {
+    overflow-x: auto;
+  }
+
+  .tabs {
+    padding: 0 var(--espai-2);
+    justify-content: flex-start;
+    gap: var(--espai-1);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .tab {
+    white-space: nowrap;
+    padding: 0.8rem var(--espai-4);
+    font-size: var(--lletra-cos);
+  }
+
+  .main-content {
+    padding: var(--espai-4) var(--espai-3);
+  }
+
+  .main-content {
+    padding-bottom: 5.5rem;
+  }
+
+  .footer {
+    font-size: var(--lletra-petita);
+    padding: var(--espai-3);
+  }
+}
+
+.mobile-header {
+  background: linear-gradient(135deg, var(--barra-inici) 0%, var(--barra-final) 100%);
+  color: white;
+  padding: var(--espai-3) var(--espai-4) var(--espai-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--espai-3);
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+.mobile-header-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* Botons de la capçalera (menú, dia anterior/següent): icona blanca sobre el
+   blau; el cercle translúcid només en tocar-los */
+.mobile-header .p-button.p-button-text.p-button-plain {
+  color: var(--blanc);
+  background: transparent;
+}
+
+.mobile-header .p-button.p-button-text.p-button-plain:enabled:active {
+  color: var(--blanc);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+/* El :hover, només amb ratolí (al tàctil es queda enganxat després del toc) */
+@media (hover: hover) {
+  .mobile-header .p-button.p-button-text.p-button-plain:enabled:hover {
+    color: var(--blanc);
+    background: rgba(255, 255, 255, 0.08);
+  }
+}
+
+/* Sense l'anell de focus després de tocar-lo; només amb el teclat */
+.mobile-header .p-button.p-button-text.p-button-plain {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mobile-header .p-button.p-button-text.p-button-plain:focus {
+  box-shadow: none;
+  outline: none;
+}
+
+.mobile-header .p-button.p-button-text.p-button-plain:focus-visible {
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.5);
+}
+
+
+.mobile-date-row {
+  display: flex;
+  align-items: center;
+  gap: var(--espai-2);
+}
+
+.mobile-date-row .p-datepicker {
+  flex: 1 1 auto;
+}
+
+.mobile-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.mobile-menu .p-button {
+  justify-content: flex-start;
+}
+
+.mobile-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: white;
+  border-top: 1px solid var(--border-color);
+  box-shadow: 0 -4px 12px rgba(15, 23, 42, 0.12);
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--espai-1);
+  padding: 0.4rem var(--espai-1) var(--espai-2);
+  z-index: 20;
+}
+
+.mobile-nav-item {
+  background: none;
+  border: none;
+  color: var(--text-color-secondary);
+  font-size: var(--lletra-xs);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--espai-1);
+  padding: 0.35rem 0.15rem;
+  cursor: pointer;
+}
+
+.mobile-nav-item i {
+  font-size: var(--lletra-subtitol);
+}
+
+.mobile-nav-item.active {
+  color: var(--principal-600);
+  font-weight: 600;
+}
+
+/* Les barres i pestanyes es reparteixen en línies a les pantalles estretes. */
+@media (max-width: 720px) {
+  .mobile-nav { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .mobile-nav-item { min-width: 0; overflow-wrap: anywhere; }
+  .app-tabview .p-tablist-content { overflow: visible; }
+  .app-tabview .p-tablist-tab-list { flex-wrap: wrap; }
+  .app-tabview .p-tab {
+    flex: 1 1 7rem; min-width: 0; padding: var(--espai-2) 0.4rem; white-space: normal;
+  }
+}
+
+/* Icones al costat d'un text (en lloc d'emojis): a la mida i el color del text */
+.icona-text {
+  font-size: 1em;
+  margin-inline-end: 0.4em;
+  vertical-align: -0.05em;
+}
+
+/* Als títols de vista i de diàleg, la icona en el color principal */
+.icona-titol {
+  color: var(--principal-600);
+}
+
+/* Només a l'executable: a sobre de tot, també dels diàlegs oberts */
+.programa-aturat {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espai-4);
+  padding: var(--espai-4);
+  text-align: center;
+  background: var(--blanc);
+}

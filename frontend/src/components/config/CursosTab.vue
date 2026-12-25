@@ -35,13 +35,13 @@
           <Button
             icon="pi pi-pencil"
             class="p-button-text p-button-sm"
-            v-tooltip.top="$t('common.edit')"
+            v-tooltip.top="$t('common.edit')" :aria-label="$t('common.edit')"
             @click="obrirEditarCurs(data)"
           />
           <Button
             icon="pi pi-trash"
             class="p-button-text p-button-sm p-button-danger"
-            v-tooltip.top="$t('common.delete')"
+            v-tooltip.top="$t('common.delete')" :aria-label="$t('common.delete')"
             @click="eliminarCurs(data)"
           />
         </template>
@@ -51,6 +51,7 @@
     <!-- Diàleg: nou / editar curs -->
     <Dialog
       v-model:visible="mostrarDialegCurs"
+      aria-labelledby="titol-curs"
       :modal="true"
       :style="{ width: '460px' }"
       :contentStyle="{ padding: '1rem 1.25rem' }"
@@ -58,21 +59,21 @@
       <template #header>
         <span class="dialog-header">
           <i class="pi pi-calendar" aria-hidden="true"></i>
-          <span>{{ cursForm.id ? $t('config.courses.editTitle') : $t('config.courses.newTitle') }}</span>
+          <span id="titol-curs">{{ cursForm.id ? $t('config.courses.editTitle') : $t('config.courses.newTitle') }}</span>
         </span>
       </template>
 
-      <div class="p-fluid">
+      <Fluid>
         <div class="field">
-          <label>{{ $t('config.courses.name') }}</label>
-          <InputText v-model="cursForm.nom" :placeholder="$t('config.courses.namePlaceholder')" />
+          <label :for="prefixEtiquetes + '-camp-1'">{{ $t('config.courses.name') }}</label>
+          <InputText :id="prefixEtiquetes + '-camp-1'" v-model="cursForm.nom" :placeholder="$t('config.courses.namePlaceholder')" />
         </div>
         <div class="field">
-          <label>{{ $t('config.courses.start') }}</label>
-          <Calendar v-model="cursForm.data_inici" dateFormat="dd/mm/yy" :showIcon="true" />
+          <label :for="prefixEtiquetes + '-camp-2'">{{ $t('config.courses.start') }}</label>
+          <DatePicker :inputId="prefixEtiquetes + '-camp-2'" v-model="cursForm.data_inici" dateFormat="dd/mm/yy" :showIcon="true" />
           <small class="field-hint">{{ $t('config.courses.startHint') }}</small>
         </div>
-      </div>
+      </Fluid>
 
       <template #footer>
         <Button :label="$t('common.cancel')" class="p-button-text" @click="mostrarDialegCurs = false" />
@@ -89,19 +90,24 @@
 </template>
 
 <script setup>
+import { avisaError, avisaFallada, detallDError } from '../../api/errors.js'
+import { useId } from 'vue'
 import { ref, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
-import axios from 'axios'
+import * as apiCursos from '../../api/cursos'
 import { useToast } from 'primevue/usetoast'
 import { useConfirmaEsborrar } from '../../composables/useConfirmaEsborrar'
 import Dialog from 'primevue/dialog'
 import InputText from 'primevue/inputtext'
-import Calendar from 'primevue/calendar'
+import DatePicker from 'primevue/datepicker'
 import Button from 'primevue/button'
 import Tag from 'primevue/tag'
 import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
+import Fluid from 'primevue/fluid'
 import { useCursos } from './useCursos.js'
+
+const prefixEtiquetes = useId()
 
 const toast = useToast()
 const { t } = useI18n()
@@ -127,8 +133,8 @@ const cursForm = ref({ id: null, nom: '', data_inici: null })
 const carregarCursosAmbToast = async () => {
   try {
     await carregarCursos()
-  } catch {
-    toast.add({ severity: 'error', summary: t('common.error'), detail: t('config.courses.loadError'), life: 3000 })
+  } catch (errorCapturat) {
+    avisaFallada(toast, t, errorCapturat, t('config.courses.loadError'))
   }
 }
 
@@ -154,9 +160,9 @@ const desarCurs = async () => {
       data_inici: formatIsoDate(cursForm.value.data_inici)
     }
     if (cursForm.value.id) {
-      await axios.put(`/api/cursos/${cursForm.value.id}`, payload)
+      await apiCursos.edita(cursForm.value.id, payload)
     } else {
-      await axios.post('/api/cursos', payload)
+      await apiCursos.crea(payload)
     }
     mostrarDialegCurs.value = false
     await carregarCursos()
@@ -164,8 +170,8 @@ const desarCurs = async () => {
     emit('cursos-canviats')
     toast.add({ severity: 'success', summary: t('common.saved'), life: 2000 })
   } catch (error) {
-    const detail = error?.response?.data?.detail || t('config.courses.saveError')
-    toast.add({ severity: 'error', summary: t('common.error'), detail, life: 4000 })
+    const detail = detallDError(error) || t('config.courses.saveError')
+    avisaError(error, () => toast.add({ severity: 'error', summary: t('common.error'), detail, life: 4000 }))
   } finally {
     desantCurs.value = false
   }
@@ -178,13 +184,13 @@ const eliminarCurs = (curs) => {
     icon: 'pi pi-exclamation-triangle',
     accept: async () => {
       try {
-        await axios.delete(`/api/cursos/${curs.id}`)
+        await apiCursos.esborra(curs.id)
         await carregarCursos()
         await carregarAvisosXml()
         emit('cursos-canviats')
         toast.add({ severity: 'success', summary: t('common.deleted'), life: 2000 })
-      } catch {
-        toast.add({ severity: 'error', summary: t('common.error'), life: 3000 })
+      } catch (errorCapturat) {
+        avisaError(errorCapturat, () => toast.add({ severity: 'error', summary: t('common.error'), life: 3000 }))
       }
     }
   })
@@ -193,51 +199,12 @@ const eliminarCurs = (curs) => {
 onMounted(carregarCursosAmbToast)
 </script>
 
+<style scoped src="./configComu.css"></style>
+
 <style scoped>
-.tab-content {
-  padding: 0.5rem 0;
-  min-height: 400px;
-}
-
-.toolbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 1rem;
-  padding: 0.75rem;
-  background: #f9fafb;
-  border-radius: 6px;
-}
-
-.dialog-header {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-weight: 600;
-}
-
-.field {
-  margin-bottom: 1.5rem;
-}
-
-.field label {
-  display: block;
-  margin-bottom: 0.5rem;
-  font-weight: 500;
-  color: #374151;
-  font-size: 0.95rem;
-}
-
-.field-hint {
-  display: block;
-  margin-top: 0.35rem;
-  color: #6b7280;
-  font-size: 0.85rem;
-  font-style: italic;
-}
 
 .camp-ajuda {
-  color: #6b7280;
-  font-size: 0.9rem;
+  color: var(--text-color-secondary);
+  font-size: var(--lletra-cos);
 }
 </style>

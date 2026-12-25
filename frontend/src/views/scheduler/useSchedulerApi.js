@@ -1,4 +1,8 @@
-import axios from 'axios'
+import { avisaError } from '../../api/errors.js'
+import { avisDeCercaTallada, tradueixMissatge } from './missatges.js'
+import * as apiPlanificador from '../../api/planificador'
+import { costosDesats } from './costos'
+import * as apiHorari from '../../api/horari'
 
 const parseAlliberamentsPerNivell = (raw) => {
   const parsed = {}
@@ -65,19 +69,16 @@ export const useSchedulerApi = ({
   analisiLoading,
   analisiResult,
   result,
-  status,
   config,
   configReady,
+  carregaFallida,
   motorsMetadata,
   genConfig,
   genConfigHoresArray,
   selectedDates,
   llistaHoresDisponibles,
-  llistaAssignatures,
   llistaProfessors,
-  llistaGrups,
   llistaSessions,
-  horesPerNivell,
   alliberamentsPerNivell,
   duradesGrups,
   duradaExamen,
@@ -86,6 +87,7 @@ export const useSchedulerApi = ({
   intentsLog,
   incompatibilitats,
   incompatErrorMsg,
+  explicacioNoDisponible,
   mostrarDialogIncompat,
   mostrarDialogIntents,
   pasActiu,
@@ -93,30 +95,32 @@ export const useSchedulerApi = ({
   aplicarDefaultsMotor,
   sincronitzarDatesGlobals,
   aplicarRestriccions,
-  desarMotorConfig,
-  desarTotAlBackend,
+  canviaConfig,
+  desaPendents,
   formatLocalDate,
   horariPlanificacio,
+  senseXml,
 }) => {
   // Professors, grups i hores de l'horari del planificador: el vigent a la
   // primera data planificada (sense dates, avui)
-  const carregarDadesHorari = async (dataReferencia) => {
+  // `vigent`: si en arribar les respostes ja s'han triat unes altres dates, no s'apliquen
+  const carregarDadesHorari = async (dataReferencia, vigent = () => true) => {
     const params = { params: { data: dataReferencia } }
-    const [pr, gr, hr] = await Promise.all([
-      axios.get('/api/professors', params),
-      axios.get('/api/horari/grups/detectar', params),
-      axios.get('/api/hores', params),
+    const [pr, hr] = await Promise.all([
+      apiHorari.professors(params),
+      apiHorari.hores(params),
     ])
-    llistaProfessors.value = pr.data.professors || []
-    llistaGrups.value = (gr.data.grups_raw || []).map((g) => ({ nom: g, codi: g }))
-    llistaHoresDisponibles.value = [...new Set(hr.data?.hores || [])]
+    if (!vigent()) return
+    senseXml.value = Boolean(pr.xml_missing)
+    llistaProfessors.value = pr.professors || []
+    llistaHoresDisponibles.value = [...new Set(hr?.hores || [])]
   }
 
   const carregarSessions = async () => {
     if (!genConfig.value.nivells_actius.length) return
     try {
       const nivells = genConfig.value.nivells_actius.join(',')
-      const response = await axios.get(`/api/scheduler/sessions-info?nivells=${nivells}`)
+      const response = await apiPlanificador.sessionsInfo(nivells)
       llistaSessions.value = response.data || []
     } catch (error) {
       console.error(error)
@@ -125,20 +129,18 @@ export const useSchedulerApi = ({
 
   const carregarDades = async () => {
     loading.value = true
+    carregaFallida.value = false
     try {
-      const { data: horari } = await axios.get('/api/scheduler/horari')
+      const { data: horari } = await apiPlanificador.horari()
       horariPlanificacio.value = horari
-      const [st, cfg, dt, re, act, mt, cp] = await Promise.all([
-        axios.get('/api/scheduler/status'),
-        axios.get('/api/scheduler/config'),
-        axios.get('/api/scheduler/dates'),
-        axios.get('/api/scheduler/restriccions'),
-        axios.get('/api/scheduler/assignatures-actives'),
-        axios.get('/api/scheduler/motors').catch(() => ({ data: { motors: [] } })),
-        axios.get('/api/scheduler/costos-professors').catch(() => ({ data: { globals: {}, individuals: {} } })),
+      const [cfg, dt, re, mt, cp] = await Promise.all([
+        apiPlanificador.configuracio(),
+        apiPlanificador.dates(),
+        apiPlanificador.restriccions(),
+        apiPlanificador.motors().catch(() => ({ data: { motors: [] } })),
+        apiPlanificador.costosProfessors(),
       ])
 
-      status.value = st.data
       config.value = cfg.data
 
       if (mt.data?.motors?.length) {
@@ -155,13 +157,11 @@ export const useSchedulerApi = ({
         genConfig.value.nivells_actius = config.value.nivells.filter((n) => n.includes('BAC') || n.includes('BAT')).slice(0, 2)
       }
 
-      horesPerNivell.value = config.value?.hores_per_nivell || {}
       alliberamentsPerNivell.value = parseAlliberamentsPerNivell(config.value?.alliberaments_per_nivell || {})
       duradesGrups.value = (config.value?.durades_grups || []).map(g => ({ ...g, durada_examen: g.durada_examen ?? g.durada ?? 1, id: Date.now() + Math.random() }))
       duradaExamen.value = config.value?.durada_examen ?? config.value?.durada_titular ?? 1
       sincronitzarDatesGlobals()
 
-      llistaAssignatures.value = act.data || []
       await carregarSessions()
 
       const restriccions = re.data?.restriccions || {}
@@ -174,18 +174,14 @@ export const useSchedulerApi = ({
         pesos.value = { ...pesos.value, ...filtrats }
       }
 
-      if (cp?.data) {
-        const globals = cp.data?.globals || {}
-        const individuals = cp.data?.individuals || {}
-        costosProfessors.value = {
-          globals: { ...costosProfessors.value.globals, ...globals },
-          individuals: { ...individuals }
-        }
-      }
+      costosProfessors.value = costosDesats(cp.data, costosProfessors.value)
 
       configReady.value = true
-    } catch {
-      toast.add({ severity: 'error', summary: t('common.error') })
+    } catch (errorCapturat) {
+      // Sense la configuració sencera, desar escriuria la de la pantalla (buida o a mitges)
+      configReady.value = false
+      carregaFallida.value = true
+      avisaError(errorCapturat, () => toast.add({ severity: 'error', summary: t('common.error') }))
     } finally {
       loading.value = false
     }
@@ -193,11 +189,12 @@ export const useSchedulerApi = ({
 
   const onNivellsChange = async () => {
     sincronitzarDatesGlobals()
+    canviaConfig()
     await carregarSessions()
-    await desarMotorConfig()
+    if (await desaPendents()) toast.add({ severity: 'success', summary: t('scheduler.view.messages.configSaved') })
   }
 
-  const recalcularCostVisualitzacio = async () => {
+  const recalcularCostVisualitzacio = async ({ desa = true } = {}) => {
     if (!result.value?.horari?.dies?.length) return
     try {
       const horariPerEnviar = JSON.parse(JSON.stringify(result.value.horari))
@@ -206,13 +203,16 @@ export const useSchedulerApi = ({
           delete slot._items
         }
       }
-      const { data } = await axios.post('/api/scheduler/recalcular-cost', {
+      const { data } = await apiPlanificador.recalculaCost({
         horari: horariPerEnviar,
         data_referencia: getDataReferenciaScheduler(),
-        selected_dates: selectedDates.value.map(formatLocalDate)
+        selected_dates: selectedDates.value.map(formatLocalDate),
+        desa
       })
       result.value.horari.metadata = result.value.horari.metadata || {}
+      result.value.horari.metadata.format_incidencies = 2
       result.value.horari.metadata.cost_total = data.cost_total
+      result.value.horari.metadata.cost_desglossament = data.cost_desglossament || []
       result.value.horari.metadata.logs = data.logs || []
       result.value.horari.metadata.total_substitucions = data.stats?.total_substitucions || 0
       result.value.horari.metadata.professors_abans = data.stats?.professors_abans || 0
@@ -231,7 +231,8 @@ export const useSchedulerApi = ({
     generating.value = true
     result.value = null
     try {
-      await desarTotAlBackend({ silent: true })
+      // Si el desament falla ja hi ha l'avís; no es genera amb les restriccions antigues
+      if (!(await desaPendents({ tot: true }))) return
       const dSorted = [...selectedDates.value].sort((a, b) => a - b)
       const payload = {
         data_inici: formatLocalDate(dSorted[0]),
@@ -240,7 +241,7 @@ export const useSchedulerApi = ({
         dies_utilitzar: buildDiesUtilitzar(dSorted),
         ...genConfig.value
       }
-      const response = await axios.post('/api/scheduler/generate', payload, { timeout: 300000 })
+      const response = await apiPlanificador.genera(payload, { timeout: 300000 })
       result.value = response.data
 
       const meta = response.data?.horari?.metadata
@@ -248,6 +249,7 @@ export const useSchedulerApi = ({
         const errorMsg = meta?.error || t('scheduler.dialogs.incompatibilities.defaultMessage')
         incompatibilitats.value = meta?.incompatibilitats || []
         incompatErrorMsg.value = errorMsg
+        explicacioNoDisponible.value = meta?.explicacio_no_disponible?.ref || null
         mostrarDialogIncompat.value = true
         if (!incompatibilitats.value.length) {
           const slots = meta?.slots_disponibles || '?'
@@ -255,7 +257,7 @@ export const useSchedulerApi = ({
           toast.add({
             severity: 'warn',
             summary: t('scheduler.view.messages.notViable'),
-            detail: t('scheduler.view.messages.notViableDetail', { message: errorMsg, items, slots }),
+            detail: t('scheduler.view.messages.notViableDetail', { message: tradueixMissatge(errorMsg, t), items, slots }),
             life: 10000
           })
         }
@@ -264,13 +266,18 @@ export const useSchedulerApi = ({
         const maxSessions = result.value?.horari?.metadata?.total_sessions ?? null
         intentsLog.value = normalizeIntents(rawIntents, maxSessions)
         if (intentsLog.value.length) mostrarDialogIntents.value = true
+        const cercaTallada = avisDeCercaTallada(meta, t)
+        if (cercaTallada) {
+          toast.add({ severity: 'warn', summary: t('scheduler.view.messages.searchCut'), detail: cercaTallada, life: 10000 })
+        }
       }
 
-      if (meta?.viable !== false) {
+      // Generar ja porta el desglossament i els recomptes; un resultat antic, no
+      if (meta?.viable !== false && !meta?.cost_desglossament) {
         await recalcularCostVisualitzacio()
       }
-    } catch {
-      toast.add({ severity: 'error', summary: t('common.error') })
+    } catch (errorCapturat) {
+      avisaError(errorCapturat, () => toast.add({ severity: 'error', summary: t('common.error') }))
     } finally {
       generating.value = false
     }
@@ -291,10 +298,10 @@ export const useSchedulerApi = ({
         dies_utilitzar: buildDiesUtilitzar(dSorted),
         nivells_actius: genConfig.value.nivells_actius
       }
-      const response = await axios.post('/api/scheduler/analisi', payload, { timeout: 300000 })
+      const response = await apiPlanificador.analisi(payload, { timeout: 300000 })
       analisiResult.value = response.data
-    } catch {
-      toast.add({ severity: 'error', summary: t('common.error') })
+    } catch (errorCapturat) {
+      avisaError(errorCapturat, () => toast.add({ severity: 'error', summary: t('common.error') }))
     } finally {
       analisiLoading.value = false
     }

@@ -9,11 +9,12 @@ uvicorn[standard]==0.51.0
 pydantic==2.13.4
 python-multipart==0.0.32
 sqlalchemy==2.0.51
+alembic==1.20.1
 
 # PyJWT en lloc de python-jose: és el que recomana la documentació de FastAPI
 # des que python-jose va quedar sense manteniment. A més, python-jose
 # arrossegava ecdsa, rsa i pyasn1.
-PyJWT[crypto]==2.15.1
+PyJWT==2.15.1
 
 argon2-cffi==25.1.0
 slowapi==0.1.10
@@ -22,7 +23,7 @@ slowapi==0.1.10
 reportlab==5.0.0
 # Imatges: la fa servir ReportLab, i també es fa servir directament per
 # validar i tornar a desar el logo que puja l'usuari.
-pillow==12.3.0
+pillow==13.0.0
 
 # i18n (traduccions)
 babel==2.18.0
@@ -31,3 +32,17 @@ babel==2.18.0
 # externes (XXE, "bombes" d'entitats). La lectura de l'horari es fa amb
 # xml.etree de la biblioteca estàndard; lxml no es feia servir enlloc.
 defusedxml==0.7.1
+
+# L'«Ordre de guàrdies» en ODT (ordre_guardies/render.py). Apache-2.0; només
+# depèn de lxml (ja hi és per python-docx) i publica wheel (la imatge instal·la
+# només paquets compilats).
+odfdo==3.28.0
+
+# I en DOCX (Word, i Pages al Mac, que no obre l'ODT). MIT; depèn de lxml i
+# typing_extensions.
+python-docx==1.2.0
+
+# Zona horària del centre (rellotge.py: «avui» és el d'Europe/Madrid encara
+# que el servidor vagi en UTC). Amb el paquet, no depèn de si la imatge té
+# /usr/share/zoneinfo.
+tzdata==2026.6

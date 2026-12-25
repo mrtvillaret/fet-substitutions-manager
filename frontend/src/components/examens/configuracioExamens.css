@@ -1,0 +1,267 @@
+.esborrar-assignacions p {
+  margin: 0 0 var(--espai-3);
+  line-height: 1.4;
+}
+.esborrar-assignacions__pregunta {
+  font-weight: 600;
+}
+.esborrar-assignacions__botons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--espai-2);
+}
+.resum-avis-sobreescriu {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espai-4);
+  flex-wrap: wrap;
+}
+
+.loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 3rem var(--espai-7);
+  text-align: center;
+  gap: var(--espai-4);
+  color: var(--principal-500);
+}
+
+.config-container {
+  padding: var(--espai-3) var(--espai-3) var(--espai-2);
+}
+
+.tab-content {
+  padding: var(--espai-4) 0;
+  min-height: 400px;
+}
+
+.toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--espai-6);
+  gap: var(--espai-4);
+}
+
+.toolbar-left {
+  display: flex;
+  align-items: center;
+  gap: var(--espai-2);
+}
+
+.nivell-selector {
+  min-width: 200px;
+}
+
+.items-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: var(--espai-3);
+  max-height: 450px;
+  overflow-y: auto;
+  padding: var(--espai-2);
+}
+
+.item-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--espai-3) var(--espai-4);
+  background: var(--fons-suau);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radi-control);
+  transition: all 0.2s;
+}
+
+.item-card:hover {
+  background: var(--fons-gris);
+  border-color: var(--vora-forta);
+  transform: translateY(-1px);
+  box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+}
+
+.item-name {
+  font-weight: 500;
+  color: var(--text-fort);
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.empty-message {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 3rem var(--espai-4);
+  color: var(--text-tenue);
+  font-style: italic;
+}
+
+.select-nivell-message {
+  text-align: center;
+  padding: 3rem var(--espai-4);
+  color: var(--text-color-secondary);
+  font-size: var(--lletra-subtitol);
+}
+
+.field {
+  margin-bottom: var(--espai-4);
+}
+
+.field label {
+  display: block;
+  margin-bottom: var(--espai-2);
+  font-weight: 500;
+  color: var(--text-fort);
+}
+
+/* Tab content amb taula */
+.tab-content-table {
+  padding: var(--espai-4) 0;
+}
+
+/* Estils per Assignacions DataTable */
+.assignacions-table {
+  margin-top: var(--espai-4);
+}
+
+.import-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  flex-wrap: wrap;
+  gap: var(--espai-2);
+}
+
+.overwrite-check {
+  display: flex;
+  align-items: center;
+  gap: var(--espai-2);
+}
+
+.import-section {
+  margin-top: var(--espai-6);
+  padding: var(--espai-5);
+  background: var(--fons-suau);
+  border-radius: var(--radi-targeta);
+}
+
+.import-section h4 {
+  margin: 0 0 var(--espai-2) 0;
+  color: var(--text-titol);
+}
+
+.import-section-desc {
+  margin: 0 0 var(--espai-4) 0;
+  color: var(--text-mitja);
+  font-size: var(--lletra-cos);
+}
+
+.import-buttons-row {
+  display: flex;
+  gap: var(--espai-3);
+  flex-wrap: wrap;
+}
+
+.info-text {
+  margin-top: var(--espai-6);
+  padding: var(--espai-4);
+  background: var(--principal-50);
+  border-left: 4px solid var(--principal-500);
+  border-radius: var(--radi-petit);
+  color: var(--principal-800);
+  font-size: var(--lletra-cos);
+  display: flex;
+  align-items: center;
+  gap: var(--espai-2);
+}
+
+/* Filtres assignacions */
+.filtres-assignacions {
+  display: flex;
+  gap: var(--espai-4);
+  align-items: flex-end;
+  margin-bottom: var(--espai-4);
+  padding: var(--espai-4);
+  background: var(--fons-suau);
+  border-radius: var(--radi-targeta);
+  flex-wrap: wrap;
+}
+
+.filtre-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espai-2);
+}
+
+.filtre-group label {
+  font-weight: 500;
+  color: var(--text-fort);
+  font-size: var(--lletra-cos);
+}
+
+.filtre-dropdown {
+  min-width: 180px;
+}
+
+.filtres-import {
+  display: flex;
+  gap: var(--espai-3);
+  flex-wrap: wrap;
+  margin-bottom: var(--espai-2);
+}
+
+.toolbar-right {
+  margin-left: auto;
+  display: flex;
+  gap: var(--espai-2);
+  align-items: center;
+}
+
+/* Taula inline editable */
+:deep(.p-datatable-sm .p-datatable-tbody > tr > td) {
+  padding: 0.4rem var(--espai-2);
+}
+
+/* Dropdowns a les cel·les */
+:deep(.p-datatable .p-datatable-tbody > tr > td .p-select) {
+  width: 100%;
+  min-height: 32px;
+}
+
+:deep(.p-datatable .p-datatable-tbody > tr > td .p-select .p-select-label) {
+  padding: 0.4rem 0.6rem;
+  font-size: var(--lletra-cos);
+}
+
+:deep(.p-datatable .p-datatable-tbody > tr > td .p-select .p-select-dropdown) {
+  width: 2rem;
+}
+
+/* Cel·les en mode edició - fons diferent */
+:deep(.p-datatable .p-datatable-tbody > tr > td[data-p-cell-editing="true"]) {
+  background-color: var(--estat-pendent-fons);
+  padding: 0.2rem;
+}
+
+/* Hover a les cel·les editables (no a la que és en edició: hi mana el fons groc) */
+:deep(.p-datatable .p-datatable-tbody > tr > td:not(:last-child):not([data-p-cell-editing="true"]):hover) {
+  background-color: var(--fons-suau);
+  cursor: pointer;
+}
+
+.w-full {
+  width: 100%;
+}
+
+@media (max-width: 720px) {
+  .toolbar, .toolbar-left, .toolbar-right { flex-wrap: wrap; min-width: 0; }
+  .toolbar .nivell-selector { flex: 1 1 10rem; min-width: 0; max-width: 100%; }
+  .toolbar > .p-button, .toolbar-right > .p-button { flex-shrink: 0; }
+  .items-list { grid-template-columns: minmax(0, 1fr); }
+}

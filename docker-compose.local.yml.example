@@ -4,7 +4,7 @@
 #
 # Ús:
 #   cp docker-compose.local.yml.example docker-compose.local.yml
-#   cp .env.example .env  &&  edita ADMIN_PASSWORD i APP_INSTITUCIO
+#   cp .env.example .env  &&  edita SECRET_KEY, COOKIE_SECURE=false, ADMIN_USERNAME i ADMIN_PASSWORD
 #   docker compose -f docker-compose.local.yml up --build -d
 #
 # Per a producció amb HTTPS i domini, usa docker-compose.yml.example.
@@ -15,6 +15,7 @@ services:
       context: ./backend
     env_file:
       - ./.env
+    # El volum ha de ser de 10001:10001 (sudo chown -R 10001:10001 data; vegeu el README).
     volumes:
       - ./data:/app/data
     restart: unless-stopped

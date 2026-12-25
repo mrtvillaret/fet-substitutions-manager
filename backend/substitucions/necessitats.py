@@ -1,0 +1,76 @@
+"""
+Gestió d'absències de professors
+"""
+
+import logging
+
+from substitucions.files import PropostaSubstitucio
+
+
+class GestorAbsencies:
+    """Gestiona les absències dels professors. `no_substituir`: la llista
+    vigent el dia dels gestors (substitucions.context.get_gestors)."""
+
+    def __init__(self, gestor_horari, *, no_substituir: frozenset[str]):
+        self.horari = gestor_horari
+        self.no_substituir = no_substituir
+
+    def get_substitucions_necessaries(
+        self,
+        dia: str,
+        absents: dict[str, list[str]],
+        absents_tipus: dict[tuple[str, str], str] | None = None,
+    ) -> list[PropostaSubstitucio]:
+        """
+        Calcula quines substitucions calen segons les absències
+        Args:
+            dia: Dia de la setmana (nom de l'XML)
+            absents: {professor: [hores]}
+            absents_tipus: {(professor, hora): tipus_absencia} - 'SERVEI' o 'ABSENCIA'
+        Returns: [{professor, hora, assignatura, grup, tipus_absencia}, ...]
+        """
+
+        logger = logging.getLogger(__name__)
+        logger.debug(f"🟢 get_substitucions_necessaries() START: dia='{dia}', absents={len(absents)}")
+
+        substitucions = []
+        absents_tipus = absents_tipus or {}
+
+        for professor, hores in absents.items():
+            logger.debug(f"      Professor '{professor}' absent a {len(hores)} hores: {hores}")
+
+            for hora in hores:
+                activitat = self.horari.get_activitat(dia, hora, professor)
+                logger.debug(f"         get_activitat('{dia}', '{hora}', '{professor}') = {activitat}")
+
+                if not activitat:
+                    continue
+
+                # Comprova si necessita substitució
+                if self._necessita_substitucio(activitat):
+                    assignatura = activitat.get("assignatura", "")
+                    grup = activitat.get("grup", "")
+                    aula = activitat.get("aula", "")
+
+                    sub = PropostaSubstitucio(
+                        professor=professor,
+                        professor_absent=professor,
+                        hora=hora,
+                        assignatura=assignatura,
+                        grup=grup,
+                        aula=aula,
+                        substitut="",
+                        tipus_substitut="",
+                        tipus_absencia=absents_tipus.get((professor, hora), "ABSENCIA"),
+                    )
+                    substitucions.append(sub)
+
+        logger.debug(f"🟢 get_substitucions_necessaries() END: retorna {len(substitucions)} substitucions")
+        return substitucions
+
+    def _necessita_substitucio(self, activitat: dict) -> bool:
+        """Comprova si una activitat necessita substitució"""
+        assignatura = activitat.get("assignatura", "")
+
+        # No necessita si l'assignatura és a «No substituir» aquell dia
+        return assignatura not in self.no_substituir

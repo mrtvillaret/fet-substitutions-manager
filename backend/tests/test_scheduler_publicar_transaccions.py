@@ -1,15 +1,16 @@
 """La publicació i les cobertures derivades es confirmen alhora."""
 
-import uuid
+from datetime import date
 
 import pytest
 from fastapi.testclient import TestClient
 from suport_api import crea_app, crea_usuari, entra, nova_institucio
+from suport_noms import unic
 
 from absencia_coberta.router import router as absencia_coberta_router
 from database import get_data_db_session
 from models import GrupAlliberat, Vigilancia
-from routes import scheduler
+from planificador import router as scheduler
 from substitucions import cobertures
 from substitucions import router as substitucions_router
 from substitucions.repositories import SubstitucioRepository
@@ -27,7 +28,7 @@ def centre():
 
 @pytest.fixture
 def client(centre):
-    nom = f"admin_{uuid.uuid4().hex[:8]}"
+    nom = f"admin_{unic()}"
     crea_usuari(nom, centre, "admin")
     client_sense_excepcions = TestClient(APP, base_url="https://testserver", raise_server_exceptions=False)
     return entra(client_sense_excepcions, nom)
@@ -87,7 +88,9 @@ def _bolcat(centre):
                 for fila in vigilancies
             ],
             "grups": [(fila.id, fila.hora, fila.grups) for fila in grups],
-            "substitucions": sorted(SubstitucioRepository.get_by_date(db, DATA), key=lambda fila: fila["id"]),
+            "substitucions": sorted(
+                SubstitucioRepository.get_by_date(db, date.fromisoformat(DATA)), key=lambda fila: fila.id
+            ),
         }
 
 
@@ -111,6 +114,61 @@ def test_publicar_desfa_vigilancies_grups_i_cobertures_si_falla_el_refresc(clien
 
     resposta = _publica(client, "1-BAT-B")
 
-    assert resposta.status_code == 500
-    assert "error_ref" in resposta.json()
+    # Un error controlat (abans un 500), amb referència, i no es desa res
+    assert resposta.status_code == 200, resposta.text
+    assert resposta.json()["success"] is False
+    [error] = resposta.json()["errors"]
+    assert "cobertures" in error and "ref " in error
     assert _bolcat(centre) == abans
+
+
+def test_una_sessio_repetida_a_la_peticio_crea_una_sola_vigilancia(client, centre):
+    """La mateixa (hora, nivell, grup, aula) dues vegades a la petició (un horari editat amb
+    una sessió duplicada) feia dues files."""
+    horari = _horari("1-BAT-A")
+    franja = horari["dies"][0]["sessions"][0]
+    franja["sessions_simultanees"] *= 2
+    resposta = client.post(
+        URL,
+        json={
+            "horari": horari,
+            "setmanes": [{"Dilluns": DATA}],
+            "opcions": {"auto_assign_titulars": False, "netejar_existents": False},
+        },
+    )
+    assert resposta.status_code == 200 and resposta.json()["success"], resposta.text
+    assert resposta.json()["vigilancies_creades"] == 1
+    assert len(_bolcat(centre)["vigilancies"]) == 1
+
+
+def test_dos_examens_a_la_mateixa_aula_i_hora_en_fan_una_i_avisen(client, centre):
+    """Dos exàmens diferents del mateix grup a la mateixa aula i hora (un conflicte publicat
+    igualment): una sola vigilància, la del primer, i un avís amb tots dos."""
+    horari = _horari("1-BAT-A")
+    sessions = horari["dies"][0]["sessions"][0]["sessions_simultanees"]
+    sessions.append(
+        {**sessions[0], "nom": "Història", "examens": [{**sessions[0]["examens"][0], "assignatura": "Història"}]}
+    )
+    resposta = client.post(
+        URL,
+        json={
+            "horari": horari,
+            "setmanes": [{"Dilluns": DATA}],
+            "opcions": {"auto_assign_titulars": False, "netejar_existents": False},
+        },
+    )
+    assert resposta.status_code == 200 and resposta.json()["success"], resposta.text
+    assert [v[2] for v in _bolcat(centre)["vigilancies"]] == ["Filosofia"]
+    assert resposta.json()["avisos"] == [
+        {
+            "codi": "examens_mateixa_aula_i_hora",
+            "params": {
+                "data": DATA,
+                "hora": "10:00",
+                "grups": "1-BAT-A",
+                "aula": "A01",
+                "assignatura": "Filosofia",
+                "altra": "Història",
+            },
+        }
+    ]

@@ -1,0 +1,32 @@
+/* Comú als tres apartats de la Gestió de dades */
+
+.descripcio {
+  color: var(--text-color-secondary);
+  margin-bottom: var(--espai-5);
+}
+.casella {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--espai-1) var(--espai-2);
+  min-height: 2.25rem;
+}
+.llista-caselles {
+  list-style: none;
+  margin: 0 0 var(--espai-3);
+  padding: 0;
+}
+.detall {
+  color: var(--text-color-secondary);
+}
+.accions {
+  margin-top: var(--espai-4);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--espai-3);
+}
+.res-buit {
+  color: var(--text-color-secondary);
+  font-style: italic;
+}

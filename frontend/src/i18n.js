@@ -1,13 +1,18 @@
 import { createI18n } from 'vue-i18n'
+import { textosPrimeVueCa } from './primevueCa'
 import ca from './locales/ca.json'
 import es from './locales/es.json'
 import en from './locales/en.json'
 import it from './locales/it.json'
 
-const storedLocale = localStorage.getItem('app_locale') || 'ca'
+const IDIOMES = ['ca', 'es', 'en', 'it']
+// La primera vegada (sense idioma desat), el del navegador; si no és dels nostres, anglès
+const idiomaNavegador = (navigator.language || '').slice(0, 2).toLowerCase()
+const storedLocale = localStorage.getItem('app_locale') || (IDIOMES.includes(idiomaNavegador) ? idiomaNavegador : 'en')
 
 export const primeLocales = {
   ca: {
+    ...textosPrimeVueCa,
     firstDayOfWeek: 1,
     dayNames: ['diumenge', 'dilluns', 'dimarts', 'dimecres', 'dijous', 'divendres', 'dissabte'],
     dayNamesShort: ['dg', 'dl', 'dt', 'dc', 'dj', 'dv', 'ds'],

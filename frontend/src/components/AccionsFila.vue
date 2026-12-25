@@ -23,25 +23,29 @@
         :title="accio.etiqueta"
         :aria-label="accio.etiqueta"
         @click="fes(accio)"
+        @keydown.esc="emit('tanca')"
       ><i :class="['pi', accio.icona]" aria-hidden="true"></i></button>
     </div>
   </Teleport>
 </template>
 
 <script setup>
-import { onBeforeUnmount, ref, watch } from 'vue'
+import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
 
 const props = defineProps({
   element: { type: Object, default: null }, // el <tr> de la fila; null: tancada
   x: { type: Number, default: null }, // on s'ha tocat (horitzontalment); null: el centre de la fila
   // [{ clau, icona, etiqueta, fer, desactivada, perill, deixaOberta }]
-  accions: { type: Array, default: () => [] }
+  accions: { type: Array, default: () => [] },
+  // Oberta amb el teclat (useFilaTactil.teclaFila): el focus va al primer botó; Esc la tanca
+  enfoca: { type: Boolean, default: false }
 })
 const emit = defineEmits(['tanca'])
 
 const barra = ref(null)
 const estil = ref({ visibility: 'hidden' })
 let quadre = null
+let enfocaPendent = false
 
 // Espai que deixa lliure la barra de navegació inferior del mòbil
 const MARGE_INFERIOR = 90
@@ -68,6 +72,11 @@ const situa = () => {
     // El primer quadre encara no se sap la mida; fora de la pantalla, no es veu
     visibility: !amplada || r.bottom < 0 || r.top > window.innerHeight ? 'hidden' : 'visible'
   }
+  // Oberta amb el teclat: el primer botó, quan ja es veu (amagada no pot tenir el focus)
+  if (enfocaPendent && estil.value.visibility === 'visible') {
+    enfocaPendent = false
+    nextTick(() => barra.value?.querySelector('button:not(:disabled)')?.focus())
+  }
   quadre = requestAnimationFrame(situa)
 }
 
@@ -89,6 +98,7 @@ watch(
     if (!element) return
     situa()
     document.addEventListener('pointerdown', tocaFora, true)
+    enfocaPendent = props.enfoca
   }
 )
 
@@ -108,9 +118,9 @@ const fes = (accio) => {
   display: flex;
   gap: 0.125rem;
   padding: 0.125rem;
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
-  background: #fff;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radi-targeta);
+  background: var(--blanc);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
 }
 
@@ -122,21 +132,26 @@ const fes = (accio) => {
   width: 2.25rem;
   height: 2.25rem;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--radi-control);
   background: transparent;
-  color: #4b5563;
-  font-size: 0.95rem;
+  color: var(--text-mitja);
+  font-size: var(--lletra-cos);
 }
 
 .accions-fila__boto:active {
-  background: #eef2f7;
+  background: var(--indigo-50);
 }
 
 .accions-fila__boto--perill {
-  color: var(--color-perill); /* perill.css */
+  color: var(--perill-500); /* perill.css */
 }
 
 .accions-fila__boto:disabled {
   opacity: 0.35;
+}
+
+/* Pantalla tàctil o estreta: 40px (mida tàctil) */
+@media (hover: none), (max-width: 720px) {
+  .accions-fila__boto { width: 2.5rem; height: 2.5rem; }
 }
 </style>

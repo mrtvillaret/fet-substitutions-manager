@@ -5,21 +5,22 @@ uns exàmens d'aquí a deu dies ha d'importar assignacions i comprovar-les amb
 l'horari nou, no amb el d'avui.
 """
 
-import uuid
-
 import pytest
 from fastapi import Depends
 from suport_api import client_per, crea_app, crea_usuari, entra
-from suport_xml import amb_horari_futur, dia, fixa_avui, professor_que_plega
+from suport_noms import unic
+from suport_xml import amb_horari_futur, dia, professor_que_plega
 
 from auth.dependencies import get_current_user, require_admin
+from configuracio_examens import router as config_examens
+from horari import router as horari
+from planificador import router as scheduler
 from rate_limit import limiter
-from routes import config_examens, general, scheduler, scheduler_config
 
 APP = crea_app()
 APP.include_router(scheduler.router, dependencies=[Depends(require_admin)])  # com a main.py
 APP.include_router(config_examens.router, dependencies=[Depends(require_admin)])
-APP.include_router(general.router, dependencies=[Depends(get_current_user)])
+APP.include_router(horari.router, dependencies=[Depends(get_current_user)])
 FUTUR = [dia(10).isoformat(), dia(11).isoformat()]
 
 
@@ -29,16 +30,10 @@ def _limiter_net():
     yield
 
 
-@pytest.fixture(autouse=True)
-def _avui_fix(monkeypatch):
-    # Sense dates, el planificador fa servir l'horari d'avui
-    fixa_avui(monkeypatch, scheduler_config)
-
-
 @pytest.fixture
 def client():
     centre = amb_horari_futur()
-    nom = f"admin_{uuid.uuid4().hex[:8]}"
+    nom = f"admin_{unic()}"
     crea_usuari(nom, centre, "admin")
     return entra(client_per(APP), nom)
 
@@ -67,9 +62,13 @@ def test_amb_dates_futures_es_fa_servir_l_horari_d_aquelles_dates(client):
 
 
 def test_si_les_dates_cauen_en_dos_horaris_es_diu_quan_canvia(client):
-    horari = _horari(client, dates=f"{dia(1).isoformat()},{dia(10).isoformat()}")
-    assert horari["data_referencia"] == dia(1).isoformat()
-    assert horari["canvi_horari"] == dia(3).isoformat()
+    horari = _horari(client, dates="2026-11-14,2026-11-5")
+    assert horari == {
+        "data_referencia": "2026-11-05",
+        "sense_dates": False,
+        "versio_des_de": "2026-10-05",
+        "canvi_horari": "2026-11-07",
+    }
 
 
 def test_una_data_mal_escrita_dona_400(client):

@@ -5,8 +5,10 @@
        capçalera «Professor absent»), i cada encadenada sota la substitució
        que la provoca. Sense paginació. -->
   <div class="taula-substitucions taula-dades" :class="{ 'taula-substitucions--carregant': carregant }" :aria-busy="carregant">
-    <!-- Un sol gestor per a tota la taula: el toc d'una fila (pantalles tàctils) -->
-    <table @click="tocaTaula">
+    <!-- Un sol gestor per a tota la taula: el toc d'una fila (pantalles tàctils);
+         els camps i botons de cada fila ja són controls amb teclat -->
+    <!-- eslint-disable-next-line vuejs-accessibility/click-events-have-key-events, vuejs-accessibility/no-static-element-interactions -->
+    <table @click="tocaTaula" @keydown="teclaTaula">
       <colgroup>
         <col class="col-hora" />
         <col class="col-absent" />
@@ -19,7 +21,7 @@
       </colgroup>
       <thead>
         <tr>
-          <th>{{ $t('common.hour') }}</th>
+          <th><i class="pi pi-clock icona-text" aria-hidden="true"></i>{{ $t('common.hour') }}</th>
           <th>
             <!-- L'ordre dins de cada hora: cada capçalera ordena per ella mateixa -->
             <button
@@ -30,11 +32,11 @@
               :aria-pressed="ordre === 'professor'"
               @click="emit('canvia-ordre', 'professor')"
             >
-              {{ $t('substitutions.columns.absentTeacher') }}
+              <i class="pi pi-user icona-text" aria-hidden="true"></i>{{ $t('substitutions.columns.absentTeacher') }}
               <i class="pi" :class="ordre === 'professor' ? 'pi-sort-alpha-down taula-substitucions__ordre--actiu' : 'pi-sort-alt'" aria-hidden="true"></i>
             </button>
           </th>
-          <th>{{ $t('common.subject') }}</th>
+          <th><i class="pi pi-book icona-text" aria-hidden="true"></i>{{ $t('common.subject') }}</th>
           <th>
             <button
               type="button"
@@ -44,13 +46,13 @@
               :aria-pressed="ordre === 'curs'"
               @click="emit('canvia-ordre', 'curs')"
             >
-              {{ $t('common.group') }}
+              <i class="pi pi-graduation-cap icona-text" aria-hidden="true"></i>{{ $t('common.group') }}
               <i class="pi" :class="ordre === 'curs' ? 'pi-sort-amount-down-alt taula-substitucions__ordre--actiu' : 'pi-sort-alt'" aria-hidden="true"></i>
             </button>
           </th>
-          <th>{{ $t('substitutions.columns.substitute') }}</th>
-          <th>{{ $t('common.comments') }}</th>
-          <th>{{ $t('common.status') }}</th>
+          <th><i class="pi pi-sync icona-text" aria-hidden="true"></i>{{ $t('substitutions.columns.substitute') }}</th>
+          <th><i class="pi pi-comment icona-text" aria-hidden="true"></i>{{ $t('common.comments') }}</th>
+          <th><i class="pi pi-flag icona-text" aria-hidden="true"></i>{{ $t('common.status') }}</th>
           <th class="taula-accions"></th>
         </tr>
       </thead>
@@ -62,13 +64,13 @@
           </td>
         </tr>
         <FilaSubstitucio
-          v-for="{ fila, clau } in bloc.files"
-          :key="clau"
+          v-for="fila in bloc.files"
+          :key="fila.id"
           :fila="fila"
-          :clau="clau"
           :data="data"
           :disponibles="disponiblesDe(fila)"
-          :activa="esActiva(clau)"
+          :activa="esActiva(fila.id)"
+          :pista-accions="tactil ? idPistaAccions : null"
           @canvi="reenviaCanvi"
           @edita="reenviaEdita"
           @esborra="reenviaEsborra"
@@ -77,7 +79,9 @@
     </table>
 
     <!-- Pantalles tàctils: les accions de la fila tocada -->
-    <AccionsFila :element="activa?.element" :x="activa?.x" :accions="accionsFilaActiva" @tanca="tanca" />
+    <AccionsFila :element="activa?.element" :x="activa?.x" :accions="accionsFilaActiva" :enfoca="!!activa?.origen" @tanca="tanca" />
+    <!-- Pantalles tàctils: el que diu la cel·la enfocable de cada fila (aria-describedby) -->
+    <span v-if="tactil" :id="idPistaAccions" class="nomes-lectors">{{ $t('common.rowActions') }}</span>
 
     <div v-if="!files.length" class="taula-substitucions__buida">
       <i class="pi pi-inbox" aria-hidden="true"></i>
@@ -88,7 +92,8 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { blocsPerHora } from '../../blocsPerHora'
+import { computed, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import FilaSubstitucio from './FilaSubstitucio.vue'
 import AccionsFila from '../AccionsFila.vue'
@@ -107,18 +112,7 @@ const emit = defineEmits(['canvi', 'edita', 'esborra', 'canvia-ordre'])
 const { t } = useI18n()
 
 
-// La substitució no té id: l'hora, el professor absent i la classe la identifiquen
-const clauDe = (fila) => [fila.hora, fila.professor_absent, fila.assignatura, fila.grup].join('|')
-
-// Blocs per hora, en l'ordre en què arriben (el de l'API)
-const blocs = computed(() => {
-  const perHora = new Map()
-  for (const fila of props.files) {
-    if (!perHora.has(fila.hora)) perHora.set(fila.hora, [])
-    perHora.get(fila.hora).push({ fila, clau: clauDe(fila) })
-  }
-  return [...perHora.entries()].map(([hora, files]) => ({ hora, files }))
-})
+const blocs = computed(() => blocsPerHora(props.files))
 
 // Funcions fixes per a les files (una funció nova a cada repintat les faria
 // tornar a pintar totes)
@@ -130,16 +124,12 @@ const reenviaEsborra = (fila) => emit('esborra', fila)
 
 // En tocar una fila (no un camp) surten les seves accions; a l'ordinador, a la
 // fila mateixa en passar-hi el ratolí
-const { activa, tocaFila, tanca, esActiva } = useFilaTactil()
-
-const tocaTaula = (event) => {
-  const tr = event.target.closest('tr[data-fila-id]')
-  if (tr) tocaFila(event, tr.dataset.filaId)
-}
+const { tactil, activa, tocaTaula, teclaTaula, tanca, esActiva } = useFilaTactil()
+const idPistaAccions = useId()
 
 const accionsFilaActiva = computed(() => {
   const clau = activa.value?.clau
-  const fila = clau && props.files.find((f) => clauDe(f) === clau)
+  const fila = clau && props.files.find((f) => f.id === clau)
   if (!fila) return []
   return [
     { clau: 'edita', icona: 'pi-pencil', etiqueta: t('substitutions.actions.manageAbsences'), fer: () => reenviaEdita(fila) },
@@ -197,14 +187,14 @@ table {
 }
 
 .taula-substitucions__ordre .pi {
-  color: #9ca3af;
-  font-size: 0.8rem;
+  color: var(--text-tenue);
+  font-size: var(--lletra-petita);
 }
 
 .taula-substitucions__ordre--actiu,
 .taula-substitucions__ordre .taula-substitucions__ordre--actiu {
-  color: var(--primary-color, #6366f1);
-  font-size: 0.8rem;
+  color: var(--principal-500);
+  font-size: var(--lletra-petita);
 }
 
 thead th {
@@ -221,8 +211,8 @@ thead th {
 
 .taula-substitucions__compte {
   margin-left: 0.6rem;
-  color: #4b5563;
-  font-size: 0.85rem;
+  color: var(--text-mitja);
+  font-size: var(--lletra-sm);
 }
 
 /* Mentre es recarrega, la taula es queda */
@@ -233,19 +223,32 @@ thead th {
 }
 
 .taula-substitucions__buida {
-  padding: 3rem 1rem;
-  color: #6b7280;
+  padding: 3rem var(--espai-4);
+  color: var(--text-color-secondary);
   text-align: center;
 }
 
 .taula-substitucions__buida .pi {
-  margin-bottom: 1rem;
+  margin-bottom: var(--espai-4);
   font-size: 3rem;
-  color: #ccc;
+  color: var(--text-buit);
 }
 
 .taula-substitucions__buida p {
-  margin-bottom: 0.5rem;
-  font-size: 1.1rem;
+  margin-bottom: var(--espai-2);
+  font-size: var(--lletra-subtitol);
+}
+
+/* En pantalles estretes conservem la taula i el desplaçament lateral. */
+@media (max-width: 720px) {
+  table { min-width: 44rem; }
+  .col-hora { width: 3.5rem; }
+  .col-absent { width: 7.5rem; }
+  .col-assignatura { width: 6.5rem; }
+  .col-grup { width: 5.5rem; }
+  .col-substitut { width: 10rem; }
+  .col-observacions { width: 6rem; min-width: 0; }
+  .col-estat { width: 5rem; }
+  .col-accions { width: 0; }
 }
 </style>

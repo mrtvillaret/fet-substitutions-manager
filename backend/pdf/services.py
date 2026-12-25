@@ -4,22 +4,23 @@ informe, amb el que només fan servir els informes (nivells, mesos, idioma).
 """
 
 import logging
-import xml.etree.ElementTree as ET
 from collections.abc import Collection
+from datetime import date
 from pathlib import Path
 
 from sqlalchemy.orm import Session
 
-from pdf.repositories import InformesRepository
+from configuracio.repositories import ConfiguracioRepository
+from horari.domain import Dia
+from pdf.repositories import InformesRepository, PreferenciesPdfRepository
 from recomptes.services import (
-    ALTRES,
     absencies_i_serveis,
-    dades_professors,
+    dades_professors,  # noqa: F401 (el servei de l'informe per professor)
     en_ordre_de_franges,
     franges_de_l_horari,
+    impacte_per_grup,
     mesos_de,
     per_dia_i_hora,
-    per_grup_i_nivell,
     per_mes,
     per_professor_i_mes,
     professors_absencies,
@@ -28,9 +29,8 @@ from recomptes.services import (
     substitucions_fetes,
     substitucions_reals,
 )
-from repositories import ConfiguracioRepository, MasterConfigRepository
-from serveis.dia import Dia
-from utils.hores import normalitzar_hora
+from textos import normalitzar_hora
+from vigilancies.repositories import VigilanciaRepository
 
 log = logging.getLogger(__name__)
 
@@ -79,61 +79,31 @@ MESOS = {
         11: "November",
         12: "December",
     },
+    "it": {
+        1: "Gennaio",
+        2: "Febbraio",
+        3: "Marzo",
+        4: "Aprile",
+        5: "Maggio",
+        6: "Giugno",
+        7: "Luglio",
+        8: "Agosto",
+        9: "Settembre",
+        10: "Ottobre",
+        11: "Novembre",
+        12: "Dicembre",
+    },
 }
 
-# Nivells de la configuració que no compten com a nivell propi (van a ALTRES)
-NIVELLS_EXCLOSOS = {"GENERAL", "RECERCA"}
 # Professors de les taules professor × mes de l'informe de direcció
 MAX_PROFESSORS_PER_MES = 20
 
 
-def nivells_dels_grups(db: Session) -> tuple[list[str], dict[str, str]]:
-    """Mapa grup -> nivell i ordre de nivells segons la configuració d'exàmens del centre.
-
-    Font de veritat: el master config (nivells/grups/abreviatures), el mateix que gestiona
-    la configuració d'exàmens. Cada centre anomena nivells i grups a la seva manera, així que
-    no s'infereix res del nom del grup.
-
-    Retorna (ordre_nivells, grup2nivell):
-      - ordre_nivells: nivells en l'ordre configurat + "Altres" al final
-      - grup2nivell: codi de grup -> nivell ("Altres" per GENERAL/RECERCA i desconeguts)
-    """
-    try:
-        master = MasterConfigRepository.get_master_config(db)
-    except Exception:
-        log.warning("No s'ha pogut llegir la configuració de nivells", exc_info=True)
-        return [ALTRES], {}
-
-    grup2nivell = {}
-    ordre_nivells = []
-    for codi, data in master.get("nivells", {}).items():  # {codi: {"grups": [...], ...}}, ja ordenat
-        if codi in NIVELLS_EXCLOSOS:
-            nom_niv = ALTRES
-        else:
-            nom_niv = codi
-            ordre_nivells.append(codi)
-        for g in data.get("grups", []):
-            grup2nivell[g] = nom_niv
-
-    # Grups combinats (abreviatures): hereten el nivell del primer grup original conegut.
-    for originals, abreviatura in master.get("abreviatures", {}).items():
-        if abreviatura in grup2nivell:
-            continue
-        for og in (originals or "").split(","):
-            og = og.strip()
-            if og in grup2nivell:
-                grup2nivell[abreviatura] = grup2nivell[og]
-                break
-
-    ordre_nivells.append(ALTRES)
-    return ordre_nivells, grup2nivell
-
-
 def dades_direccio(
     db: Session,
-    data_inici: str,
-    data_final: str,
-    hores_xml: list,
+    data_inici: date,
+    data_final: date,
+    hores_xml: list[str],
     lang: str = "ca",
     hores: Collection[str] | None = None,
 ) -> dict:
@@ -162,9 +132,6 @@ def dades_direccio(
         mesos_ordenats,
         mesos_nom,
     )
-    # Grups — nivell segons la configuració d'exàmens del centre (no s'infereix del nom)
-    ordre_nivells, grup2nivell = nivells_dels_grups(db)
-
     return {
         "stats": resum(subs_reals, total_baixes),
         "per_mes": mesos,
@@ -177,17 +144,8 @@ def dades_direccio(
         "per_substitut_mes": per_substitut_mes,
         "mesos_ordenats": mesos_ordenats,
         "hores_ordre": hores_xml,
-        "grups_data": per_grup_i_nivell(subs_reals, ordre_nivells, grup2nivell, mesos_ordenats, mesos_nom),
+        "grups_data": impacte_per_grup(subs_reals, mesos_ordenats, mesos_nom),
     }
-
-
-# ===== Informe per professor =====
-
-
-def professors_amb_activitat(
-    db: Session, data_inici: str, data_final: str, hores: Collection[str] | None = None
-) -> list[str]:
-    return [p["nom"] for p in dades_professors(db, data_inici, data_final, hores=hores)]
 
 
 # ===== Dades comunes dels dos informes =====
@@ -211,27 +169,40 @@ def nom_centre(db: Session, institucio: str) -> str:
         return institucio
 
 
-def hores_triades_en_ordre(db: Session, institucio: str, data_inici: str, data_final: str, hores) -> list[str]:
+def hores_triades_en_ordre(
+    db: Session, institucio: str, data_inici: date, data_final: date, hores: Collection[str]
+) -> list[str]:
     """Les hores del filtre en l'ordre de les franges de l'horari de
     l'interval, com les mostra Estadístiques."""
     return en_ordre_de_franges(hores, franges_de_l_horari(db, institucio, data_inici, data_final))
 
 
-def hores_xml(institucio: str, data: str) -> list:
-    """Les hores, en l'ordre de l'XML, de l'horari vigent a `data`."""
-    xml_path = Dia.de_text(data, institucio).xml_path
-    if not xml_path or not Path(xml_path).exists():
+def hores_xml(institucio: str, data: date) -> list[str]:
+    """Totes les hores (normalitzades) de l'horari vigent a `data`, en l'ordre
+    de l'XML, de tots els professors (abans, les del primer que en tenia:
+    una franja només d'un altre professor no hi era)."""
+    dia = Dia.del_centre(data, institucio)
+    if not dia.xml_path or not Path(dia.xml_path).exists():
         return []
-    hores = []
     try:
-        for teacher in ET.parse(xml_path).getroot().findall("Teacher"):
-            for day in teacher.findall("Day"):
-                for hour in day.findall("Hour"):
-                    h = normalitzar_hora(hour.get("name", "").strip())
-                    if h and h not in hores:
-                        hores.append(h)
-            if hores:
-                break  # Un professor n'hi ha prou per l'ordre
+        hores = dia.horari_amb_tothom.hores
     except Exception:
         log.warning("No s'ha pogut calcular l'ordre de les hores", exc_info=True)
-    return hores
+        return []
+    return list(dict.fromkeys(h for h in map(normalitzar_hora, hores) if h))
+
+
+def desa_preferencies(db: Session, preferencies: dict) -> None:
+    """Totes les preferències PDF es desen en una sola transacció."""
+    PreferenciesPdfRepository.update(db, preferencies)
+    db.commit()
+
+
+def preferencies(db) -> dict:
+    """Preferències del PDF del centre de la sessió."""
+    return PreferenciesPdfRepository.get_all(db)
+
+
+def compta_vigilancies_sense_nivell(db: Session, data_inici: date, data_final: date) -> int:
+    """Recompte per al selector de nivells del PDF."""
+    return VigilanciaRepository.compta_sense_nivell(db, data_inici, data_final)

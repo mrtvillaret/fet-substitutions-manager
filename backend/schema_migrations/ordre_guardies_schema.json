@@ -1,0 +1,6 @@
+{
+  "data": [
+    "CREATE TABLE ordre_guardies_activitats (\n\tactivitat VARCHAR NOT NULL, \n\tabreviatura VARCHAR NOT NULL, \n\tsurt BOOLEAN NOT NULL, \n\tposicio INTEGER, \n\tupdated_at DATETIME, \n\tPRIMARY KEY (activitat)\n)",
+    "CREATE TABLE ordre_guardies_professors (\n\tprofessor VARCHAR NOT NULL, \n\tsurt BOOLEAN NOT NULL, \n\tupdated_at DATETIME, \n\tPRIMARY KEY (professor)\n)"
+  ]
+}

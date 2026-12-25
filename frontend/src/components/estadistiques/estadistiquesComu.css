@@ -1,0 +1,72 @@
+.loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 3rem var(--espai-7);
+  text-align: center;
+  gap: var(--espai-4);
+  color: var(--principal-500);
+}
+
+.empty-list {
+  text-align: center;
+  padding: var(--espai-7) var(--espai-4);
+  color: var(--text-tenue);
+  font-style: italic;
+}
+
+/* Diàlegs de detall (Franges, Detall de classes, Detall d'un professor): cos,
+   controls (les columnes, a cada diàleg), resum, taula i contingut */
+.franges-body,
+.classes-detail-body {
+  padding: var(--espai-5) var(--espai-5) var(--espai-4);
+}
+
+.franges-controls,
+.classes-detail-controls {
+  display: grid;
+  gap: var(--espai-4);
+  align-items: end;
+  margin-bottom: var(--espai-4);
+  padding: var(--espai-3);
+  background: var(--fons-suau);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radi-panell);
+}
+
+.franges-controls :deep(.p-select),
+.classes-detail-controls :deep(.p-multiselect) {
+  min-height: 2.6rem;
+}
+
+.franges-controls :deep(.p-select-label),
+.classes-detail-controls :deep(.p-multiselect-label) {
+  padding: 0.6rem 0.85rem;
+  font-size: var(--lletra-cos);
+}
+
+.franges-controls :deep(.p-select-dropdown),
+.classes-detail-controls :deep(.p-multiselect-dropdown) {
+  width: 2.2rem;
+}
+
+.franges-summary :deep(.p-tag),
+.classes-detail-summary :deep(.p-tag) {
+  padding: 0.4rem var(--espai-3);
+  font-size: var(--lletra-cos);
+}
+
+.franges-table,
+.classes-detail-table,
+.detail-table {
+  border-radius: var(--radi-panell);
+  overflow: hidden;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+}
+
+.franges-dialog :deep(.p-dialog-content),
+.classes-detail-dialog :deep(.p-dialog-content) {
+  background: var(--blanc);
+  padding: 0;
+}

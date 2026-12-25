@@ -11,73 +11,66 @@ tingui substitucions o vigilàncies:
 Els dies passats no es toquen: són historial (PDF ja repartits, informes).
 """
 
-import copy
-import logging
-from datetime import date, datetime, timedelta
+from collections.abc import Collection
+from datetime import date, timedelta
+from typing import Unpack
 
-from absencia_coberta.repositories import AbsenciaCobertaRepository
-from errors_domini import NoTrobat
-from models import Substitucio, Vigilancia
-from noms import nom_net
-from repositories import parse_date
+from sqlalchemy.orm import Session
+
+import rellotge
+from absencia_coberta.domain import absents_coberts, absents_coberts_en, sense_absents_coberts
+from absencia_coberta.repositories import AbsenciaCobertaFitxa, AbsenciaCobertaRepository, CanvisAbsenciaCoberta
+from database import get_data_db_session
+from errors_domini import MissingXmlError, NoTrobat, NoValid
+from horari.domain import Dia
+from horari.repositories import XMLVersionRepository
 from substitucions.absencies import desa_absencies
 from substitucions.cobertures import refresca_cobertures
-from substitucions.domain import DiaEscolar, treu_substituts_no_valids
+from substitucions.reconciliacio import treu_substituts_no_valids
 from substitucions.repositories import SubstitucioRepository
+from textos import nom_net
 from vigilancies.repositories import VigilanciaRepository
 
-log = logging.getLogger(__name__)
 
-
-def _dies_afectats(db, data_inici: str, data_final: str, avui: date) -> list:
-    try:
-        inici = datetime.strptime(data_inici, "%Y-%m-%d").date()
-        final = datetime.strptime(data_final, "%Y-%m-%d").date()
-    except (TypeError, ValueError):
-        return []
-    inici = max(inici, avui)
-    if inici > final:
+def _dies_afectats(db: Session, data_inici: date, data_final: date, avui: date) -> list[date]:
+    inici = max(data_inici, avui)
+    if inici > data_final:
         return []
     dates = set()
-    for model in (Substitucio, Vigilancia):
-        for (d,) in (
-            db.query(model.data)
-            .filter(model.data >= parse_date(inici.isoformat()), model.data <= parse_date(final.isoformat()))
-            .distinct()
-        ):
-            dates.add(d.isoformat())
+    for repositori in (SubstitucioRepository, VigilanciaRepository):
+        dates |= repositori.dates_entre(db, inici, data_final)
     return sorted(dates)
 
 
-def _gestors_amb_absencies_pendents(db, institucio: str, data_iso: str):
-    """Gestors del dia que veuen també la transacció actual."""
-    from helpers import get_gestors, get_horari
-
-    horari = get_horari(institucio, data_iso=data_iso)
-    horari_sencer = getattr(horari, "sencer", horari)
-    horari_pendent = sense_absents_coberts(horari_sencer, absents_coberts(db, data_iso))
-    return get_gestors(institucio, data_iso=data_iso, horari=horari_pendent)
+def _dia_amb_absencies_pendents(db: Session, institucio: str, data: date) -> Dia:
+    """Dia amb l'horari que veu també la transacció actual."""
+    dia = Dia(data, institucio)
+    horari_sencer = dia.horari_amb_tothom
+    # La mateixa memòria cau de Dia.horari, amb la vista dels canvis pendents.
+    dia.__dict__["horari"] = sense_absents_coberts(horari_sencer, absents_coberts(db, data))
+    return dia
 
 
 def aplica_absencia_coberta(
-    db, professor: str, data_inici: str, data_final: str, avui: date = None, institucio: str = None
+    db: Session, professor: str, data_inici: date, data_final: date, *, institucio: str, avui: date | None = None
 ) -> dict:
     """Aplica la baixa (veure el docstring del mòdul) i retorna el que ha canviat.
     Cal cridar-la després de desar-la: l'horari de cada dia ja no la hi té."""
 
     professor = (professor or "").strip()
-    canvis = {"absencies_esborrades": [], "vigilancies_buidades": [], "substituts_trets": []}
+    canvis: dict[str, list[dict]] = {"absencies_esborrades": [], "vigilancies_buidades": [], "substituts_trets": []}
     if not professor:
         return canvis
 
-    for d in _dies_afectats(db, data_inici, data_final, avui or date.today()):
-        gestors = _gestors_amb_absencies_pendents(db, institucio, d)
+    for data in _dies_afectats(db, data_inici, data_final, avui or rellotge.avui()):
+        dia = _dia_amb_absencies_pendents(db, institucio, data)
+        gestors = dia.gestors()
         _, horari, _, absencies = gestors
         hores_absent = sorted(
             {
-                s.get("hora", "")
-                for s in SubstitucioRepository.get_by_date(db, d)
-                if s.get("professor_absent") == professor and s.get("tipus_absencia") in ("ABSENCIA", "SERVEI")
+                s.hora
+                for s in SubstitucioRepository.get_by_date(db, data)
+                if s.professor_absent == professor and s.tipus_absencia in ("ABSENCIA", "SERVEI")
             }
         )
         if hores_absent:
@@ -85,120 +78,62 @@ def aplica_absencia_coberta(
             # (també treu els substituts que ja no són vàlids, com ell mateix)
             resposta = desa_absencies(
                 db,
-                d,
+                data,
                 professor,
                 hores_absencia=[],
                 hores_servei=[],
                 gestors=(horari, absencies),
                 gestors_cobertures=gestors,
-                dia_escolar=DiaEscolar(db, d, horari=horari),
+                dia=dia,
             )
-            canvis["absencies_esborrades"] += [{"data": d, "hora": h} for h in hores_absent]
+            canvis["absencies_esborrades"] += [{"data": data, "hora": h} for h in hores_absent]
             canvis["substituts_trets"] += resposta.get("substituts_trets", [])
 
         hores_vigilancia = set()
-        for vigs in VigilanciaRepository.get_by_date(db, d).values():
+        for vigs in VigilanciaRepository.get_by_date(db, data).values():
             for vig in vigs:
-                if (vig.get("vigilant") or "").strip() == professor:
-                    VigilanciaRepository.update_by_id(db, d, str(vig["id"]), {"vigilant": ""})
-                    hores_vigilancia.add(vig.get("hora", ""))
-                    canvis["vigilancies_buidades"].append(
-                        {"data": d, "hora": vig.get("hora", ""), "tipus": vig.get("tipus", "")}
-                    )
+                if (vig.vigilant or "").strip() == professor:
+                    assert vig.id is not None  # la fila ve de la BD
+                    VigilanciaRepository.update_by_id(db, data, vig.id, {"vigilant": ""})
+                    hores_vigilancia.add(vig.hora)
+                    canvis["vigilancies_buidades"].append({"data": data, "hora": vig.hora, "tipus": vig.tipus})
         for hora in sorted(hores_vigilancia):
-            refresca_cobertures(d, hora, db, gestors=gestors)
+            refresca_cobertures(data, hora, db, gestors=gestors)
 
-        dia_escolar = DiaEscolar(db, d, horari=horari)
-        canvis["substituts_trets"] += [{**fila, "data": d} for fila in treu_substituts_no_valids(db, d, dia_escolar)]
+        canvis["substituts_trets"] += [{**fila, "data": data} for fila in treu_substituts_no_valids(db, data, dia)]
 
     return canvis
 
 
-def absents_coberts_en(baixes, data) -> set:
-    """Els professors amb una absència coberta en una data (inclosos el primer
-    i el darrer dia). `baixes`: [{professor, data_inici, data_final}];
-    `data`: date, datetime o text AAAA-MM-DD. Una baixa amb dates invàlides
-    s'ignora (i se n'avisa) sense afectar les altres."""
-    if isinstance(data, str):
-        data = datetime.strptime(data, "%Y-%m-%d").date()
-    elif isinstance(data, datetime):
-        data = data.date()
-    resultat = set()
-    for baixa in baixes:
-        professor = nom_net(baixa.get("professor") or "")
-        try:
-            inici = datetime.strptime(baixa["data_inici"], "%Y-%m-%d").date()
-            final = datetime.strptime(baixa["data_final"], "%Y-%m-%d").date()
-        except (KeyError, TypeError, ValueError):
-            log.warning("Absència coberta amb dates invàlides: s'ignora")
-            continue
-        if professor and inici <= data <= final:
-            resultat.add(professor)
-    return resultat
-
-
-def absents_coberts(db, data_iso: str) -> frozenset:
-    """Els professors amb una absència coberta el dia `data_iso`."""
-    return frozenset(absents_coberts_en(AbsenciaCobertaRepository.get_all(db), data_iso))
-
-
-def sense_absents_coberts(horari, absents: frozenset):
-    """L'horari d'un dia sense els professors amb una absència coberta: queden
-    fora de tot (ni substitueixen, ni són substituïts, ni vigilen, ni surten
-    com a disponibles). Les classes del grup continuen, perquè el substitut és
-    a l'XML. És una vista: l'horari de memòria cau (el de totes les dates) no
-    es toca. L'ordre i el límit de l'«últim professor» ja hi són aplicats."""
-    presents = absents & set(horari.professors)
-    if not presents:
-        return horari
-    vista = copy.copy(horari)
-    vista.professors = [p for p in horari.professors if p not in presents]
-    vista.horari = {
-        dia: {hora: {p: a for p, a in profs.items() if p not in presents} for hora, profs in hores.items()}
-        for dia, hores in horari.horari.items()
-    }
-    vista.absents_coberts = frozenset(presents)
-    vista.sencer = horari  # l'horari de l'XML, amb tothom (per comprovar els substituts)
-    return vista
-
-
-def absencies_cobertes_del_dia(institucio: str, data_iso: str, professors) -> list:
+def absencies_cobertes_del_dia(institucio: str, data: date, professors: Collection[str]) -> list[dict]:
     """Per mostrar-los (no per decidir res): dels `professors` (els que
     l'horari del dia ha tret), fins quan dura la seva absència coberta.
     [{professor, data_final}], per nom."""
-    from database import get_data_db_session
 
-    with get_data_db_session(institucio) as db:
+    with get_data_db_session(institucio, lectura=True) as db:
         absencies = AbsenciaCobertaRepository.get_all(db)
     resultat = []
     for professor in sorted(professors):
         finals = [
-            a.get("data_final")
+            a["data_final"]
             for a in absencies
-            if nom_net(a.get("professor") or "") == professor and absents_coberts_en([a], data_iso)
+            if nom_net(a["professor"] or "") == professor and absents_coberts_en([a], data)
         ]
         resultat.append({"professor": professor, "data_final": max(finals) if finals else None})
     return resultat
 
 
-def classes_sense_substitut(institucio: str, professor: str, data_inici: str, data_final: str) -> list:
+def classes_sense_substitut(institucio: str, professor: str, data_inici: date, data_final: date) -> list[dict]:
     """Les classes de `professor` durant el període que, a l'XML vigent cada
     dia, no tenen cap altre professor amb el mateix grup a la mateixa hora: si
     hi fos el substitut extern, n'hi hauria un. És un avís, no bloqueja res.
     Cada classe surt un cop per dia de la setmana i horari: {dia, hora, grup,
     assignatura}."""
-    from helpers import MissingXmlError
-    from serveis.dia import Dia
 
-    professor = nom_net(professor or "")
-    try:
-        inici = datetime.strptime(data_inici, "%Y-%m-%d").date()
-        final = datetime.strptime(data_final, "%Y-%m-%d").date()
-    except (TypeError, ValueError):
-        return []
+    professor = nom_net(professor) or ""
     vistos, resultat = set(), []
-    data = inici
-    for _ in range(min((final - inici).days + 1, 400)):  # un curs, com a molt
+    data = data_inici
+    for _ in range(min((data_final - data_inici).days + 1, 400)):  # un curs, com a molt
         try:
             vista = Dia(data, institucio).horari
         except MissingXmlError:
@@ -220,33 +155,16 @@ def classes_sense_substitut(institucio: str, professor: str, data_inici: str, da
     return resultat
 
 
-def absencia_coberta_de(db, professor: str, data: str):
-    """L'absència coberta que té `professor` el dia `data` ({professor,
-    data_inici, data_final...}), o None."""
-    professor = nom_net(professor or "")
-    for baixa in AbsenciaCobertaRepository.get_all(db):
-        if nom_net(baixa.get("professor") or "") == professor and absents_coberts_en([baixa], data):
-            return baixa
-    return None
-
-
-def missatge_absencia_coberta(professor: str, baixa: dict) -> str:
-    return (
-        f"{professor} té una absència coberta ({baixa.get('data_inici')} – {baixa.get('data_final')}): "
-        "no se li posen absències, perquè les seves classes ja estan cobertes a l'XML. "
-        "Si cal, escurça-la o treu-la."
-    )
-
-
 # ------------------------------------------------------------ alta, edició i baixa
 
 
-def llista(db) -> list:
+def llista(db: Session) -> list[AbsenciaCobertaFitxa]:
     return AbsenciaCobertaRepository.get_all(db)
 
 
-def _aplica_i_avisa(db, absencia_id: int, institucio: str) -> dict:
+def _aplica_i_avisa(db: Session, absencia_id: int, institucio: str) -> dict:
     absencia = AbsenciaCobertaRepository.get_by_id(db, absencia_id)
+    assert absencia is not None  # la mateixa transacció l'acaba de desar
     canvis = aplica_absencia_coberta(
         db,
         absencia["professor"],
@@ -259,25 +177,81 @@ def _aplica_i_avisa(db, absencia_id: int, institucio: str) -> dict:
     return {"canvis": canvis, "avisos": avisos}
 
 
-def crea(db, institucio: str, professor: str, data_inici: str, data_final: str, motiu: str = "") -> dict:
+def _comprova(db: Session, institucio: str, professor: str, data_inici: date, data_final: date) -> None:
+    # Invertida, es desava i el professor deixava de constar com a cobert
+    if data_inici > data_final:
+        raise NoValid("La data d'inici no pot ser posterior a la data final.", codi="interval_invertit")
+    # Buit o mal escrit, es desava sense avís i el professor de l'horari continuava sense cobrir. Val
+    # qualsevol dels horaris del període, amb tothom (també els que no surten al gestor)
+    dies = [data_inici] + [
+        v.data_inici for v in XMLVersionRepository.list_all(db) if data_inici < v.data_inici <= data_final
+    ]
+    if not professor or not any(professor in Dia(d, institucio).horari_amb_tothom.tots_professors for d in dies):
+        raise NoValid(
+            f"«{professor}» no és a l'horari del període de l'absència",
+            codi="absencia_coberta_professor_fora_horari",
+            params={"professor": professor},
+        )
+
+
+def crea(db: Session, institucio: str, professor: str, data_inici: date, data_final: date) -> dict:
     """Desa una absència coberta i l'aplica. Retorna {id, canvis, avisos}."""
-    absencia_id = AbsenciaCobertaRepository.create(db, professor, data_inici, data_final, motiu)
+    _comprova(db, institucio, professor, data_inici, data_final)
+    absencia_id = AbsenciaCobertaRepository.create(db, professor, data_inici, data_final)
     resultat = {"id": absencia_id, **_aplica_i_avisa(db, absencia_id, institucio)}
     db.commit()
     return resultat
 
 
-def edita(db, institucio: str, absencia_id: int, **camps) -> dict:
-    """Canvia els camps donats (professor, data_inici, data_final, motiu) i
+def edita(db: Session, institucio: str, absencia_id: int, **camps: Unpack[CanvisAbsenciaCoberta]) -> dict:
+    """Canvia els camps donats (professor, data_inici, data_final) i
     l'aplica de nou. Retorna {canvis, avisos}."""
     if not AbsenciaCobertaRepository.update(db, absencia_id, **camps):
         raise NoTrobat("Absència coberta no trobada", codi="absencia_coberta_no_trobada")
+    # Les dates que queden, amb les de la petició i les desades (no es fa el commit)
+    desada = AbsenciaCobertaRepository.get_by_id(db, absencia_id)
+    assert desada is not None  # la mateixa transacció l'acaba d'actualitzar
+    _comprova(db, institucio, desada["professor"], desada["data_inici"], desada["data_final"])
     resultat = _aplica_i_avisa(db, absencia_id, institucio)
     db.commit()
     return resultat
 
 
-def esborra(db, absencia_id: int) -> None:
+def esborra(db: Session, absencia_id: int) -> None:
     if not AbsenciaCobertaRepository.delete(db, absencia_id):
         raise NoTrobat("Absència coberta no trobada", codi="absencia_coberta_no_trobada")
     db.commit()
+
+
+def de_fora_de_l_horari(db: Session, professors_xml: Collection[str], vigent_des_de: date) -> dict:
+    """En pujar un XML nou: les absències cobertes de qui no hi és (a partir de
+    la vigència ja no treballa al centre) que encara hi arriben. No en modifica
+    cap: la web proposa acabar-les el dia abans (`data_final_nova`) i ho fa amb
+    l'edició de sempre si l'usuari ho confirma (un XML equivocat o una versió
+    esborrada no les deixa escurçades). Les que comencen el dia de la vigència o
+    després no es poden acabar abans: només se n'avisa."""
+    a_lhorari = {nom_net(p) for p in professors_xml}
+    a_tancar, sense_tancar = [], []
+    for absencia in AbsenciaCobertaRepository.get_all(db):
+        if absencia["data_final"] < vigent_des_de or nom_net(absencia["professor"]) in a_lhorari:
+            continue
+        if absencia["data_inici"] >= vigent_des_de:
+            sense_tancar.append(
+                {
+                    "professor": absencia["professor"],
+                    "data_inici": absencia["data_inici"],
+                    "data_final": absencia["data_final"],
+                }
+            )
+            continue
+        a_tancar.append(
+            {
+                "id": absencia["id"],
+                "professor": absencia["professor"],
+                "data_final": absencia["data_final"],
+                "data_final_nova": vigent_des_de - timedelta(days=1),
+            }
+        )
+    # Només el que hi ha: sense res a dir, la resposta de la pujada és la de sempre
+    resultat = {"absencies_a_tancar": a_tancar, "absencies_fora_de_l_horari": sense_tancar}
+    return {clau: llista for clau, llista in resultat.items() if llista}

@@ -1,20 +1,31 @@
 # Configuració de les eines de qualitat del backend.
 #   ruff check .
+#   python -m mypy
 
 [tool.ruff]
 # La versió de la imatge Docker (Dockerfile: python:3.13-slim).
 target-version = "py313"
 line-length = 120
 extend-exclude = ["venv*", "data*", "exports"]
-# i18n_setup instal·la la funció de traducció a builtins.
-builtins = ["_"]
 
 [tool.ruff.lint]
-# Regles bàsiques ara (errors, imports, bugbear); UP i SIM, més endavant.
-select = ["E4", "E7", "E9", "F", "I", "B"]
+# Errors, imports, bugbear, tipus moderns i imports interiors controlats pel guardià de capes;
+# codi comentat (ERA001), arguments sense ús (ARG), simplificacions (SIM, C4, RET, PIE) i seguretat (S, bandit:
+# els falsos positius porten un noqa amb el motiu).
+select = ["E4", "E7", "E9", "F", "I", "B", "UP", "PLC0415", "ERA001", "ARG", "SIM", "C4", "RET", "PIE", "S"]
+# `current_user` de les rutes: el Depends ja fa la feina (exigeix la sessió o el rol)
+# encara que la funció no el llegeixi. Com els noms que comencen per _.
+dummy-variable-rgx = "^(_+|(_+[a-zA-Z0-9_]*[a-zA-Z0-9]+?)|current_user)$"
 ignore = [
     # FastAPI declara les dependències com a valor per defecte: Depends(...).
     "B008",
+    # `dict(clau=valor)` i un if/else en diverses línies es llegeixen bé: no cal canviar-los.
+    "C408",
+    "SIM108",
+    # Compara amb el valor esperat a la dreta, encara que l'esquerra sigui una constant en majúscules.
+    "SIM300",
+    # assert: invariants que mypy fa servir per afinar tipus; el backend no s'executa mai amb -O.
+    "S101",
 ]
 
 [tool.ruff.format]
@@ -22,7 +33,12 @@ quote-style = "double"
 
 [tool.ruff.lint.per-file-ignores]
 # Els fixtures de pytest s'importen i es reben com a paràmetre amb el mateix nom.
-"tests/**" = ["F811"]
+# Els imports locals dels tests poden anar després de fixtures, monkeypatch
+# o recàrregues amb entorn aïllat; la llista estricta és la de producció.
+# ARG: els fixtures es demanen pel seu efecte (crear el centre, l'usuari...).
+# S: contrasenyes i camins de prova, atzar amb llavor, subprocessos, l'XML d'exemple o el que
+# genera el mateix test, SQL amb els noms de l'esquema i try-except-pass als suports d'esquemes antics.
+"tests/**" = ["F811", "PLC0415", "ARG", "S105", "S106", "S108", "S110", "S311", "S314", "S603", "S607", "S608"]
 # Imports que han d'anar després d'alguna cosa:
 # main.py, després de load_dotenv() (config.auth llegeix l'entorn en importar-se);
 "main.py" = ["E402"]
@@ -30,3 +46,261 @@ quote-style = "double"
 "tests/conftest.py" = ["E402"]
 # i aquest test, que també s'executa sol (unittest), després d'afegir backend/ al sys.path.
 "tests/test_scheduler_regression.py" = ["E402"]
+# El planificador està aparcat: les regles de simplificació s'hi aplicaran quan es reprengui
+# (amb l'arnès del motor).
+"planificador/**" = ["SIM", "C4", "RET", "PIE"]
+"scheduler_engine/**" = ["SIM", "C4", "RET", "PIE"]
+
+[tool.mypy]
+python_version = "3.13"
+files = [
+    "dates.py",
+    "parametres.py",
+    "models.py",
+    "cursos",
+    "dades",
+    "configuracio",
+    "dependencies.py",
+    "horari",
+    "prioritats",
+    "ordre_guardies",
+    "absencia_coberta",
+    "grups/__init__.py",
+    "grups/abreviatures.py",
+    "grups/alliberaments.py",
+    "grups/disponibilitat.py",
+    "grups/domain.py",
+    "grups/lectures.py",
+    "grups/repositories.py",
+    "grups/router.py",
+    "grups/schemas.py",
+    "grups/services.py",
+    "substitucions/__init__.py",
+    "substitucions/consultes.py",
+    "substitucions/absencies.py",
+    "substitucions/assignacio.py",
+    "substitucions/cobertures.py",
+    "substitucions/context.py",
+    "substitucions/domain.py",
+    "substitucions/encadenades.py",
+    "substitucions/files.py",
+    "substitucions/generacio.py",
+    "substitucions/necessitats.py",
+    "substitucions/prioritat.py",
+    "substitucions/reconciliacio.py",
+    "substitucions/repositories.py",
+    "substitucions/router.py",
+    "substitucions/schemas.py",
+    "substitucions/services.py",
+    "substitucions/vigilancia_absent.py",
+    "substitucions/visibilitat.py",
+    "vigilancies/__init__.py",
+    "vigilancies/analisi.py",
+    "vigilancies/assignacio.py",
+    "vigilancies/context.py",
+    "vigilancies/domain.py",
+    "vigilancies/files.py",
+    "vigilancies/repositories.py",
+    "vigilancies/router.py",
+    "vigilancies/schemas.py",
+    "vigilancies/services.py",
+    "recomptes",
+    "estadistiques",
+    "pdf/__init__.py",
+    "pdf/dies.py",
+    "pdf/disponibles.py",
+    "pdf/domain.py",
+    "pdf/engine.py",
+    "pdf/estils.py",
+    "pdf/files.py",
+    "pdf/generacio.py",
+    "pdf/icones.py",
+    "pdf/informe_direccio.py",
+    "pdf/informe_professors.py",
+    "pdf/informes.py",
+    "pdf/repositories.py",
+    "pdf/router.py",
+    "pdf/schemas.py",
+    "pdf/services.py",
+    "pdf/taula.py",
+    "pdf/text.py",
+    "pdf/validacions.py",
+    "planificador/__init__.py",
+    "planificador/alliberaments.py",
+    "planificador/analisi_nova.py",
+    "planificador/compartit",
+    "planificador/config.py",
+    "planificador/documents.py",
+    "planificador/examens.py",
+    "planificador/generacio_nova.py",
+    "planificador/publicacio.py",
+    "planificador/recalcul_frontera.py",
+    "planificador/restriccions.py",
+    "planificador/router.py",
+    "planificador/schemas.py",
+    "planificador/services.py",
+    "errors_domini.py",
+    "i18n_setup.py",
+    "nivells.py",
+    "noms.py",
+    "ordre_curs.py",
+    "rellotge.py",
+    "textos.py",
+    "database.py",
+    "errors_servidor.py",
+    "main.py",
+    "rate_limit.py",
+    "migracions",
+    "scripts",
+    "centres",
+    "config/__init__.py",
+    "config/access_log.py",
+    "config/auth.py",
+    "config/constants.py",
+    "config/context.py",
+    "config/settings.py",
+    "auth/__init__.py",
+    "auth/dependencies.py",
+    "auth/domain.py",
+    "auth/repositories.py",
+    "auth/router.py",
+    "auth/schemas.py",
+    "auth/security.py",
+    "auth/services.py",
+    "usuaris/__init__.py",
+    "usuaris/router.py",
+    "usuaris/schemas.py",
+    "usuaris/services.py",
+    "configuracio_examens/__init__.py",
+    "configuracio_examens/importacio.py",
+    "configuracio_examens/propostes.py",
+    "configuracio_examens/repositories.py",
+    "configuracio_examens/router.py",
+    "configuracio_examens/schemas.py",
+    "configuracio_examens/services.py",
+    # Fitxers que ja passaven sense errors (13/12); schema_migrations/schema.py i 79 tests encara no
+    "locales",
+    "schema_migrations/__init__.py",
+    "schema_migrations/env.py",
+    "schema_migrations/runner.py",
+    "schema_migrations/versions",
+    "tests/conftest.py",
+    "tests/suport_database_antic.py",
+    "tests/suport_incidencies.py",
+    "tests/suport_main.py",
+    "tests/suport_noms.py",
+    "tests/suport_planificador.py",
+    "tests/suport_rellotge.py",
+    "tests/suport_servidor.py",
+    "tests/test_absencia_coberta.py",
+    "tests/test_absencia_coberta_aplicacio.py",
+    "tests/test_absencia_coberta_punt_unic.py",
+    "tests/test_absencia_coberta_transaccions.py",
+    "tests/test_alliberats_interval.py",
+    "tests/test_backtrack_determinisme.py",
+    "tests/test_backtrack_limits.py",
+    "tests/test_causes_dia_hora_fix.py",
+    "tests/test_centre_obligatori.py",
+    "tests/test_codis_nivell.py",
+    "tests/test_concurrencia_institucions.py",
+    "tests/test_config_examens_api.py",
+    "tests/test_configuracio_api.py",
+    "tests/test_conflictes_conservats.py",
+    "tests/test_conflictes_interval.py",
+    "tests/test_consultes_als_repositoris.py",
+    "tests/test_context_dia_peticio.py",
+    "tests/test_cost_espera.py",
+    "tests/test_cursos_api.py",
+    "tests/test_date_context.py",
+    "tests/test_encadenades.py",
+    "tests/test_endpoints_generals.py",
+    "tests/test_errors_servidor.py",
+    "tests/test_esquemes_de_resposta.py",
+    "tests/test_estadistiques.py",
+    "tests/test_exam_import.py",
+    "tests/test_grups_amagats.py",
+    "tests/test_grups_transaccions.py",
+    "tests/test_historial_quota.py",
+    "tests/test_horari_assignatures.py",
+    "tests/test_horari_diferencies.py",
+    "tests/test_horari_per_centre.py",
+    "tests/test_horari_planificador.py",
+    "tests/test_horari_sempre_amb_data.py",
+    "tests/test_impacte_xml.py",
+    "tests/test_importar_assignacions_api.py",
+    "tests/test_informe_direccio_taules.py",
+    "tests/test_informe_motor.py",
+    "tests/test_institucions_usuaris.py",
+    "tests/test_limit_professor.py",
+    "tests/test_logo_api.py",
+    "tests/test_main_lifespan.py",
+    "tests/test_migracio_0004.py",
+    "tests/test_migracio_0005.py",
+    "tests/test_migracio_0006.py",
+    "tests/test_migracio_0007.py",
+    "tests/test_missing_xml.py",
+    "tests/test_noms.py",
+    "tests/test_parametres_data.py",
+    "tests/test_pdf_estils.py",
+    "tests/test_planificador_contracte_pantalla.py",
+    "tests/test_planificador_dates.py",
+    "tests/test_planificador_errors.py",
+    "tests/test_planificador_esquemes.py",
+    "tests/test_planificador_llavor.py",
+    "tests/test_planificador_pins.py",
+    "tests/test_planificador_preferencies_per_data.py",
+    "tests/test_planificador_previsualitzacio.py",
+    "tests/test_prioritats.py",
+    "tests/test_prioritats_api.py",
+    "tests/test_prioritats_recarrega.py",
+    "tests/test_professors_alliberats.py",
+    "tests/test_purga_dades.py",
+    "tests/test_reanomena_professor.py",
+    "tests/test_recomptes.py",
+    "tests/test_recomptes_un_sol_lloc.py",
+    "tests/test_rellotge.py",
+    "tests/test_repositori_substitucions.py",
+    "tests/test_resum_classes_vigilants.py",
+    "tests/test_rutes_del_centre.py",
+    "tests/test_rutes_no_es_criden.py",
+    "tests/test_rutes_pesades.py",
+    "tests/test_scheduler_analisi.py",
+    "tests/test_scheduler_api.py",
+    "tests/test_scheduler_generar.py",
+    "tests/test_scheduler_publicar.py",
+    "tests/test_scheduler_publicar_transaccions.py",
+    "tests/test_schema_canonical.py",
+    "tests/test_schema_historical.py",
+    "tests/test_schema_history_inventory.py",
+    "tests/test_schema_migrations.py",
+    "tests/test_sessio_de_lectura.py",
+    "tests/test_sessio_inactivitat.py",
+    "tests/test_substitucions_quota_api.py",
+    "tests/test_substituts_no_valids.py",
+    "tests/test_suport_servidor.py",
+    "tests/test_textos_fila.py",
+    "tests/test_treu_substituts_amagats.py",
+    "tests/test_usuaris_inicials.py",
+    "tests/test_usuaris_protegits.py",
+    "tests/test_versions_xml.py",
+    "tests/test_vigilancies_alliberament_manual.py",
+    "tests/test_vigilancies_core.py",
+    "tests/test_vigilancies_grup_propi.py",
+    "tests/test_vigilancies_ordre.py",
+    "tests/test_xml_estructura.py",
+    "tests/test_xml_per_dia.py",
+]
+follow_imports = "silent"
+check_untyped_defs = true
+strict_equality = true
+
+
+# ReportLab no publica tipus: els seus imports no es comproven (el codi que el fa servir, sí)
+[[tool.mypy.overrides]]
+module = "reportlab.*"
+ignore_missing_imports = true
+
+[tool.coverage.run]
+# Les proves que arrenquen el backend en un subprocés (p. ex. tests/test_usuaris_inicials.py)
+# també compten a la cobertura
+patch = ["subprocess"]

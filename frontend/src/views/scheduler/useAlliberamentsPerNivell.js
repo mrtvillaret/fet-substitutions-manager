@@ -1,5 +1,6 @@
 import { ref, computed, watch } from 'vue'
 import { useConfirmaEsborrar } from '../../composables/useConfirmaEsborrar'
+import { localeDeLIdioma } from '../../dates'
 
 export const useAlliberamentsPerNivell = ({
   t,
@@ -7,7 +8,7 @@ export const useAlliberamentsPerNivell = ({
   genConfig,
   selectedDates,
   configReady,
-  scheduleConfigSave,
+  canviaConfig,
   llistaHoresDisponibles,
   formatDateLocal,
   parseIsoLocal,
@@ -15,12 +16,7 @@ export const useAlliberamentsPerNivell = ({
 }) => {
   const alliberamentsPerNivell = ref({})
 
-  const resolveLocale = () => {
-    const code = locale?.value || locale || 'ca'
-    if (code === 'es') return 'es-ES'
-    if (code === 'en') return 'en-GB'
-    return 'ca-ES'
-  }
+  const resolveLocale = () => localeDeLIdioma(locale?.value || locale)
 
   const datesPerNivellModel = computed(() => {
     const result = {}
@@ -62,12 +58,17 @@ export const useAlliberamentsPerNivell = ({
     return `${date.getDate()} ${weekdayShort}`
   }
 
+  // La data sencera, amb l'any (p. ex. «dijous, 19 de febrer de 2026»): l'etiqueta curta no diu el mes
+  const formatDataSencera = (dataStr) => {
+    const [any, mes, dia] = dataStr.split('-').map((x) => parseInt(x, 10))
+    return new Intl.DateTimeFormat(resolveLocale(), { dateStyle: 'full' }).format(new Date(any, mes - 1, dia))
+  }
+
   const cloneAlliberaments = (obj) => {
     const result = {}
     for (const [nivell, data] of Object.entries(obj || {})) {
       result[nivell] = {
         dates: [...(data.dates || [])],
-        durada: data.durada || 1,
         config: JSON.parse(JSON.stringify(data.config || {}))
       }
     }
@@ -76,7 +77,7 @@ export const useAlliberamentsPerNivell = ({
 
   const aplicarCanvisDates = (nivell, newDates, esborrarConfigEliminades) => {
     const updated = cloneAlliberaments(alliberamentsPerNivell.value)
-    if (!updated[nivell]) updated[nivell] = { dates: [], durada: 1, config: {} }
+    if (!updated[nivell]) updated[nivell] = { dates: [], config: {} }
 
     const oldDates = updated[nivell].dates || []
     if (esborrarConfigEliminades) {
@@ -149,7 +150,7 @@ export const useAlliberamentsPerNivell = ({
 
   const toggleAlliberat = (nivell, data, hora) => {
     const updated = cloneAlliberaments(alliberamentsPerNivell.value)
-    if (!updated[nivell]) updated[nivell] = { dates: [], durada: 1, config: {} }
+    if (!updated[nivell]) updated[nivell] = { dates: [], config: {} }
     if (!updated[nivell].config[data]) updated[nivell].config[data] = {}
     if (!updated[nivell].config[data][hora]) updated[nivell].config[data][hora] = { a: false, i: false }
 
@@ -195,24 +196,14 @@ export const useAlliberamentsPerNivell = ({
   const menuColumna = ref()
   const menuContext = ref({ nivell: '', data: '', hora: '' })
 
-  const accioFilaTotAlliberat = () => {
+  // Tota la fila (una data) alliberada, amb inici (i) o sense
+  const accioFilaMarca = (i) => {
     const { nivell, data } = menuContext.value
     const updated = cloneAlliberaments(alliberamentsPerNivell.value)
     if (!updated[nivell]) return
     if (!updated[nivell].config[data]) updated[nivell].config[data] = {}
     for (const hora of llistaHoresDisponibles.value) {
-      updated[nivell].config[data][hora] = { a: true, i: false }
-    }
-    alliberamentsPerNivell.value = updated
-  }
-
-  const accioFilaTotAmbInici = () => {
-    const { nivell, data } = menuContext.value
-    const updated = cloneAlliberaments(alliberamentsPerNivell.value)
-    if (!updated[nivell]) return
-    if (!updated[nivell].config[data]) updated[nivell].config[data] = {}
-    for (const hora of llistaHoresDisponibles.value) {
-      updated[nivell].config[data][hora] = { a: true, i: true }
+      updated[nivell].config[data][hora] = { a: true, i }
     }
     alliberamentsPerNivell.value = updated
   }
@@ -232,24 +223,14 @@ export const useAlliberamentsPerNivell = ({
     eliminarDataNivell(nivell, data, true)
   }
 
-  const accioColumnaTotAlliberat = () => {
+  // Tota la columna (una hora) alliberada, amb inici (i) o sense
+  const accioColumnaMarca = (i) => {
     const { nivell, hora } = menuContext.value
     const updated = cloneAlliberaments(alliberamentsPerNivell.value)
     if (!updated[nivell]) return
     for (const data of getDatesPerNivellOrdenades(nivell)) {
       if (!updated[nivell].config[data]) updated[nivell].config[data] = {}
-      updated[nivell].config[data][hora] = { a: true, i: false }
-    }
-    alliberamentsPerNivell.value = updated
-  }
-
-  const accioColumnaTotAmbInici = () => {
-    const { nivell, hora } = menuContext.value
-    const updated = cloneAlliberaments(alliberamentsPerNivell.value)
-    if (!updated[nivell]) return
-    for (const data of getDatesPerNivellOrdenades(nivell)) {
-      if (!updated[nivell].config[data]) updated[nivell].config[data] = {}
-      updated[nivell].config[data][hora] = { a: true, i: true }
+      updated[nivell].config[data][hora] = { a: true, i }
     }
     alliberamentsPerNivell.value = updated
   }
@@ -267,17 +248,17 @@ export const useAlliberamentsPerNivell = ({
   }
 
   const menuFilaItems = computed(() => ([
-    { label: `🟩 ${t('scheduler.steps.config.menu.allReleased')}`, icon: 'pi pi-check-square', command: () => accioFilaTotAlliberat() },
-    { label: `🟩🟦 ${t('scheduler.steps.config.menu.releasedAndStart')}`, icon: 'pi pi-check-square', command: () => accioFilaTotAmbInici() },
-    { label: `✖ ${t('scheduler.steps.config.menu.clearRow')}`, icon: 'pi pi-times', command: () => accioFilaNetejar() },
+    { label: `🟩 ${t('scheduler.steps.config.menu.allReleased')}`, icon: 'pi pi-check-square', command: () => accioFilaMarca(false) },
+    { label: `🟩🟦 ${t('scheduler.steps.config.menu.releasedAndStart')}`, icon: 'pi pi-check-square', command: () => accioFilaMarca(true) },
+    { label: t('scheduler.steps.config.menu.clearRow'), icon: 'pi pi-times', command: () => accioFilaNetejar() },
     { separator: true },
-    { label: `❌ ${t('scheduler.steps.config.menu.deleteDay')}`, icon: 'pi pi-trash', class: 'menu-perill', command: () => accioFilaEliminar() }
+    { label: t('scheduler.steps.config.menu.deleteDay'), icon: 'pi pi-trash', class: 'menu-perill', command: () => accioFilaEliminar() }
   ]))
 
   const menuColumnaItems = computed(() => ([
-    { label: `🟩 ${t('scheduler.steps.config.menu.allReleased')}`, icon: 'pi pi-check-square', command: () => accioColumnaTotAlliberat() },
-    { label: `🟩🟦 ${t('scheduler.steps.config.menu.releasedAndStart')}`, icon: 'pi pi-check-square', command: () => accioColumnaTotAmbInici() },
-    { label: `✖ ${t('scheduler.steps.config.menu.clearColumn')}`, icon: 'pi pi-times', command: () => accioColumnaNetejar() }
+    { label: `🟩 ${t('scheduler.steps.config.menu.allReleased')}`, icon: 'pi pi-check-square', command: () => accioColumnaMarca(false) },
+    { label: `🟩🟦 ${t('scheduler.steps.config.menu.releasedAndStart')}`, icon: 'pi pi-check-square', command: () => accioColumnaMarca(true) },
+    { label: t('scheduler.steps.config.menu.clearColumn'), icon: 'pi pi-times', command: () => accioColumnaNetejar() }
   ]))
 
   const mostrarMenuFila = (event, nivell, data) => {
@@ -293,7 +274,7 @@ export const useAlliberamentsPerNivell = ({
   watch([alliberamentsPerNivell, () => genConfig.value?.nivells_actius], () => {
     sincronitzarDatesGlobals()
     if (!configReady.value) return
-    scheduleConfigSave()
+    canviaConfig()
   }, { deep: true })
 
   return {
@@ -303,6 +284,7 @@ export const useAlliberamentsPerNivell = ({
     onDatesChange,
     getDatesPerNivellOrdenades,
     formatDataCurta,
+    formatDataSencera,
     isAlliberat,
     isIniciExamen,
     toggleAlliberat,

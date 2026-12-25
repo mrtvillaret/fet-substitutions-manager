@@ -16,6 +16,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 
 _ARRENCA = """
@@ -27,7 +29,8 @@ from database import AuthSessionLocal, create_auth_tables
 create_auth_tables()
 for ordre in json.loads(sys.argv[1]):
     exec(ordre)
-crea_usuaris_inicials()
+with AuthSessionLocal() as db:
+    crea_usuaris_inicials(db)
 with AuthSessionLocal() as db:
     usuaris = {
         u.username: {"role": u.role, "active": u.active, "institucio": u.institucio, "sv": u.versio_sessio,
@@ -146,7 +149,70 @@ def test_la_recuperacio_crea_el_superadmin_si_no_hi_es(tmp_path):
     assert usuaris["super_admin"]["role"] == "super_admin" and usuaris["super_admin"]["active"]
 
 
+@pytest.mark.parametrize("variable", ["ADMIN_PASSWORD", "ADMIN_CENTRE1_PASSWORD"])
+def test_una_instal_lacio_nova_amb_una_contrasenya_inicial_curta_no_arrenca(tmp_path, variable):
+    # Abans passava directament al hash, sense cap regla (Codex, seguretat, 13)
+    sortida, _ = _arrenca(tmp_path, {**INICIALS, variable: "curta"})
+    assert sortida.returncode != 0 and "Mínim 12 caràcters" in sortida.stderr
+
+
 def test_una_contrasenya_de_recuperacio_curta_no_arrenca(tmp_path):
     _arrenca(tmp_path, INICIALS)
     sortida, _ = _arrenca(tmp_path, {"ADMIN_PASSWORD_RECUPERACIO": "curta"})
     assert sortida.returncode != 0 and "ADMIN_PASSWORD_RECUPERACIO" in sortida.stderr
+
+
+PRODUCCIO = {"ENVIRONMENT": "production"}
+
+
+@pytest.mark.parametrize("nom", [None, "super_admin", "Admin", "ROOT", "administrator", "SuperAdmin"])
+def test_fora_de_development_una_instal_lacio_nova_sense_un_nom_de_superadmin_propi_no_arrenca(tmp_path, nom):
+    entorn = {**INICIALS, **PRODUCCIO, **({"ADMIN_USERNAME": nom} if nom else {})}
+    sortida, _ = _arrenca(tmp_path, entorn)
+    assert sortida.returncode != 0 and "ADMIN_USERNAME" in sortida.stderr
+
+
+def test_fora_de_development_el_nom_del_superadmin_nomes_es_demana_quan_es_fa_servir(tmp_path):
+    sortida, usuaris = _arrenca(tmp_path, {**INICIALS, **PRODUCCIO, "ADMIN_USERNAME": "direccio_centre"})
+    assert sortida.returncode == 0, sortida.stderr
+    assert usuaris["direccio_centre"]["role"] == "super_admin"
+    # Amb usuaris i sense recuperació (com la demo) no es fa servir: arrenca sense
+    sortida, _ = _arrenca(tmp_path, PRODUCCIO)
+    assert sortida.returncode == 0, sortida.stderr
+    # La recuperació sí que el fa servir
+    sortida, _ = _arrenca(tmp_path, {**PRODUCCIO, "ADMIN_PASSWORD_RECUPERACIO": "recuperacio-1234"})
+    assert sortida.returncode != 0 and "ADMIN_USERNAME" in sortida.stderr
+
+
+# ------------------------------------------------------------ els centres dels usuaris inicials
+
+AVIS_SENSE_CENTRE = "Usuaris actius de centres que no existeixen"
+
+
+def test_una_instal_lacio_nova_crea_el_centre_dels_usuaris_inicials(tmp_path):
+    # Abans no es creava fins a la primera petició; ara cap centre no es crea
+    # sol (una sessió d'un centre que no existeix rep un 409)
+    sortida, _ = _arrenca(tmp_path, {**INICIALS, "ADMIN_INSTITUCIO": "centre_nou"})
+    assert sortida.returncode == 0, sortida.stderr
+    assert (tmp_path / "centre_nou" / "gestor.db").is_file()  # el del superadmin
+    assert (tmp_path / "exemple" / "gestor.db").is_file()  # el d'admin_centre1
+    assert AVIS_SENSE_CENTRE not in sortida.stderr
+
+
+def test_en_arrencar_avisa_dels_usuaris_actius_de_centres_que_no_existeixen(tmp_path):
+    _arrenca(tmp_path, {**INICIALS, "ADMIN_INSTITUCIO": "centre_nou"})
+    sense_centre = (
+        "import shutil, pathlib, os\n"
+        "shutil.rmtree(pathlib.Path(os.environ['DATA_DIR']) / 'centre_nou')\n"
+        "shutil.rmtree(pathlib.Path(os.environ['DATA_DIR']) / 'exemple')"
+    )
+    sortida, _ = _arrenca(tmp_path, abans=[sense_centre])
+    assert sortida.returncode == 0, sortida.stderr
+    # Només nombres: ni noms d'usuari ni de centre
+    assert f"{AVIS_SENSE_CENTRE}: 2 usuaris, 2 centres" in sortida.stderr
+    assert "super_admin" not in sortida.stderr and "centre_nou" not in sortida.stderr
+
+    # Els usuaris inactius no compten
+    sortida, _ = _arrenca(tmp_path, abans=[_ESBORRA_SUPERADMIN, _DESACTIVA])
+    assert sortida.returncode == 0, sortida.stderr
+    assert AVIS_SENSE_CENTRE not in sortida.stderr

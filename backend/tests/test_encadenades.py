@@ -9,25 +9,28 @@ Horari d'exemple, dilluns 20/04/2026 a les 09:00: Prof 1 fa E.F. amb
 prioritats i «No substituir» és buit.
 """
 
-import uuid
 from datetime import date
 
 import pytest
 from fastapi import Depends
-from suport_api import client_per, crea_app, crea_usuari, entra, nova_institucio
+from suport_api import client_per, crea_app, crea_usuari, entra, nova_institucio, text_pdf
+from suport_noms import unic
 
 from auth.dependencies import get_current_user, require_admin
 from database import get_data_db_session
 from grups import router as grups
 from models import Substitucio
+from pdf.router import router as pdf_router
 from prioritats.router import router as prioritats_router
 from rate_limit import limiter
 from substitucions import router as substitucions
+from vigilancies.router import router as vigilancies_router
 
-APP = crea_app()
+APP = crea_app(pdf_router)
 APP.include_router(prioritats_router, dependencies=[Depends(require_admin)])  # com a main.py
 APP.include_router(substitucions.router, dependencies=[Depends(get_current_user)])
 APP.include_router(grups.router, dependencies=[Depends(get_current_user)])
+APP.include_router(vigilancies_router, dependencies=[Depends(get_current_user)])
 DATA = "2026-04-20"
 GUARDIA = {"Prof 2", "Prof 9"}
 
@@ -41,7 +44,7 @@ def _limiter_net():
 @pytest.fixture
 def centre():
     institucio = nova_institucio(amb_xml=True)
-    nom = f"admin_{uuid.uuid4().hex[:8]}"
+    nom = f"admin_{unic()}"
     crea_usuari(nom, institucio, "admin")
     return institucio, entra(client_per(APP), nom)
 
@@ -87,7 +90,9 @@ def test_genera_pendents_crea_l_encadenada_d_un_substitut_de_guardia(centre):
 
 def test_amb_guardia_a_no_substituir_no_hi_ha_encadenada(centre):
     institucio, client = centre
-    assert client.post("/api/prioritats/no-substituir", json={"assignatura": "Guàrdia"}).status_code == 200
+    assert (
+        client.post("/api/prioritats/no-substituir", json={"assignatura": "Guàrdia", "data": DATA}).status_code == 200
+    )
     _absent_i_genera(client)
 
     assert not any(f["tipus_absencia"] == "ENCADENADA" for f in _files(institucio))
@@ -111,6 +116,45 @@ def _tria(client, substitut, hora="09:00"):
     assert resp.status_code == 200, resp.text
 
 
+def test_alliberar_el_grup_esborra_l_encadenada_orfena(centre):
+    institucio, client = centre
+    _absent(client)
+    _tria(client, "Prof 2")
+    resposta = client.put(f"/api/substitucions/{DATA}/09:00/Prof 2", json={"substitut": "Prof 9", "force": True})
+    assert resposta.status_code == 200, resposta.text
+    assert _encadenades(institucio) == [("09:00", "Prof 2", "Guàrdia", "Prof 9")]
+
+    resposta = client.put(f"/api/grups/{DATA}", json={"grups": {"09:00": ["3-ESO-A"]}})
+
+    assert resposta.status_code == 200, resposta.text
+    assert _encadenades(institucio) == []
+
+
+def test_el_substitut_que_passa_a_vigilar_deixa_la_substitucio_i_l_encadenada(centre):
+    # Un vigilant no substitueix (DiaEscolar.motius_substitut): en vigilar a la
+    # mateixa hora, la substitució queda pendent i la Guàrdia ja no cal cobrir-la.
+    institucio, client = centre
+    _absent(client)
+    _tria(client, "Prof 9")
+    assert _encadenades(institucio) == [("09:00", "Prof 9", "Guàrdia", "")]
+
+    resposta = client.post(
+        f"/api/vigilancies/{DATA}",
+        json={
+            "hora": "09:00",
+            "tipus": "Anglès",
+            "grups": "2-BAT-A",
+            "aula": "A1",
+            "vigilant": "Prof 9",
+            "nivell": "2-BAT",
+        },
+    )
+
+    assert resposta.status_code == 200, resposta.text
+    assert next(f["substitut"] for f in _files(institucio) if f["professor_absent"] == "Prof 1") == ""
+    assert _encadenades(institucio) == []
+
+
 def _encadenades(institucio):
     return sorted(
         (f["hora"], f["professor_absent"], f["assignatura"], f["substitut"] or "")
@@ -119,19 +163,29 @@ def _encadenades(institucio):
     )
 
 
-def test_triar_a_ma_un_substitut_de_guardia_crea_l_encadenada(centre):
+def test_triar_a_ma_un_substitut_de_guardia_crea_l_encadenada_i_desa_l_activitat_entre_parentesis(centre):
     institucio, client = centre
     _absent(client)
     _tria(client, "Prof 2")
     # Pendent: el substitut de l'encadenada es tria (o el posa «Genera pendents»)
     assert _encadenades(institucio) == [("09:00", "Prof 2", "Guàrdia", "")]
+    sub = next(f for f in _files(institucio) if f["professor_absent"] == "Prof 1")
+    assert sub["tipus_substitut"] == "disponible (Guàrdia)"
 
 
 def test_canviar_el_substitut_esborra_l_encadenada_d_abans_i_crea_la_nova(centre):
+    # La resposta ho diu: la pantalla torna a carregar la llista si n'hi ha de noves o d'esborrades
     institucio, client = centre
     _absent(client)
-    _tria(client, "Prof 2")
-    _tria(client, "Prof 9")
+    url = f"/api/substitucions/{DATA}/09:00/Prof 1"
+    assert client.put(url, json={"substitut": "Prof 2", "force": True}).json()["encadenades"] == {
+        "creades": 1,
+        "esborrades": 0,
+    }
+    assert client.put(url, json={"substitut": "Prof 9", "force": True}).json()["encadenades"] == {
+        "creades": 1,
+        "esborrades": 1,
+    }
     assert _encadenades(institucio) == [("09:00", "Prof 9", "Guàrdia", "")]
 
 
@@ -155,7 +209,9 @@ def test_un_substitut_alliberat_no_crea_encadenada(centre):
 
 def test_triar_a_ma_amb_guardia_a_no_substituir_no_crea_encadenada(centre):
     institucio, client = centre
-    assert client.post("/api/prioritats/no-substituir", json={"assignatura": "Guàrdia"}).status_code == 200
+    assert (
+        client.post("/api/prioritats/no-substituir", json={"assignatura": "Guàrdia", "data": DATA}).status_code == 200
+    )
     _absent(client)
     _tria(client, "Prof 2")
     assert _encadenades(institucio) == []
@@ -168,14 +224,6 @@ def test_genera_pendents_respecta_l_encadenada_creada_a_ma(centre):
     _tria(client, "Prof 2")
     assert client.post(f"/api/substitucions/{DATA}/generar", params={"regenerar_tot": False}).status_code == 200
     assert [e[:3] for e in _encadenades(institucio)] == [("09:00", "Prof 2", "Guàrdia")]
-
-
-def test_triar_a_ma_desa_l_activitat_entre_parentesis(centre):
-    institucio, client = centre
-    _absent(client)
-    _tria(client, "Prof 2")
-    sub = next(f for f in _files(institucio) if f["professor_absent"] == "Prof 1")
-    assert sub["tipus_substitut"] == "disponible (Guàrdia)"
 
 
 def test_esborrar_les_absencies_esborra_les_encadenades(centre):
@@ -212,40 +260,96 @@ def test_genera_pendents_descarta_l_encadenada_que_ja_no_cal(centre):
     assert [e[:3] for e in encadenades] == [("09:00", substitut, "Guàrdia")]
 
 
-def test_la_resposta_diu_si_han_canviat_les_encadenades(centre):
-    # La pantalla torna a carregar la llista si n'hi ha de noves o d'esborrades
+@pytest.mark.parametrize("manual", [False, True], ids=["automatica", "manual"])
+def test_avisa_activitat_descoberta_sense_segona_encadenada(centre, manual):
+    institucio, client = centre
+    if manual:
+        _absent(client)
+        _tria(client, "Prof 2")
+        resposta = client.put(
+            f"/api/substitucions/{DATA}/09:00/Prof 2",
+            json={"substitut": "Prof 9", "force": True},
+        )
+        assert resposta.status_code == 200, resposta.text
+    else:
+        _absent_i_genera(client)
+    abans = _files(institucio)
+    encadenades = _encadenades(institucio)
+    assert len(encadenades) == 1
+    substitut = encadenades[0][3]
+    assert substitut in GUARDIA
+    resposta = client.get(f"/api/pdf/{DATA}/validacions")
+    assert resposta.status_code == 200, resposta.text
+    revisio = resposta.json()
+    avis = f"L'encadenada de les 09:00 la cobreix {substitut}, que deixa sense cobrir Guàrdia"
+    assert revisio["avisos_encadenades"] == [avis]
+    assert revisio["warnings"].count(avis) == 1
+    assert avis not in revisio["conflicts"]
+    pdf = client.get(f"/api/pdf/complete/{DATA}", params={"include_vigilancies": False})
+    assert pdf.status_code == 200, pdf.text
+    assert not any("L'encadenada de les" in text for text in text_pdf(pdf.content))
+    assert _files(institucio) == abans
+
+
+def test_treure_substitut_encadenada_treu_avis(centre):
     _, client = centre
     _absent(client)
-    url = f"/api/substitucions/{DATA}/09:00/Prof 1"
-    assert client.put(url, json={"substitut": "Prof 2", "force": True}).json()["encadenades"] == {
-        "creades": 1,
-        "esborrades": 0,
-    }
-    assert client.put(url, json={"substitut": "Prof 9", "force": True}).json()["encadenades"] == {
-        "creades": 1,
-        "esborrades": 1,
-    }
+    _tria(client, "Prof 2")
+    url = f"/api/substitucions/{DATA}/09:00/Prof 2"
+    for substitut, nombre in [("Prof 9", 1), ("", 0)]:
+        assert client.put(url, json={"substitut": substitut, "force": True}).status_code == 200
+        revisio = client.get(f"/api/pdf/{DATA}/validacions").json()
+        assert len(revisio["avisos_encadenades"]) == nombre
 
 
-def test_l_ordre_posa_cada_encadenada_sota_la_seva_substitucio():
-    # El de la pantalla i el PDF (SubstitucioRepository.ordena)
-    from substitucions.repositories import SubstitucioRepository
+@pytest.mark.parametrize("exclusio", ["no_substituir", "fora_prioritats", "alliberat", "pendent"])
+def test_no_avisa_quan_no_deixa_activitat_encadenable(centre, exclusio):
+    institucio, client = centre
+    _absent_i_genera(client)
+    if exclusio == "no_substituir":
+        assert (
+            client.post("/api/prioritats/no-substituir", json={"assignatura": "Guàrdia", "data": DATA}).status_code
+            == 200
+        )
+    elif exclusio == "fora_prioritats":
+        from config import constants
 
-    def fila(hora, absent, grup, substitut="", tipus="ABSENCIA"):
-        return {"hora": hora, "professor_absent": absent, "grup": grup, "substitut": substitut, "tipus_absencia": tipus}
+        constants.desa_prioritats(institucio, PRIORITATS={})
+    else:
+        with get_data_db_session(institucio) as db:
+            fila = db.query(Substitucio).filter(Substitucio.tipus_absencia == "ENCADENADA").one()
+            if exclusio == "pendent":
+                fila.substitut = ""
+            else:
+                fila.tipus_substitut = "alliberat (tenia Religió)"
+            db.commit()
+    abans = _files(institucio)
+    resposta = client.get(f"/api/pdf/{DATA}/validacions")
+    assert resposta.status_code == 200, resposta.text
+    assert resposta.json()["avisos_encadenades"] == []
+    assert _files(institucio) == abans
 
-    files = [
-        fila("10:00", "Prof 9", "", "Prof 4", "ENCADENADA"),
-        fila("10:00", "Prof 1", "3-ESO-C", "Prof 9"),
-        fila("09:00", "Prof 3", "2-BAT-A"),
-        fila("10:00", "Prof 15", "3-ESO-A", "Prof 2"),
-        fila("10:00", "Prof 7", "10-ESO-A"),
-    ]
-    ordre = [(f["hora"], f["professor_absent"]) for f in SubstitucioRepository.ordena(files, ["09:00", "10:00"])]
-    assert ordre == [
-        ("09:00", "Prof 3"),
-        ("10:00", "Prof 15"),  # 3-ESO-A
-        ("10:00", "Prof 1"),  # 3-ESO-C
-        ("10:00", "Prof 9"),  # l'encadenada del seu substitut
-        ("10:00", "Prof 7"),  # 10-ESO-A: ordre natural
-    ]
+
+@pytest.mark.parametrize(
+    "idioma, inici",
+    [
+        ("ca", "L'encadenada de les"),
+        ("es", "La encadenada de las"),
+        ("en", "The chained substitution at"),
+        ("it", "La sostituzione concatenata delle"),
+    ],
+)
+def test_avis_encadenada_en_l_idioma_del_centre(centre, idioma, inici):
+    from configuracio.repositories import ConfiguracioRepository
+
+    institucio, client = centre
+    _absent_i_genera(client)
+    with get_data_db_session(institucio) as db:
+        ConfiguracioRepository.set(db, "idioma", idioma)
+        db.commit()
+    resposta = client.get(f"/api/pdf/{DATA}/validacions")
+    assert resposta.status_code == 200, resposta.text
+    avisos = resposta.json()["avisos_encadenades"]
+    assert len(avisos) == 1
+    assert avisos[0].startswith(inici + " 09:00")
+    assert "Prof " in avisos[0] and "Guàrdia" in avisos[0]

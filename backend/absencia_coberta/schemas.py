@@ -1,25 +1,23 @@
 """Entrades i sortides de les rutes de les absències cobertes."""
 
-from typing import List, Optional
+from datetime import date
 
 from pydantic import BaseModel
 
 from noms import NomNet
-from routes.parametres import DataISO
+from parametres import DataTextual
 
 
 class AbsenciaCobertaRequest(BaseModel):
     professor: NomNet
-    data_inici: DataISO  # AAAA-MM-DD; si no, 400
-    data_final: DataISO
-    motiu: str = ""
+    data_inici: DataTextual  # AAAA-MM-DD; si no, 400
+    data_final: DataTextual
 
 
 class EdicioAbsenciaCobertaRequest(BaseModel):
-    professor: Optional[NomNet] = None
-    data_inici: Optional[DataISO] = None
-    data_final: Optional[DataISO] = None
-    motiu: Optional[str] = None
+    professor: NomNet | None = None
+    data_inici: DataTextual | None = None
+    data_final: DataTextual | None = None
 
 
 # Sortides
@@ -28,13 +26,12 @@ class EdicioAbsenciaCobertaRequest(BaseModel):
 class AbsenciaCobertaResponse(BaseModel):
     id: int
     professor: str
-    data_inici: str
-    data_final: str
-    motiu: str
+    data_inici: date
+    data_final: date
 
 
 class AbsenciesCobertesResponse(BaseModel):
-    absencies_cobertes: List[AbsenciaCobertaResponse]
+    absencies_cobertes: list[AbsenciaCobertaResponse]
 
 
 class Avis(BaseModel):
@@ -44,12 +41,10 @@ class Avis(BaseModel):
 
 class DesadaResponse(BaseModel):
     success: bool
-    id: Optional[int] = None
-    message: str
-    canvis: Optional[dict] = None  # el que s'ha tret en aplicar-la (aplica_absencia_coberta)
-    avisos: Optional[List[Avis]] = None
+    id: int | None = None
+    canvis: dict | None = None  # el que s'ha tret en aplicar-la (aplica_absencia_coberta)
+    avisos: list[Avis] | None = None
 
 
 class EsborradaResponse(BaseModel):
     success: bool
-    message: str

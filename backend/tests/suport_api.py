@@ -4,17 +4,20 @@ institucions temporals (opcionalment amb l'XML d'exemple) i usuaris de prova.
 Tot viu dins del DATA_DIR temporal que prepara el conftest.
 """
 
+import functools
 import shutil
-import uuid
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.testclient import TestClient
 from slowapi.errors import RateLimitExceeded
+from suport_noms import unic
 
+from auth.dependencies import nomes_des_de_la_mateixa_web
 from auth.repositories import UserRepository
 from auth.router import router as auth_router
 from auth.security import hash_password, registra_renovacio_sessio
+from configuracio.repositories import ConfiguracioRepository
 from database import (
     AuthSessionLocal,
     create_auth_tables,
@@ -24,14 +27,13 @@ from database import (
 from errors_servidor import registra_gestors_errors
 from models import AssignaturaPrioritat, CategoriaPrioritat
 from rate_limit import limit_superat, limiter
-from repositories import ConfiguracioRepository
 
 CONTRASENYA = "contrasenya-de-prova"
 XML_EXEMPLE = Path(__file__).resolve().parents[2] / "data" / "exemple" / "teachers.xml"
 
 
 def crea_app(*routers):
-    app = FastAPI()
+    app = FastAPI(dependencies=[Depends(nomes_des_de_la_mateixa_web)])  # com a main.py
     app.state.limiter = limiter
     app.add_exception_handler(RateLimitExceeded, limit_superat)
     registra_gestors_errors(app)
@@ -53,7 +55,7 @@ PRIORITATS_PER_DEFECTE = [("Alliberats", ["alliberat"]), ("Guàrdies", ["Guàrdi
 
 
 def nova_institucio(amb_xml=False, prioritats=PRIORITATS_PER_DEFECTE):
-    nom = f"centre_{uuid.uuid4().hex[:8]}"
+    nom = f"centre_{unic()}"
     with get_data_db_session(nom) as db:  # crea la carpeta i el gestor.db
         if amb_xml:
             shutil.copy(XML_EXEMPLE, get_data_dir_for_institucio(nom) / "teachers.xml")
@@ -70,13 +72,21 @@ def nova_institucio(amb_xml=False, prioritats=PRIORITATS_PER_DEFECTE):
     return nom
 
 
-def crea_usuari(username, institucio, role="user", active=True):
+@functools.cache
+def _prepara_usuaris():
+    """Un cop per procés de tests: l'esquema de l'auth.db i el hash (Argon2, lent a
+    propòsit) de la contrasenya de prova, el mateix per a tots els usuaris de prova."""
     create_auth_tables()
+    return hash_password(CONTRASENYA)
+
+
+def crea_usuari(username, institucio, role="user", active=True):
+    password_hash = _prepara_usuaris()
     with AuthSessionLocal() as db:
         user = UserRepository.create(
             db=db,
             username=username,
-            password_hash=hash_password(CONTRASENYA),
+            password_hash=password_hash,
             institucio=institucio,
             role=role,
             active=active,

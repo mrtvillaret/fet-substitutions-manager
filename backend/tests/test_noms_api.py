@@ -1,12 +1,12 @@
 """
 Regla dels noms en rebre dades de l'API: tot camp o paràmetre que porta un nom
-de professor, assignatura (activitat) o aula arriba net (noms.NomNet).
+de professor, assignatura (activitat) o aula, o una hora, arriba net
+(noms.NomNet). Per això les lectures de la BD no tornen a fer strip().
 """
 
 import importlib
 import re
 import typing
-import uuid
 from pathlib import Path
 
 import pytest
@@ -14,6 +14,7 @@ from fastapi import APIRouter, Depends
 from fastapi.routing import APIRoute
 from pydantic import BaseModel
 from suport_api import client_per, crea_app, crea_usuari, entra, nova_institucio
+from suport_noms import unic
 
 from absencia_coberta.router import router as absencia_coberta_router
 from auth.dependencies import require_admin
@@ -22,41 +23,44 @@ from rate_limit import limiter
 
 BACKEND = Path(__file__).resolve().parent.parent
 
-# Noms de camps i paràmetres que són noms de professor, assignatura o aula
+# Noms de camps i paràmetres que són noms de professor, assignatura o aula, o hores
 ES_NOM = re.compile(
-    r"^(professors?|substitut|vigilant|titular|assignatur(a|es)|aula|activitats?|per_defecte|ocupats|ultim_professor_subs|ordre_categories|pesos)$"
+    r"^(professors?|substitut|vigilant|titular|assignatur(a|es)|aula|activitats?|per_defecte|ocupats|docents_fora|ordre_categories|pesos"
+    r"|hora|hores|hores_absencia|hores_servei)$"
 )
+
+# Hores del planificador (aparcat: només correccions), que no es netegen en entrar
+HORES_DEL_PLANIFICADOR = {
+    ("PUT", "/api/scheduler/restriccions"),
+    ("POST", "/api/scheduler/restriccions/pin"),
+    ("POST", "/api/scheduler/publicar"),
+    ("POST", "/api/scheduler/recalcular-cost"),
+}
 
 # Cossos de l'API sense model (un dict, un fitxer, un formulari), revisats un
 # per un: o no porten noms, o els netegen en entrar (noms.neteja_noms / nom_net)
 COSSOS_REVISATS = {
     # sense noms (grups, nivells, abreviatures, ids, configuració)
-    ("POST", "/api/config/nivells"),
-    ("PUT", "/api/config/nivells/ordre"),
-    ("POST", "/api/config/grups/{nivell}"),
-    ("PUT", "/api/config/grups/{nivell}/ordre"),
-    ("DELETE", "/api/config/assignacions"),
-    ("POST", "/api/config/abreviatures"),
-    ("PUT", "/api/config/abreviatures/{abreviatura_id}"),
-    ("PUT", "/api/config/afinitats"),
     ("POST", "/api/pdf/disponibles-tots-dies"),
     ("POST", "/api/files/upload-xml"),
     ("POST", "/api/files/upload-logo"),
-    # els noms surten de les llistes de la mateixa aplicació (ja nets); pendent
-    # de schema quan es migri el mòdul del planificador
-    ("PUT", "/api/scheduler/config"),
-    ("PUT", "/api/scheduler/costos-professors/{professor}"),
     # netegen els noms en entrar
-    ("POST", "/api/config/assignatures/{nivell}"),
-    ("PUT", "/api/config/assignatures/{nivell}/ordre"),
-    ("POST", "/api/config/aules"),
-    ("POST", "/api/config/assignacions"),
-    ("PUT", "/api/config/assignacions/{assignacio_id}"),
-    ("POST", "/api/config/importar-assignacions/dry-run"),
-    ("POST", "/api/config/importar-assignacions"),
     ("POST", "/api/config/importar-assignacions-csv/dry-run"),
     ("POST", "/api/config/importar-assignacions-csv"),
-    ("PUT", "/api/scheduler/costos-professors"),
+}
+
+
+# Camps que són noms però que no es diuen com ES_NOM (nou_nom també el fa
+# servir el canvi de nom d'un grup, que no és un nom de la regla)
+CAMPS_DE_NOM = {
+    ("POST", "/api/grups/periode", "clau"),  # el professor del període
+    ("POST", "/api/config/assignatures/{nivell}", "nom"),
+    ("PUT", "/api/config/assignatures/{nivell}/{nom}", "nou_nom"),
+    ("PUT", "/api/config/aules/{codi}", "nou_nom"),
+    ("PUT", "/api/ordre-guardies", "activitats.nom"),
+    ("PUT", "/api/ordre-guardies", "professors.nom"),
+    ("POST", "/api/ordre-guardies/exporta", "activitats.nom"),
+    ("POST", "/api/ordre-guardies/exporta", "professors.nom"),
 }
 
 
@@ -87,12 +91,19 @@ def _es_nom_net(camp) -> bool:
 
 
 def _camps(model, prefix=""):
+    """Els camps de text del model i dels models de dins (un camp que és un model
+    o una llista de models no és un nom: ho són els seus camps)."""
     for nom, camp in model.model_fields.items():
-        yield prefix + nom, camp
-        for arg in typing.get_args(camp.annotation) or [camp.annotation]:
-            for sub in typing.get_args(arg) or [arg]:
-                if isinstance(sub, type) and issubclass(sub, BaseModel):
-                    yield from _camps(sub, f"{prefix}{nom}.")
+        submodels = [
+            sub
+            for arg in typing.get_args(camp.annotation) or [camp.annotation]
+            for sub in typing.get_args(arg) or [arg]
+            if isinstance(sub, type) and issubclass(sub, BaseModel)
+        ]
+        if not submodels:
+            yield prefix + nom, camp
+        for sub in submodels:
+            yield from _camps(sub, f"{prefix}{nom}.")
 
 
 def test_tot_nom_que_arriba_per_l_api_es_nom_net():
@@ -106,11 +117,28 @@ def test_tot_nom_que_arriba_per_l_api_es_nom_net():
             tipus = cos.field_info.annotation
             if isinstance(tipus, type) and issubclass(tipus, BaseModel):
                 for nom, camp in _camps(tipus):
-                    if ES_NOM.match(nom.split(".")[-1]) and not _es_nom_net(camp):
+                    es_nom = ES_NOM.match(nom.split(".")[-1]) or (metode, ruta.path, nom) in CAMPS_DE_NOM
+                    es_hora_del_planificador = (
+                        nom.split(".")[-1] == "hora" and (metode, ruta.path) in HORES_DEL_PLANIFICADOR
+                    )
+                    if es_nom and not es_hora_del_planificador and not _es_nom_net(camp):
                         errors.append(f"{lloc}: camp {nom} de {tipus.__name__}")
             elif (metode, ruta.path) not in COSSOS_REVISATS:
                 errors.append(f"{lloc}: cos sense model ({cos.name}): porta noms? revisar i afegir a COSSOS_REVISATS")
     assert errors == []
+
+
+def test_els_camps_de_nom_tenen_model():
+    # Un cos sense model (un dict) no es pot revisar: els de CAMPS_DE_NOM, amb model
+    rutes = {(metode, ruta.path): ruta for _, metode, ruta in _rutes()}
+    for metode, path, camp in CAMPS_DE_NOM:
+        cossos = rutes[(metode, path)].dependant.body_params
+        assert any(
+            isinstance(c.field_info.annotation, type)
+            and issubclass(c.field_info.annotation, BaseModel)
+            and camp in dict(_camps(c.field_info.annotation))
+            for c in cossos
+        ), (metode, path, camp)
 
 
 # ----------------------------------------------- de debò, per una petició
@@ -129,7 +157,7 @@ def _limiter_net():
 @pytest.fixture
 def client():
     centre = nova_institucio()
-    nom = f"admin_{uuid.uuid4().hex[:8]}"
+    nom = f"admin_{unic()}"
     crea_usuari(nom, centre, "admin")
     return entra(client_per(APP), nom)
 
@@ -137,9 +165,9 @@ def client():
 def test_un_nom_amb_espais_es_desa_net_i_es_la_mateixa_entrada(client):
     url = "/api/prioritats/no-substituir"
     assert client.post(url, json={"assignatura": " Guàrdia "}).status_code == 200
-    assert client.get(url).json() == {"assignatures": ["Guàrdia"]}
+    assert client.get(url).json()["assignatures"] == ["Guàrdia"]
     assert client.post(url, json={"assignatura": "Guàrdia"}).status_code == 409  # la mateixa
     assert client.post(url, json={"assignatura": "   "}).status_code == 200  # només espais: el buit
     assert client.post(url, json={"assignatura": ""}).status_code == 409
     assert client.delete(f"{url}/%20Guàrdia").status_code == 200  # també a la ruta
-    assert client.get(url).json() == {"assignatures": [""]}
+    assert client.get(url).json()["assignatures"] == [""]

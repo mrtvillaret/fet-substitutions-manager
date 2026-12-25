@@ -1,7 +1,9 @@
-# Dependències només per executar les proves.
+# Dependències només per a les proves i la validació (lint, tipus, codi mort).
 #   pip install -r requirements.txt -r requirements-dev.txt
 httpx2==2.13.1
+mypy==1.15.0
 pytest==9.1.1
 pytest-cov==7.1.0
-requests==2.34.2
+pytest-xdist==3.8.0
 ruff==0.17.1
+vulture==2.16

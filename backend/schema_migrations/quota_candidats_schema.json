@@ -1,0 +1,5 @@
+{
+  "data": [
+    "CREATE TABLE quota_candidats (\n\tdata DATE NOT NULL, \n\thora VARCHAR NOT NULL, \n\tprofessor VARCHAR NOT NULL, \n\tactivitat VARCHAR NOT NULL, \n\tpes INTEGER NOT NULL, \n\tPRIMARY KEY (data, hora, professor)\n)"
+  ]
+}

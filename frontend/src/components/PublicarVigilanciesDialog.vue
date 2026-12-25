@@ -8,64 +8,59 @@
   >
     <!-- Pas 1: Formulari pre-publicació -->
     <div v-if="!previsualitzacio && !resultat" class="publicar-content">
-      <div v-if="carregant" class="flex justify-content-center p-4">
-        <ProgressSpinner style="width: 40px; height: 40px" />
+      <!-- Resum dates -->
+      <p class="mb-3">{{ $t('scheduler.publish.description') }}</p>
+      <div v-for="(setmana, idx) in resum" :key="idx" class="mb-3">
+        <div v-if="resum.length > 1" class="font-semibold mb-2">{{ $t('scheduler.publish.week') }} {{ idx + 1 }}</div>
+        <DataTable :value="setmana.dies" size="small" class="p-datatable-sm">
+          <Column field="dia" :header="$t('scheduler.publish.day')" />
+          <Column field="data" :header="$t('scheduler.publish.date')" />
+          <Column field="examens" :header="$t('scheduler.publish.exams')" />
+          <Column field="grups" :header="$t('scheduler.publish.examGroups')" />
+        </DataTable>
       </div>
-      <template v-else>
-        <!-- Resum dates -->
-        <p class="mb-3">{{ $t('scheduler.publish.description') }}</p>
-        <div v-for="(setmana, idx) in resum" :key="idx" class="mb-3">
-          <div v-if="resum.length > 1" class="font-semibold mb-2">{{ $t('scheduler.publish.week') }} {{ idx + 1 }}</div>
-          <DataTable :value="setmana.dies" size="small" class="p-datatable-sm">
-            <Column field="dia" :header="$t('scheduler.publish.day')" />
-            <Column field="data" :header="$t('scheduler.publish.date')" />
-            <Column field="examens" :header="$t('scheduler.publish.exams')" />
-            <Column field="grups" :header="$t('scheduler.publish.examGroups')" />
-          </DataTable>
-        </div>
 
-        <!-- Què es farà (les durades i les hores sense classe surten de la configuració del planificador) -->
-        <Divider />
-        <div class="mb-3">
-          <div class="font-semibold mb-2">{{ $t('scheduler.publish.durationTitle') }}</div>
-          <ul class="text-sm text-color-secondary mt-0 mb-0 pl-3">
-            <li>{{ $t('scheduler.publish.durationExam') }}</li>
-            <li>{{ $t('scheduler.publish.durationTitular') }}</li>
-            <li>{{ $t('scheduler.publish.freedGroupsInfo') }}</li>
-          </ul>
-        </div>
+      <!-- Què es farà (les durades i les hores sense classe surten de la configuració del planificador) -->
+      <Divider />
+      <div class="mb-3">
+        <div class="font-semibold mb-2">{{ $t('scheduler.publish.durationTitle') }}</div>
+        <ul class="text-sm text-color-secondary mt-0 mb-0 pl-3">
+          <li>{{ $t('scheduler.publish.durationExam') }}</li>
+          <li>{{ $t('scheduler.publish.durationTitular') }}</li>
+          <li>{{ $t('scheduler.publish.freedGroupsInfo') }}</li>
+        </ul>
+      </div>
 
-        <!-- Opcions -->
-        <Divider />
-        <div class="flex flex-column gap-2">
-          <div class="flex align-items-center gap-2">
-            <Checkbox v-model="opcions.auto_assign_titulars" :binary="true" inputId="opt-titulars" />
-            <label for="opt-titulars">{{ $t('scheduler.publish.optionAutoAssign') }}</label>
-          </div>
-          <div class="flex align-items-center gap-2 mt-2 p-2 border-round" style="background: #fff3cd; border: 1px solid #ffc107;">
-            <Checkbox v-model="opcions.netejar_existents" :binary="true" inputId="opt-netejar" />
-            <label for="opt-netejar" style="color: #856404;">
-              ⚠️ {{ $t('scheduler.publish.optionClear') }}
-            </label>
-          </div>
+      <!-- Opcions -->
+      <Divider />
+      <div class="flex flex-column gap-2">
+        <div class="flex align-items-center gap-2">
+          <Checkbox v-model="opcions.auto_assign_titulars" :binary="true" inputId="opt-titulars" />
+          <label for="opt-titulars">{{ $t('scheduler.publish.optionAutoAssign') }}</label>
         </div>
-      </template>
+        <div class="flex align-items-center gap-2 mt-2 p-2 border-round" style="background: var(--estat-pendent-fons); border: 1px solid #ffc107;">
+          <Checkbox v-model="opcions.netejar_existents" :binary="true" inputId="opt-netejar" />
+          <label for="opt-netejar" style="color: var(--estat-pendent-text);">
+            <i class="pi pi-exclamation-triangle icona-text" aria-hidden="true"></i>{{ $t('scheduler.publish.optionClear') }}
+          </label>
+        </div>
+      </div>
     </div>
 
     <!-- Pas 2: Previsualització (dry-run) -->
     <div v-else-if="previsualitzacio && !resultat" class="publicar-content">
       <div class="flex align-items-center gap-2 mb-3">
-        <i class="pi pi-eye" style="font-size: 1.5rem; color: var(--blue-500)" />
+        <i class="pi pi-eye" style="font-size: var(--lletra-titol); color: var(--principal-500)" />
         <span class="font-semibold text-lg">{{ $t('scheduler.publish.previewTitle') }}</span>
       </div>
       <p class="text-sm text-color-secondary mt-0 mb-3">{{ $t('scheduler.publish.previewDesc') }}</p>
 
       <div class="flex flex-column gap-1 mb-3">
         <span>{{ $t('scheduler.publish.datesProcessed') }} <strong>{{ previsualitzacio.dates_processades?.length || 0 }}</strong></span>
-        <span v-if="previsualitzacio.vigilancies_creades">✅ {{ $t('scheduler.publish.vigilanciesCreated') }} <strong>{{ previsualitzacio.vigilancies_creades }}</strong></span>
-        <span v-if="previsualitzacio.vigilancies_actualitzades">🔄 {{ $t('scheduler.publish.vigilanciesUpdated') }} <strong>{{ previsualitzacio.vigilancies_actualitzades }}</strong></span>
+        <span v-if="previsualitzacio.vigilancies_creades"><i class="pi pi-check-circle icona-text" aria-hidden="true"></i>{{ $t('scheduler.publish.vigilanciesCreated') }} <strong>{{ previsualitzacio.vigilancies_creades }}</strong></span>
+        <span v-if="previsualitzacio.vigilancies_actualitzades"><i class="pi pi-sync icona-text" aria-hidden="true"></i>{{ $t('scheduler.publish.vigilanciesUpdated') }} <strong>{{ previsualitzacio.vigilancies_actualitzades }}</strong></span>
         <span v-if="previsualitzacio.vigilancies_sense_canvis">— {{ $t('scheduler.publish.vigilanciesUnchanged') }} <strong>{{ previsualitzacio.vigilancies_sense_canvis }}</strong></span>
-        <span v-if="previsualitzacio.vigilancies_eliminades">🗑️ {{ $t('scheduler.publish.vigilanciesDeleted') }} <strong>{{ previsualitzacio.vigilancies_eliminades }}</strong></span>
+        <span v-if="previsualitzacio.vigilancies_eliminades"><i class="pi pi-trash icona-text" aria-hidden="true"></i>{{ $t('scheduler.publish.vigilanciesDeleted') }} <strong>{{ previsualitzacio.vigilancies_eliminades }}</strong></span>
         <span v-if="previsualitzacio.grups_alliberats_creats">{{ $t('scheduler.publish.freeGroupsCreated') }} <strong>{{ previsualitzacio.grups_alliberats_creats }}</strong></span>
       </div>
 
@@ -76,28 +71,28 @@
         </ul>
       </div>
 
-      <Message v-if="opcions.netejar_existents" severity="warn" :closable="false" class="mt-2">
-        ⚠️ {{ $t('scheduler.publish.optionClear') }}
+      <Message v-if="opcions.netejar_existents" severity="warn" class="mt-2">
+        {{ $t('scheduler.publish.optionClear') }}
       </Message>
     </div>
 
     <!-- Pas 3: Resultat final -->
     <div v-else-if="resultat" class="publicar-resultat">
       <div v-if="resultat.success" class="flex align-items-center gap-2 mb-3">
-        <i class="pi pi-check-circle" style="font-size: 1.5rem; color: var(--green-500)" />
+        <i class="pi pi-check-circle" style="font-size: var(--lletra-titol); color: var(--exit-500)" />
         <span class="font-semibold text-lg">{{ $t('scheduler.publish.successTitle') }}</span>
       </div>
       <div v-else class="flex align-items-center gap-2 mb-3">
-        <i class="pi pi-exclamation-triangle" style="font-size: 1.5rem; color: var(--red-500)" />
+        <i class="pi pi-exclamation-triangle" style="font-size: var(--lletra-titol); color: var(--perill-500)" />
         <span class="font-semibold text-lg">{{ $t('scheduler.publish.errorTitle') }}</span>
       </div>
 
       <div class="flex flex-column gap-1 mb-3">
         <span>{{ $t('scheduler.publish.datesProcessed') }} <strong>{{ resultat.dates_processades?.length || 0 }}</strong></span>
-        <span v-if="resultat.vigilancies_creades">✅ {{ $t('scheduler.publish.vigilanciesCreated') }} <strong>{{ resultat.vigilancies_creades }}</strong></span>
-        <span v-if="resultat.vigilancies_actualitzades">🔄 {{ $t('scheduler.publish.vigilanciesUpdated') }} <strong>{{ resultat.vigilancies_actualitzades }}</strong></span>
+        <span v-if="resultat.vigilancies_creades"><i class="pi pi-check-circle icona-text" aria-hidden="true"></i>{{ $t('scheduler.publish.vigilanciesCreated') }} <strong>{{ resultat.vigilancies_creades }}</strong></span>
+        <span v-if="resultat.vigilancies_actualitzades"><i class="pi pi-sync icona-text" aria-hidden="true"></i>{{ $t('scheduler.publish.vigilanciesUpdated') }} <strong>{{ resultat.vigilancies_actualitzades }}</strong></span>
         <span v-if="resultat.vigilancies_sense_canvis">— {{ $t('scheduler.publish.vigilanciesUnchanged') }} <strong>{{ resultat.vigilancies_sense_canvis }}</strong></span>
-        <span v-if="resultat.vigilancies_eliminades">🗑️ {{ $t('scheduler.publish.vigilanciesDeleted') }} <strong>{{ resultat.vigilancies_eliminades }}</strong></span>
+        <span v-if="resultat.vigilancies_eliminades"><i class="pi pi-trash icona-text" aria-hidden="true"></i>{{ $t('scheduler.publish.vigilanciesDeleted') }} <strong>{{ resultat.vigilancies_eliminades }}</strong></span>
         <span v-if="resultat.grups_alliberats_creats">{{ $t('scheduler.publish.freeGroupsCreated') }} <strong>{{ resultat.grups_alliberats_creats }}</strong></span>
         <span v-if="resultat.titulars_assignats">{{ $t('scheduler.publish.titularsAssigned') }} <strong>{{ resultat.titulars_assignats }}</strong></span>
       </div>
@@ -113,7 +108,7 @@
         <div class="font-semibold text-orange-500 mb-1">{{ $t('scheduler.publish.warnings') }}</div>
         <ul class="pl-3 m-0">
           <li v-for="(avis, i) in resultat.avisos" :key="i" class="text-orange-600 text-sm">
-            {{ avis.codi === 'titular_amb_absencia_coberta' ? $t('scheduler.publish.warningTitularAbsenciaCoberta', avis.params) : avis.codi }}
+            {{ TEXTOS_AVIS[avis.codi] ? $t(TEXTOS_AVIS[avis.codi], avis.params) : avis.codi }}
           </li>
         </ul>
       </div>
@@ -171,7 +166,6 @@
             icon="pi pi-eye"
             class="p-button-primary"
             :loading="previsualitzant"
-            :disabled="carregant"
             @click="previsualitzar"
           />
         </div>
@@ -182,7 +176,7 @@
 
 <script setup>
 import { ref, computed, watch } from 'vue'
-import axios from 'axios'
+import * as apiPlanificador from '../api/planificador'
 import { ruta } from '../basePath'
 import Dialog from 'primevue/dialog'
 import Button from 'primevue/button'
@@ -190,8 +184,14 @@ import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
 import Checkbox from 'primevue/checkbox'
 import Divider from 'primevue/divider'
-import ProgressSpinner from 'primevue/progressspinner'
 import Message from 'primevue/message'
+import { detallDError } from '../api/errors.js'
+
+// Avisos de la publicació (codi del backend → text)
+const TEXTOS_AVIS = {
+  titular_amb_absencia_coberta: 'scheduler.publish.warningTitularAbsenciaCoberta',
+  examens_mateixa_aula_i_hora: 'scheduler.publish.warningMateixaAulaIHora'
+}
 
 const props = defineProps({
   visible: { type: Boolean, default: false },
@@ -209,23 +209,10 @@ const previsualitzant = ref(false)
 const publicant = ref(false)
 const previsualitzacio = ref(null)
 const resultat = ref(null)
-const carregant = ref(false)
-
-const grupsPerNivell = ref({})
-
-watch(() => props.visible, async (val) => {
+watch(() => props.visible, (val) => {
   if (!val) return
   resultat.value = null
   previsualitzacio.value = null
-  carregant.value = true
-  try {
-    const { data } = await axios.get('/api/scheduler/grups-nivells')
-    grupsPerNivell.value = data.grups_per_nivell || {}
-  } catch (e) {
-    console.error('Error carregant grups:', e)
-  } finally {
-    carregant.value = false
-  }
 })
 
 const resum = computed(() => {
@@ -284,7 +271,7 @@ const _payload = () => ({
 const previsualitzar = async () => {
   previsualitzant.value = true
   try {
-    const { data } = await axios.post('/api/scheduler/publicar', {
+    const { data } = await apiPlanificador.publica({
       ..._payload(),
       dry_run: true
     })
@@ -292,7 +279,7 @@ const previsualitzar = async () => {
   } catch (e) {
     previsualitzacio.value = {
       success: false,
-      errors: [e.response?.data?.detail || e.message || 'Error desconegut']
+      errors: [detallDError(e) || e.message || 'Error desconegut']
     }
   } finally {
     previsualitzant.value = false
@@ -303,7 +290,7 @@ const confirmarPublicar = async () => {
   publicant.value = true
   resultat.value = null
   try {
-    const { data } = await axios.post('/api/scheduler/publicar', {
+    const { data } = await apiPlanificador.publica({
       ..._payload(),
       dry_run: false
     })
@@ -314,7 +301,7 @@ const confirmarPublicar = async () => {
   } catch (e) {
     resultat.value = {
       success: false,
-      errors: [e.response?.data?.detail || e.message || 'Error desconegut']
+      errors: [detallDError(e) || e.message || 'Error desconegut']
     }
   } finally {
     publicant.value = false
@@ -346,27 +333,26 @@ const anarAVigilancies = () => {
 .flex { display: flex; }
 .flex-column { flex-direction: column; }
 .align-items-center { align-items: center; }
-.justify-content-center { justify-content: center; }
 .justify-content-between { justify-content: space-between; }
-.gap-1 { gap: 0.25rem; }
-.gap-2 { gap: 0.5rem; }
+.gap-1 { gap: var(--espai-1); }
+.gap-2 { gap: var(--espai-2); }
 .m-0 { margin: 0; }
 .mt-0 { margin-top: 0; }
-.mt-2 { margin-top: 0.5rem; }
+.mt-2 { margin-top: var(--espai-2); }
 .mb-0 { margin-bottom: 0; }
-.mb-1 { margin-bottom: 0.25rem; }
-.mb-2 { margin-bottom: 0.5rem; }
-.mb-3 { margin-bottom: 1rem; }
-.p-2 { padding: 0.5rem; }
-.p-4 { padding: 1.5rem; }
-.pl-3 { padding-left: 1.25rem; }
-.border-round { border-radius: 6px; }
+.mb-1 { margin-bottom: var(--espai-1); }
+.mb-2 { margin-bottom: var(--espai-2); }
+.mb-3 { margin-bottom: var(--espai-4); }
+.p-2 { padding: var(--espai-2); }
+.p-4 { padding: var(--espai-6); }
+.pl-3 { padding-left: var(--espai-5); }
+.border-round { border-radius: var(--radi-control); }
 .font-semibold { font-weight: 600; }
-.text-sm { font-size: 0.875rem; }
-.text-lg { font-size: 1.125rem; }
+.text-sm { font-size: var(--lletra-sm); }
+.text-lg { font-size: var(--lletra-subtitol); }
 .text-color-secondary { color: var(--text-color-secondary, #6b7280); }
-.text-red-500 { color: #ef4444; }
-.text-red-600 { color: #dc2626; }
+.text-red-500 { color: var(--perill-500); }
+.text-red-600 { color: var(--perill-600); }
 .text-orange-500 { color: #f97316; }
 .text-orange-600 { color: #ea580c; }
 .w-full { width: 100%; }

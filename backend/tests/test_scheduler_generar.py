@@ -9,9 +9,11 @@ d'exemple a través de la mateixa importació de l'aplicació.
 """
 
 import re
+from datetime import date, timedelta
 
 import pytest
 from suport_api import nova_institucio
+from suport_incidencies import amb_codi, punts
 from suport_planificador import (
     DATES,
     DIES,
@@ -21,6 +23,8 @@ from suport_planificador import (
     configura,
 )
 
+from planificador.compartit.constants import DIES_SETMANA
+from planificador.compartit.missatges import missatge
 from rate_limit import limiter
 
 URL = "/api/scheduler/generate"
@@ -120,7 +124,7 @@ def test_una_franja_d_optatives_va_sencera_a_la_mateixa_hora():
 @pytest.mark.parametrize("motor", ["v3", "v2", "v2-backtrack"])
 def test_dos_examens_de_nivells_diferents_van_junts_amb_la_preferencia(dos_nivells, motor):
     # Una agrupació no pot barrejar nivells (es rebutja en desar-la): per això
-    # hi ha la preferència "Mateix dia i hora".
+    # hi ha la preferència "Mateixa data i hora".
     restr = dos_nivells.get("/api/scheduler/restriccions").json()["restriccions"]
     restr["preferencies"]["mateix_slot"] = [{"assignatures": ["Anglès (1-BAT)", "Anglès (2-BAT)"], "pes": 100}]
     dos_nivells.put("/api/scheduler/restriccions", json={"restriccions": restr})
@@ -152,7 +156,9 @@ def test_si_no_hi_caben_diu_que_no_es_viable(un_nivell):
     assert horari["metadata"]["viable"] is False
     # El precheck ho veu abans del motor i diu el mateix que el diagnòstic:
     # només surt el diagnòstic
-    assert horari["metadata"]["incompatibilitats"] == ["1-BAT: 3 ítems > 1 slots disponibles en 1 dates"]
+    assert horari["metadata"]["incompatibilitats"] == [
+        missatge("capacitat_nivell_dates", nivell="1-BAT", count=3, hores=1, dies=1)
+    ]
 
 
 @pytest.mark.parametrize("motor", ["v3", "v2", "v2-backtrack"])
@@ -179,14 +185,40 @@ def test_si_no_es_viable_diu_quina_restriccio_ho_impedeix(dos_nivells, motor):
     assert horari["metadata"]["viable"] is False
     # Primer el diagnòstic, després el que diu el motor
     diagnostic, del_motor = horari["metadata"]["incompatibilitats"]
-    assert "Prof 48" in diagnostic
-    assert "'Filosofia (1-BAT)' i 'Filosofia (2-BAT)' no poden coincidir" in diagnostic
-    assert "Filosofia" in del_motor and "no poden coincidir" not in del_motor
+    assert diagnostic == missatge(
+        "parella_mateixa_hora",
+        grup="Prof 48",
+        assignatures=["Filosofia (1-BAT)", "Filosofia (2-BAT)"],
+        nom="Filosofia (1-BAT)",
+        altre="Filosofia (2-BAT)",
+    )
+    assert "Filosofia" in del_motor["params"]["nom"]
+    assert del_motor["codi"] in ("examen_sense_hora_causa", "examen_pendent", "examens_pendents_nivell")
 
 
-def test_si_el_diagnostic_no_hi_veu_res_surt_el_missatge_del_motor(un_nivell):
-    # El límit d'exàmens per professor no el comprova el diagnòstic
-    restr = un_nivell.get("/api/scheduler/restriccions").json()["restriccions"]
+def test_examen_fixat_a_una_hora_sense_inici_diu_l_hora_i_el_nivell():
+    # 1-BAT no pot començar exàmens a les 10:00 (2-BAT sí);
+    # abans la causa sortia com «Dia/hora fixat»
+    _, client = centre_amb_examens(nivells=("1-BAT", "2-BAT"))
+    allib = alliberaments(nivells=("1-BAT",)) | alliberaments(
+        nivells=("2-BAT",), hores_inici=("09:00", "10:00", "11:30")
+    )
+    configura(client, nivells_actius=["1-BAT", "2-BAT"], alliberaments_per_nivell=allib)
+    resp = client.post(
+        "/api/scheduler/restriccions/pin",
+        json={"pins": [{"nom": "Filosofia (1-BAT)", "dia": "Dilluns", "hora": "10:00"}]},
+    )
+    assert resp.status_code == 200, resp.text
+    horari = _genera(client, motor="v2-backtrack")
+    assert horari["metadata"]["viable"] is False
+    assert horari["metadata"]["incompatibilitats"][0] == missatge(
+        "fixat_a_hora_sense_inici", nom="Filosofia (1-BAT)", dia="Dilluns", hora="10:00", nivell="1-BAT"
+    )
+
+
+def _amb_limit_de_prof_48(client):
+    """No viable pel límit d'exàmens de Prof 48: cap dia fora dels restringits."""
+    restr = client.get("/api/scheduler/restriccions").json()["restriccions"]
     restr["restriccions_dures"]["professors_limit_dies_especifics"] = {
         "Prof 48": {
             "assignatures": ["Filosofia (1-BAT)"],
@@ -195,10 +227,58 @@ def test_si_el_diagnostic_no_hi_veu_res_surt_el_missatge_del_motor(un_nivell):
             "pes_penalitzacio": 100,
         }
     }
-    un_nivell.put("/api/scheduler/restriccions", json={"restriccions": restr})
+    client.put("/api/scheduler/restriccions", json={"restriccions": restr})
+
+
+def test_el_diagnostic_veu_el_limit_per_professor_i_despres_surt_el_del_motor(un_nivell):
+    # Abans el diagnòstic no comprovava el límit i només sortia el del motor (5.2)
+    _amb_limit_de_prof_48(un_nivell)
     horari = _genera(un_nivell)
     assert horari["metadata"]["viable"] is False
-    assert horari["metadata"]["incompatibilitats"] == ["Cap slot per a 'Filosofia (1-BAT)' — Límit exàmens professor"]
+    assert horari["metadata"]["incompatibilitats"] == [
+        missatge(
+            "limit_professor_insuficient",
+            professor="Prof 48",
+            max=0,
+            count=1,
+            noms=["Filosofia (1-BAT)"],
+            dies=", ".join(DIES),
+        ),
+        missatge("examen_sense_hora_causa", nom="Filosofia (1-BAT)", causa="limit_dies_professor"),
+    ]
+
+
+def test_si_no_es_pot_preparar_l_explicacio_la_resposta_ho_diu(un_nivell, monkeypatch, caplog):
+    from planificador.motor.diagnostic import DiagnosticIncompatibilitats
+
+    def falla(*_args, **_kwargs):
+        raise RuntimeError("detall intern del diagnòstic")
+
+    monkeypatch.setattr(DiagnosticIncompatibilitats, "executa", falla)
+    _amb_limit_de_prof_48(un_nivell)
+    meta = _genera(un_nivell)["metadata"]
+    assert meta["viable"] is False
+    # La generació no falla: diu que no s'ha pogut preparar l'explicació
+    # (amb la referència del registre) i conserva el que n'ha dit el motor
+    assert re.fullmatch(r"[0-9a-f]{8}", meta["explicacio_no_disponible"]["ref"])
+    assert meta["incompatibilitats"] == [
+        missatge("examen_sense_hora_causa", nom="Filosofia (1-BAT)", causa="limit_dies_professor")
+    ]
+    assert "detall intern del diagnòstic" in caplog.text
+    assert "detall intern" not in str(meta)
+
+
+def test_si_falla_la_comprovacio_previa_es_genera_igualment(un_nivell, monkeypatch, caplog):
+    from planificador.motor.diagnostic import Diagnostic
+
+    def falla(*_args, **_kwargs):
+        raise RuntimeError("detall intern de la comprovació")
+
+    monkeypatch.setattr(Diagnostic, "_precheck", falla)
+    meta = _genera(un_nivell)["metadata"]
+    assert meta.get("viable", True)
+    assert "explicacio_no_disponible" not in meta
+    assert "detall intern de la comprovació" in caplog.text
 
 
 def test_sense_horari_xml_no_es_pot_generar():
@@ -217,16 +297,11 @@ def test_un_professor_amb_examens_de_dos_nivells_alhora_surt_a_les_incidencies(d
             ]
         },
     )
-    logs = [linia for linia in _genera(dos_nivells)["metadata"]["logs"] if "Prof 48 →" in linia]
-    assert any(
-        linia.startswith("⚠️ AVÍS: Prof 48 → té exàmens de nivells diferents a 09:00 el Dilluns") for linia in logs
-    )
-    assert any(
-        linia.startswith(
-            "🔗 ENLLAÇ: Prof 48 → gestiona 2 exàmens de nivells diferents a 09:00 el Dilluns: "
-            "Filosofia (1-BAT), Filosofia (2-BAT)"
-        )
-        for linia in logs
+    logs = _genera(dos_nivells)["metadata"]["logs"]
+    lloc = {"professor": "Prof 48", "hora": "09:00", "dia": "Dilluns", "data": "2026-04-20"}
+    assert amb_codi(logs, "inc_nivells_diferents", **lloc)
+    assert amb_codi(
+        logs, "inc_enllac_nivells", count=2, examens_nivells=["Filosofia (1-BAT)", "Filosofia (2-BAT)"], **lloc
     ), logs
 
 
@@ -237,7 +312,7 @@ def test_un_professor_amb_examens_de_dos_nivells_alhora_surt_a_les_incidencies(d
 
 
 def _punts(logs):
-    return sum(int(m.group(1)) for linia in logs if (m := re.search(r"\(punt: *(\d+)\)", linia)))
+    return punts(logs)
 
 
 def _costos(client, horari):
@@ -269,8 +344,12 @@ def filosofia_i_angles_fixats(dos_nivells):
 def test_un_professor_amb_dos_examens_alhora_es_compta_un_sol_cop(filosofia_i_angles_fixats, motor):
     horari = _genera(filosofia_i_angles_fixats, motor=motor)
     assert _costos(filosofia_i_angles_fixats, horari) == (160, 160, 160)
-    [linia] = [log for log in horari["metadata"]["logs"] if log.startswith("🚨 Prof 48 ")]
-    assert "(Filosofia (1-BAT))->1-BAT, (Filosofia (2-BAT))->2-BAT → ha de ser SUBSTITUÏT a Optativa42" in linia
+    [inc] = amb_codi(horari["metadata"]["logs"], "inc_substitucio", professor="Prof 48")
+    assert inc["params"]["examens"] == [
+        {"nom": "Filosofia (1-BAT)", "curs": "1-BAT"},
+        {"nom": "Filosofia (2-BAT)", "curs": "2-BAT"},
+    ]
+    assert inc["params"]["assignatura"] == "Optativa42"
 
 
 @pytest.mark.parametrize("motor", ["v3", "v2", "v2-backtrack"])
@@ -289,7 +368,7 @@ def test_els_costos_individuals_dels_professors_compten(filosofia_i_angles_fixat
 def test_el_motor_v3_fa_tots_els_reinicis(dos_nivells):
     # Abans s'aturava al primer reinici viable: cada reinici acaba en un mínim
     # local diferent i quedar-se amb el primer donava horaris pitjors.
-    from scheduler_engine.generators.v3_sa import REINICIS
+    from planificador.motor.estrategies.recuit import REINICIS
 
     logs = _genera(dos_nivells)["metadata"]["logs"]
     assert any(f"Reinici {REINICIS}/{REINICIS}" in linia for linia in logs) or any(
@@ -304,20 +383,42 @@ def test_el_planificador_recorda_l_ultim_horari_generat(un_nivell):
     assert un_nivell.get("/api/scheduler/ultim-resultat").json() is None
     horari = _genera(un_nivell)
     desat = un_nivell.get("/api/scheduler/ultim-resultat").json()
-    assert desat["desat"]
-    assert desat["resultat"]["dies_utilitzar"] == DIES
-    assert _col_locats(desat["resultat"]["horari"]) == _col_locats(horari)
+    assert [dia["data"] for dia in horari["dies"]] == DATES
+    assert desat == {"desat": "2026-11-04T12:00:00", "resultat": {"dies_utilitzar": DIES, "horari": horari}}
 
 
-def test_un_horari_editat_a_ma_passa_a_ser_l_ultim(un_nivell):
+def test_una_sessio_moguda_i_recalculada_passa_a_ser_l_ultim_horari(un_nivell):
     horari = _genera(un_nivell)
-    # L'editor envia l'horari modificat a recalcular el cost: es desa aquest
+    abans = _col_locats(horari)
+    nom, (data_origen, hora_origen, _) = next(iter(abans.items()))
+    data_desti, hora_desti = next(
+        posicio
+        for posicio in ((data, hora) for data in DATES for hora in ("09:00", "11:30"))
+        if posicio not in {(data, hora) for data, hora, _ in abans.values()}
+    )
+    dia_origen = next(dia for dia in horari["dies"] if dia["data"] == data_origen)
+    slot_origen = next(slot for slot in dia_origen["sessions"] if slot["hora"] == hora_origen)
+    sessio = next(sessio for sessio in slot_origen["sessions_simultanees"] if sessio["nom"] == nom)
+    slot_origen["sessions_simultanees"].remove(sessio)
+    dia_desti = next(dia for dia in horari["dies"] if dia["data"] == data_desti)
+    slot_desti = next((slot for slot in dia_desti["sessions"] if slot["hora"] == hora_desti), None)
+    if slot_desti is None:
+        slot_desti = {"hora": hora_desti, "sessions_simultanees": []}
+        dia_desti["sessions"].append(slot_desti)
+    slot_desti["sessions_simultanees"].append(sessio)
     horari["metadata"]["editat_a_ma"] = True
+
     resp = un_nivell.post(
         "/api/scheduler/recalcular-cost", json={"horari": horari, "data_referencia": DATES[0], "selected_dates": DATES}
     )
-    assert resp.status_code == 200
+
+    assert resp.status_code == 200, resp.text
+    assert [slot["slot_key"] for slot in resp.json()["slots"]] == [
+        f"{dia['data']}_{franja['hora']}" for dia in horari["dies"] for franja in dia["sessions"]
+    ]
     desat = un_nivell.get("/api/scheduler/ultim-resultat").json()["resultat"]
+    assert _col_locats(desat["horari"])[nom][:2] == (data_desti, hora_desti)
+    assert _col_locats(desat["horari"]) != abans
     assert desat["horari"]["metadata"]["editat_a_ma"] is True
     assert desat["horari"]["metadata"]["cost_total"] == resp.json()["cost_total"]
     assert desat["dies_utilitzar"] == DIES
@@ -339,3 +440,14 @@ def test_sense_dates_no_es_pot_generar():
     resp = client.post(URL, json=dict(peticio, motor="v3"))
     assert resp.status_code == 400
     assert "dates" in resp.json()["detail"]
+
+
+def test_sense_dies_amb_cap_de_setmana_entre_les_dates_es_pot_generar():
+    """Sense `dies_utilitzar`, els dies surten de les dates i el cap de
+    setmana no hi entra (abans donava un error 500)."""
+    _, client = centre_amb_examens()
+    configura(client)
+    final = (date.fromisoformat(DATES[0]) + timedelta(days=9)).isoformat()
+    resp = client.post(URL, json={"data_inici": DATES[0], "data_final": final, "selected_dates": DATES, "motor": "v2"})
+    assert resp.status_code == 200, resp.text
+    assert {d.get("dia") for d in resp.json()["horari"]["dies"]} <= set(DIES_SETMANA)

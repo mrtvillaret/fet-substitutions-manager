@@ -1,19 +1,20 @@
-# Gestor de Guàrdies, Substitucions i Vigilàncies d'Exàmens
+# FET Substitutions Manager
 
-> Aplicació web **de codi obert**, desenvolupada amb **Claude Code**, per organitzar les **guàrdies i substitucions**
+**Gestor de guàrdies, substitucions i vigilàncies d'exàmens**
+
+> Aplicació web **de codi obert** per organitzar les **guàrdies i substitucions**
 > del professorat i les **vigilàncies d'exàmens** d'un centre educatiu: assignació
 > automàtica i equitativa, informes en PDF i importació de l'horari des de
 > [FET](https://lalescu.ro/liviu/fet/).
+> Projecte independent, no vinculat als autors de FET.
 
 **Català** · [Castellano](README.es.md) · [English](README.en.md)
+
+**[▶ Prova la demo](https://demo.gestor.alienamrt.org)** (usuari `admin_demo`, contrasenya `demo1234`) · **⬇ Baixa'l per a [Windows](https://github.com/mrtvillaret/fet-substitutions-manager/releases/latest/download/GestorSubstitucions-windows.exe) o [Linux](https://github.com/mrtvillaret/fet-substitutions-manager/releases/latest/download/GestorSubstitucions-linux.tar.gz)** (per a un sol ordinador)
 
 [![Llicència: AGPL v3+](https://img.shields.io/badge/Llic%C3%A8ncia-AGPLv3%2B-blue.svg)](LICENSE)
 ![Stack](https://img.shields.io/badge/FastAPI-Vue%203-009688)
 ![Self-hosted](https://img.shields.io/badge/self--hosted-Docker%20%2B%20Caddy-2496ED)
-
-**Demo pública:** [demo.gestor.alienamrt.org](https://demo.gestor.alienamrt.org) — entra amb `user_demo` o `admin_demo` (per veure les funcions d'administració), contrasenya `demo1234`. _La demo es reinicia cada dia a les 4:00._
-
-> ⚠️ La demo és **pública i compartida**: altres persones hi poden estar treballant alhora i veure el que hi introduïu. No hi pugeu horaris ni dades personals reals del vostre centre.
 
 <!--
   Paraules clau (per a la descoberta a cercadors):
@@ -26,13 +27,43 @@ Si busques un **programa de guàrdies escolars**, un **gestor de substitucions d
 professorat** o una eina per **repartir vigilàncies d'exàmens** de manera justa,
 aquest projecte cobreix tot el flux en una sola aplicació, autoallotjable i gratuïta.
 
+## Com provar-lo
+
+- **La demo**, sense instal·lar res: [demo.gestor.alienamrt.org](https://demo.gestor.alienamrt.org). Entra amb `user_demo` o amb `admin_demo` (per veure les funcions d'administració), contrasenya `demo1234`. Es reinicia cada dia a les 4:00.
+  > ⚠️ La demo és **pública i compartida**: altres persones hi poden estar treballant alhora i veure el que hi introduïu. No hi pugeu horaris ni dades personals reals del vostre centre.
+- **Al teu ordinador**, amb Windows o Linux: el programa sencer, per a una sola persona i sense contrasenya. Vegeu [Al teu ordinador](#al-teu-ordinador).
+- **La instal·lació completa**, per fer-lo servir al centre: vegeu [Desplegar en producció](#desplegar-en-producció). Per provar-la abans al teu ordinador, [Prova ràpida en local](#prova-ràpida-en-local).
+
+### Al teu ordinador
+
+El mateix gestor que al servidor, amb les estadístiques i el planificador d'exàmens, però per a una sola persona. S'obre al navegador i les dades no surten de l'ordinador.
+
+- **Windows** (10 o posterior, 64 bits): baixa [l'instal·lador](https://github.com/mrtvillaret/fet-substitutions-manager/releases/latest/download/GestorSubstitucions-windows.exe) i obre'l. No cal ser administrador. El programa no està signat, i Windows pot dir que no en coneix l'editor: prem «Més informació» i «Executa igualment». El trobaràs a l'escriptori i al menú d'inici, on també hi ha com desinstal·lar-lo. Si no vols instal·lar res, baixa [el ZIP](https://github.com/mrtvillaret/fet-substitutions-manager/releases/latest/download/GestorSubstitucions-windows.zip), descomprimeix-lo i obre `GestorSubstitucions.exe`.
+- **Linux** (64 bits, des d'Ubuntu 22.04 o equivalent): baixa [el paquet](https://github.com/mrtvillaret/fet-substitutions-manager/releases/latest/download/GestorSubstitucions-linux.tar.gz), descomprimeix-lo i obre `GestorSubstitucions` des d'un terminal.
+
+El primer cop, puja-hi l'horari de FET. Si només el vols provar, tria «Prova'l amb un horari d'exemple»; després, per començar de nou amb el teu, tanca el programa i esborra la carpeta de dades (és aquí sota).
+
+Per actualitzar-lo, instal·la la versió nova al damunt o, amb el ZIP o el paquet, canvia la carpeta del programa: les dades es conserven, perquè són a part, a `%LOCALAPPDATA%\GestorSubstitucions\dades` (Windows) o a `~/.local/share/gestor-substitucions` (Linux). Per fer-ne una còpia, tanca el programa i copia aquesta carpeta. Desinstal·lar el programa no l'esborra.
+
+## Ajuda
+
+L'ajuda és dins del programa, al botó **?** de la barra de dalt (al mòbil, al menú). També la pots baixar en PDF: [català](https://github.com/mrtvillaret/fet-substitutions-manager/releases/latest/download/ajuda-ca.pdf) · [castellà](https://github.com/mrtvillaret/fet-substitutions-manager/releases/latest/download/ajuda-es.pdf) · [anglès](https://github.com/mrtvillaret/fet-substitutions-manager/releases/latest/download/ajuda-en.pdf) · [italià](https://github.com/mrtvillaret/fet-substitutions-manager/releases/latest/download/ajuda-it.pdf).
+
 ---
 
 ## Captures de pantalla
 
 | Substitucions diàries | Vigilàncies i grups | Planificador d'exàmens |
 |---|---|---|
-| ![Vista de substitucions](docs/img/substitucions.png) | ![Vista de vigilàncies](docs/img/vigilancies.png) | ![Planificador d'exàmens](docs/img/planificador.png) |
+| ![Vista de substitucions](docs/img/ca/substitucions.png) | ![Vista de vigilàncies](docs/img/ca/vigilancies.png) | ![Planificador d'exàmens](docs/img/ca/planificador.png) |
+
+| Full d'absències | Ordre de guàrdies | Estadístiques |
+|---|---|---|
+| ![Full d'absències amb l'estat de cada hora](docs/img/ca/absencies.png) | ![Diàleg de l'Ordre de guàrdies](docs/img/ca/ordre-guardies.png) | ![Estadístiques](docs/img/ca/estadistiques.png) |
+
+També des del mòbil:
+
+<img src="docs/img/ca/mobil.png" width="240" alt="Substitucions al mòbil">
 
 > _Captures fetes amb la institució d'exemple (`Prof 1`, `Prof 2`…); cap dada real._
 
@@ -40,19 +71,26 @@ aquest projecte cobreix tot el flux en una sola aplicació, autoallotjable i gra
 
 ## Funcionalitats
 
-- **Guàrdies i substitucions diàries** amb assignació automàtica de substituts
-- **Vigilàncies d'exàmens** i gestió de grups sense classe
-- **Repartiment equitatiu** de tasques segons càrrega i restriccions configurables
-- **Exportació a PDF** (substitucions, vigilàncies, intervals, informes de direcció)
-- **Planificador d'exàmens** amb optimització automàtica (3 motors de generació)
-- **Importació d'horari des de FET** (XML de _Free Timetabling Software_)
-- **Multi-institució**: una base de dades per centre, autenticació global
-- **Rols**: `super_admin`, `admin`, `user`
-- **Multilingüe**: català, castellà, anglès i italià
+- **Substitucions de cada dia**: apuntes qui falta i el programa proposa qui cobreix cada classe. Sempre ho pots canviar a mà
+- **Absències de diversos dies**: s'apunten d'un sol cop, amb les mateixes hores cada dia
+- **Absències cobertes**: si un absent ja té les classes cobertes a l'horari, durant aquells dies no surt enlloc: ni substitueix, ni se l'ha de substituir, ni vigila
+- **«No substituir»**: les activitats que no cal cobrir, amb la data des de la qual val cada canvi
+- **Repartiment pel que toca a cadascú**: cada substitució compta una part per a cada persona que la podia fer, i es tria qui n'ha fet menys de les que li tocaven en aquella franja (dia de la setmana i hora)
+- **Vigilàncies d'exàmens** i grups sense classe
+- **PDF** de substitucions, de vigilàncies, d'uns quants dies i informes per a la direcció
+- **Estadístiques** d'absències, substitucions i vigilàncies
+- **Ordre de guàrdies** setmanal, exportable en ODT, DOCX o HTML
+- **Planificador d'exàmens**: busca dia i hora per a cada examen, amb tres mètodes de càlcul per triar
+- **Horari des de FET** (XML de _Free Timetabling Software_), amb versions per dates, comparació
+  de canvis i exportació de les diferències en CSV
+- **Dies de l'horari en gairebé qualsevol idioma**: el programa els reconeix pel nom
+- **Més d'un centre** en una sola instal·lació, cadascun amb la seva base de dades
+- **Tres rols**: usuari (`user`), administrador del centre (`admin`) i administrador de tots els centres (`super_admin`)
+- **Quatre idiomes**: català, castellà, anglès i italià
 
 ## Arquitectura
 
-**Stack:** FastAPI + Vue 3 + PrimeVue · SQLite · Docker + Caddy
+**Stack:** FastAPI + Vue 3 + PrimeVue 4 · SQLite · Docker + Caddy
 
 ### Topologia (runtime)
 
@@ -65,63 +103,15 @@ data/
   ├── auth.db          # Usuaris globals
   └── {institucio}/
       ├── gestor.db    # Dades del centre
-      ├── *.xml        # Horari FET del centre
-      └── exports/     # PDFs generats
+      └── *.xml        # Horari FET del centre (els PDF no es desen: es generen i s'envien)
 ```
 
-### Backend (FastAPI)
+La sessió caduca després d'1 h sense activitat (es renova mentre s'hi treballa) i, com a màxim,
+24 h després d'entrar. Al frontend, les crides a l'API són només a `src/api/`, i `src/versioApp.js`
+consulta `version.json` per avisar de versions noves.
 
-- `main.py` — punt d'entrada, registra 18 routers a `/api/*`
-- `routes/` — endpoints per àrea funcional (substitucions, vigilàncies,
-  scheduler, informes, PDFs, auth, files, settings...)
-- `core/` — lògica de negoci: motor d'assignació automàtica de substituts i
-  vigilàncies, alliberats (`sense_classe`: qui no té classe a una hora) i
-  absències
-- `serveis/` — la lògica que criden les rutes: l'estat d'un dia
-  (`DiaEscolar`) i la regla de quan un substitut ja no pot ser-ho, generar
-  les substitucions d'un dia, marcar absències, cobertures dels vigilants,
-  i validar abans del PDF. Cap servei no depèn de `routes/`
-- `scheduler_engine/` — motor de planificació d'exàmens amb 3 generadors
-  (v2-intents, v2-backtrack, v3-SA Simulated Annealing) i model de
-  restriccions configurable
-- `export/` — exportadors PDF (substitucions, vigilàncies, intervals,
-  informes de direcció i professorat)
-- `repositories.py` + `models.py` — accés a dades SQLAlchemy
-- `auth/` — autenticació JWT amb cookie httpOnly; la sessió caduca després
-  d'1 h sense activitat (es renova mentre s'hi treballa) i com a màxim 24 h
-  després d'entrar
-- `usuaris/` — gestió d'usuaris (admin del centre i superadmin)
-- `prioritats/` — ordre i pes de les activitats per triar substituts i
-  «No substituir»
-- `absencia_coberta/` — absències cobertes: un professor absent que té les
-  classes cobertes a l'XML queda fora de l'horari dels dies de l'absència
-- `noms.py` — els noms de professors, assignatures i aules, sense espais al
-  principi ni al final (`migracions/noms_nets.py` hi adapta les dades desades)
-
-### Frontend (Vue 3)
-
-- Sense Vue Router: navegació per pestanyes amb PrimeVue TabView
-- 4 vistes principals: `SubstitucionsView`, `VigilanciesView`, `GrupsView`,
-  `SchedulerView` (planificador d'exàmens)
-- Composables a `views/scheduler/use*.js` per a la lògica de cada subàrea
-  del planificador (API, resultats, restriccions, slots, incidències)
-- i18n amb `vue-i18n`: traduccions a `locales/{ca,es,en,it}.json`
-- Pinia per a estat compartit (preparada però amb poc ús actual)
-
-### Regles de funcionament
-
-- Un professor queda lliure si el seu grup està marcat sense classe aquella
-  hora (exactament, també les agrupacions) o si ell està alliberat.
-- Només assignen substituts els botons «Genera pendents», «Regenera tot» i
-  «Reassigna» (a la validació abans del PDF). Els canvis del dia (alliberats, absències, absències cobertes)
-  treuen els substituts que ja no poden ser-ho i deixen la fila pendent, amb un
-  avís.
-- Un professor amb una absència coberta (té les classes cobertes a l'XML, per
-  un substitut o per altres professors) queda fora de tot durant el període:
-  ni substitueix, ni és substituït, ni vigila.
-
-Per al mapa de dependències complet, les regles en detall i el flux de la
-generació, veure [ARQUITECTURA.md](ARQUITECTURA.md).
+Els mòduls del backend i del frontend, les regles de funcionament i el flux de la generació són
+a [ARQUITECTURA.md](ARQUITECTURA.md).
 
 ---
 
@@ -129,7 +119,7 @@ generació, veure [ARQUITECTURA.md](ARQUITECTURA.md).
 
 Per provar l'aplicació amb les dades d'exemple incloses, sense Docker ni domini.
 
-**Requisits:** Python 3.10+ i Node.js 22+
+**Requisits:** Python 3.13 o posterior (Docker i la CI fan servir la 3.13) i Node.js 24 (o 22, a partir de la 22.13)
 
 ### 1. Clonar
 
@@ -149,13 +139,14 @@ pip install -r requirements.txt
 
 cp .env.example .env
 # Edita .env: posa rutes absolutes a DATA_DIR i AUTH_DB_PATH apuntant a
-# {ruta del projecte}/data i {ruta del projecte}/data/auth.db
+# {ruta del projecte}/data i {ruta del projecte}/data/auth.db. Les contrasenyes
+# (ADMIN_PASSWORD i les dels usuaris de mostra) han de tenir de 12 a 128 caràcters
 
-uvicorn main:app --reload --host 0.0.0.0 --port 8000
+uvicorn main:app --reload --host 127.0.0.1 --port 8000
 ```
 
 El backend crea automàticament les BDs (`auth.db` i `data/{APP_INSTITUCIO}/gestor.db`)
-al primer arrencat i, si encara no hi ha cap usuari, un super_admin segons
+a la primera arrencada i, si encara no hi ha cap usuari, un super_admin segons
 `ADMIN_USERNAME`/`ADMIN_PASSWORD` del `.env`.
 
 API disponible a `http://localhost:8000` · Documentació a `http://localhost:8000/docs`
@@ -167,28 +158,35 @@ En una altra terminal:
 
 ```bash
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 
-Obre `http://localhost:5173` i entra amb les credencials `super_admin` definides
-al `.env` del backend. El frontend en dev apunta al backend
-mitjançant el proxy de Vite.
+Obre `http://localhost:5173` i entra amb l'usuari `super_admin` i la contrasenya
+d'`ADMIN_PASSWORD` del `.env` del backend (`prova-local-superadmin`, si no l'has canviada).
+
+- **Si el port 8000 està ocupat**, arrenca el backend en un altre (`--port 8001`) i el frontend amb
+  `VITE_API_TARGET=http://localhost:8001 npm run dev`. Si el 5173 està ocupat, Vite en tria un
+  altre i l'escriu al terminal.
+- Si `npm ci` avisa que ha bloquejat l'script d'instal·lació d'`esbuild`, pots ignorar-ho.
 
 ### 4. Carregar les dades d'exemple
 
-Un cop dins, ves a **Configuració > Importar XML** i puja `data/exemple/teachers.xml`.
-És un horari d'exemple generat amb FET.
+Un cop dins, ves a **Configuració** (la roda dentada) **> Sistema i Fitxers > Horari de FET (.xml o .fet)** i puja
+`data/exemple/teachers.xml`, un horari d'exemple generat amb FET. Fins llavors, l'aplicació avisa que falta l'XML.
+
+Per veure com funciona, tria un dia laborable. A **Substitucions**, prem **Nova**, afegeix-hi una absència i tanca la finestra. Després, prem **Genera pendents**.
 
 ### 5. Proves (opcional)
 
 ```bash
 cd backend
 pip install -r requirements-dev.txt
+# els tests dels PDF necessiten pdftotext (Debian/Ubuntu: sudo apt-get install poppler-utils)
 pytest tests/
 ```
 
-Més de 700 tests sobre institucions temporals amb l'horari d'exemple; la
+Més de 2.900 tests sobre institucions temporals amb l'horari d'exemple; la
 majoria passen per l'API i comproven el que queda desat a la BD. Els de
 regressió del planificador fan servir també l'horari d'exemple.
 
@@ -203,8 +201,12 @@ i serveix l'app a `http://localhost:8080`.
 ```bash
 cp .env.example .env
 cp docker-compose.local.yml.example docker-compose.local.yml
+# El backend s'executa com a UID 10001 i ha d'escriure a data/
+sudo chown -R 10001:10001 data
+# Sense sudo (després, per esborrar data/ també caldrà fer-ho amb Docker):
+# docker run --rm -v "$PWD/data:/d" alpine chown -R 10001:10001 /d
 # Edita .env: genera SECRET_KEY (openssl rand -hex 32), posa COOKIE_SECURE=false
-# (cal per HTTP plain) i una ADMIN_PASSWORD
+# (cal per a HTTP sense xifrar), un ADMIN_USERNAME no evident i una ADMIN_PASSWORD
 
 docker compose -f docker-compose.local.yml up --build -d
 ```
@@ -232,15 +234,24 @@ cd fet-substitutions-manager
 cp .env.example .env
 cp Caddyfile.example Caddyfile
 cp docker-compose.yml.example docker-compose.yml
+# El backend s'executa com a UID 10001 i ha d'escriure a data/
+sudo chown -R 10001:10001 data
+# Sense sudo (després, per esborrar data/ també caldrà fer-ho amb Docker):
+# docker run --rm -v "$PWD/data:/d" alpine chown -R 10001:10001 /d
 ```
 
 Edita el `.env`:
 
 ```env
-SECRET_KEY=        # obligatòria — genera-la amb: openssl rand -hex 32
-APP_INSTITUCIO=nom_del_centre      # slug sense espais/accents
-ADMIN_INSTITUCIO=nom_del_centre    # idèntic a APP_INSTITUCIO
-ADMIN_PASSWORD=una-contrasenya-segura   # obligatòria al primer arrencada
+# Obligatòria, mínim 32 caràcters. Genera-la amb: openssl rand -hex 32
+SECRET_KEY=
+# El nom curt del centre, sense espais ni accents; el mateix a tots dos
+APP_INSTITUCIO=nom_del_centre
+ADMIN_INSTITUCIO=nom_del_centre
+# Obligatoris a la primera arrencada. El nom, que no sigui evident (admin, root,
+# super_admin... no s'accepten); la contrasenya, de 12 caràcters o més
+ADMIN_USERNAME=
+ADMIN_PASSWORD=
 ```
 
 Edita el `Caddyfile` i substitueix `el-teu-domini.exemple.com` pel teu domini real
@@ -256,22 +267,28 @@ Caddy obté el certificat TLS automàticament. L'aplicació estarà a
 `https://{el-teu-domini}`.
 
 L'aplicació **no arrenca** si falta `SECRET_KEY` o, en una instal·lació nova
-(sense cap usuari), `ADMIN_PASSWORD`. No tenen valor per defecte a propòsit: així
+(sense cap usuari), `ADMIN_USERNAME` o `ADMIN_PASSWORD`. No tenen valor per defecte a propòsit: així
 cap instal·lació queda oberta amb credencials que consten en aquest repositori.
 Si es perd l'accés del superadmin, es recupera amb `ADMIN_PASSWORD_RECUPERACIO`
-(vegeu `.env.example`), que cal treure de l'entorn després de fer-la servir.
+(vegeu `.env.example`), que cal treure de l'entorn després de fer-la servir. La
+contrasenya inicial i la de recuperació han de tenir de 12 a 128 caràcters i no poden
+ser el nom de l'usuari ni el del centre ni de les més conegudes.
 
 ### 3. Primer accés
 
-- Entra com a `super_admin` amb la contrasenya definida a `ADMIN_PASSWORD`
-- **Canvia la contrasenya** immediatament des de Configuració > Usuaris
-- Puja l'XML del teu centre (generat per [FET](https://lalescu.ro/liviu/fet/))
-  des de Configuració > Importar XML
+- Entra amb l'usuari i la contrasenya que has posat a `ADMIN_USERNAME` i `ADMIN_PASSWORD`
+- **Canvia la contrasenya** immediatament des de Perfil
+- Com que el centre encara no té horari, s'obre sol l'assistent de posada en marxa: puja-hi l'horari de
+  [FET](https://lalescu.ro/liviu/fet/) (l'XML dels professors o un `.fet` amb tot fixat), tria els docents i digues
+  quines activitats (guàrdies, reforços...) cobreixen classes. Després, tot es pot canviar a Configuració
+- Per afegir un altre centre, crea'l a Configuració > Institucions i, a Configuració > Usuaris, crea-hi un
+  usuari amb el rol Administrador. Quan hi entri, se li obrirà el mateix assistent
 
 ### Registre d'accessos
 
-Si activeu l'`access log` del proxy (vegeu `Caddyfile.example`), es desen
-adreces IP. L'exemple porta un termini de conservació configurable.
+`Caddyfile.example` activa un registre d'accessos (`access log`) amb les adreces IP
+escapçades i sense la query ni els noms de la URI, i en conserva com a màxim 10 fitxers
+rotats durant 30 dies (configurable).
 
 ### Actualitzacions
 
@@ -281,6 +298,13 @@ git pull
 docker compose up --build -d
 ```
 
+Si la versió nova porta una migració d'esquema, les bases de dades pendents no es
+poden fer servir fins que es migren (si és la d'autenticació, el backend no arrenca).
+Amb el backend aturat, feu una còpia de `data/` i feu servir `scripts.migra_esquemes`
+indicant totes les BD amb `--auth` i `--data` (`--comprova` i després
+`--aplica --backup-dir`; vegeu
+«Esquemes i configuració persistent» a [ARQUITECTURA.md](ARQUITECTURA.md)).
+
 ---
 
 ## Estructura del projecte
@@ -289,12 +313,11 @@ docker compose up --build -d
 fet-substitutions-manager/
 ├── backend/
 │   ├── main.py                # FastAPI app + startup
-│   ├── routes/                # Endpoints: substitucions, vigilancies, scheduler...
-│   ├── core/                  # Lògica de negoci (motor, alliberats, absències)
-│   ├── serveis/               # Lògica que criden les rutes (DiaEscolar, generació, PDF...)
-│   ├── scheduler_engine/      # Motor de planificació d'exàmens
+│   ├── substitucions/, vigilancies/, grups/, horari/, pdf/...
+│   │                          # Un paquet per mòdul: router, schemas, services, repositories
+│   ├── planificador/          # Planificador d'exàmens (motor/: el motor)
 │   ├── config/                # Configuració, constants, settings
-│   ├── repositories.py        # Accés a dades (SQLAlchemy)
+│   ├── schema_migrations/     # Migracions de l'esquema (Alembic)
 │   ├── requirements.txt
 │   ├── Dockerfile
 │   └── .env.example
@@ -303,6 +326,7 @@ fet-substitutions-manager/
 │   │   ├── App.vue
 │   │   ├── views/             # SubstitucionsView, VigilanciesView, SchedulerView...
 │   │   ├── components/        # Dialogs, navbar, etc.
+│   │   ├── ajuda/             # Text i captures de l'ajuda, ca/es/en/it
 │   │   └── locales/           # Traduccions ca/es/en/it
 │   ├── Dockerfile
 │   └── package.json
@@ -333,8 +357,18 @@ Totes les dades es troben a la carpeta `./data/`. Fes còpies periòdiques d'aqu
 
 ```bash
 # Exemple mínim amb rsync
-rsync -a /opt/gestor/data/ /backup/gestor-data/
+rsync -a /ruta/al/projecte/data/ /backup/gestor-data/
 ```
+
+---
+
+## Fet amb IA
+
+Un projecte de Martí Villaret Ausellé, desenvolupat amb IA (Claude Code).
+També s'han fet amb IA les traduccions i l'ajuda, i hi pot haver errors: qualsevol correcció és benvinguda,
+a [Issues](https://github.com/mrtvillaret/fet-substitutions-manager/issues).
+
+El programa en si no fa servir IA: assigna les substitucions amb regles i càlculs, i no envia dades a cap servei d'IA.
 
 ---
 

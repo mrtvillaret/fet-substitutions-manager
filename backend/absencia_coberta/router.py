@@ -14,6 +14,7 @@ from absencia_coberta.schemas import (
 from auth.dependencies import require_admin
 from auth.domain import UsuariActual
 from dependencies import get_db
+from parametres import IdFila
 
 router = APIRouter(prefix="/api/absencies-cobertes", tags=["Absències cobertes"])
 
@@ -29,24 +30,22 @@ def crea_absencia_coberta(
     db: Session = Depends(get_db),
     current_user: UsuariActual = Depends(require_admin),
 ):
-    resultat = services.crea(
-        db, current_user.institucio, absencia.professor, absencia.data_inici, absencia.data_final, absencia.motiu
-    )
-    return {"success": True, "message": "Absència coberta afegida", **resultat}
+    resultat = services.crea(db, current_user.institucio, absencia.professor, absencia.data_inici, absencia.data_final)
+    return {"success": True, **resultat}
 
 
 @router.put("/{absencia_id}", response_model=DesadaResponse, response_model_exclude_unset=True)
 def edita_absencia_coberta(
-    absencia_id: int,
+    absencia_id: IdFila,
     canvis: EdicioAbsenciaCobertaRequest,
     db: Session = Depends(get_db),
     current_user: UsuariActual = Depends(require_admin),
 ):
     resultat = services.edita(db, current_user.institucio, absencia_id, **canvis.model_dump())
-    return {"success": True, "message": "Absència coberta actualitzada", **resultat}
+    return {"success": True, **resultat}
 
 
 @router.delete("/{absencia_id}", response_model=EsborradaResponse)
-def esborra_absencia_coberta(absencia_id: int, db: Session = Depends(get_db)):
+def esborra_absencia_coberta(absencia_id: IdFila, db: Session = Depends(get_db)):
     services.esborra(db, absencia_id)
-    return {"success": True, "message": "Absència coberta eliminada"}
+    return {"success": True}

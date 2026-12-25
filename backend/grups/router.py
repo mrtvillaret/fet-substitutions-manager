@@ -11,14 +11,20 @@ Rutes del mòdul de grups: només HTTP; la lògica, a services.py.
 - /api/grups-amagats: els grups que el centre amaga
 - /api/prioritats/activitats-alliberables: les activitats sense grup que es
   poden alliberar
+- /api/config/abreviatures: les abreviatures de grups (p. ex. «1-BAT-AB» per
+  «1-BAT-A,1-BAT-B»)
 """
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
+from auth.dependencies import require_admin
 from dependencies import dia_de_la_peticio, dia_del_calendari, get_db
 from grups import services
 from grups.schemas import (
+    AbreviaturaCreadaResponse,
+    AbreviaturaDesadaResponse,
+    AbreviaturesResponse,
     ActivitatsAlliberables,
     ActivitatsAlliberablesDesadesResponse,
     ActivitatsAlliberablesResponse,
@@ -27,14 +33,16 @@ from grups.schemas import (
     CanviPeriodeResponse,
     DiaDesatResponse,
     DiaResponse,
+    EdicioAbreviaturaRequest,
     GrupsAmagatsDesatsResponse,
     GrupsAmagatsRequest,
     GrupsAmagatsResponse,
+    NovaAbreviaturaRequest,
     ReforcResponse,
 )
+from horari.domain import Dia
 from noms import NomNet
-from routes.parametres import DataISO
-from serveis.dia import Dia
+from parametres import Data, IdFila
 
 router = APIRouter(prefix="/api/grups", tags=["Grups Sense Classe"])
 router_admin = APIRouter()
@@ -55,35 +63,36 @@ def afegeix_canvi_periode(canvi: CanviPeriode, db: Session = Depends(get_db)):
 
 @router.get("/reforcos/{activitat}", response_model=ReforcResponse)
 def franges_activitat_per_defecte(
-    activitat: NomNet, data: DataISO, db: Session = Depends(get_db), dia_peticio: Dia = Depends(dia_de_la_peticio)
+    activitat: NomNet,
+    db: Session = Depends(get_db),
+    dia_peticio: Dia = Depends(dia_de_la_peticio),
+    # Conserva les dues entrades «missing» del 422 si falta la consulta.
+    _data: str = Query(alias="data"),
 ):
     """Per a una activitat «alliberada fins que tingui alumnes» (p.ex. Reforç):
     les franges de la setmana de cada professor que la fa, i si en aquella data
     ja tenen alumnes."""
-    return services.franges_reforc(db, dia_peticio.horari, activitat, data)
+    return services.franges_reforc(db, dia_peticio.horari, activitat, dia_peticio.data)
 
 
 # ===== La taula d'un dia =====
 
 
 @router.get("/{data}", response_model=DiaResponse)
-def obtenir_grups_sense_classe(
-    data: DataISO, db: Session = Depends(get_db), dia_peticio: Dia = Depends(dia_de_la_peticio)
-):
+def obtenir_grups_sense_classe(db: Session = Depends(get_db), dia_peticio: Dia = Depends(dia_de_la_peticio)):
     """Grups sense classe, professors i activitats alliberats d'una data, i el
     que cal per mostrar la taula (GrupsView.vue)."""
-    return services.dades_del_dia(db, dia_peticio, data)
+    return services.dades_del_dia(db, dia_peticio)
 
 
 @router.put("/{data}", response_model=DiaDesatResponse, response_model_exclude_unset=True)
-def desar_grups_sense_classe(data: DataISO, payload: AlliberatsDia, db: Session = Depends(get_db)):
+def desar_grups_sense_classe(data: Data, payload: AlliberatsDia, db: Session = Depends(get_db)):
     """Desa el que es marca aquell dia i reconcilia les substitucions (treu
     els substituts que ja no poden fer-les; no n'assigna de nous)."""
     resultat = services.desa_dia(db, data, payload.grups, payload.professors, payload.activitats, payload.ocupats)
     return {
         "success": True,
         "substituts_trets": resultat["substituts_trets"],
-        "message": f"Grups sense classe actualitzats per {data}",
         "total_hores": resultat["total_hores"],
         "total_grups": resultat["total_grups"],
         "total_professors": resultat["total_professors"],
@@ -129,3 +138,51 @@ def get_activitats_alliberables(db: Session = Depends(get_db), dia_calendari: Di
 )
 def set_activitats_alliberables(dades: ActivitatsAlliberables, db: Session = Depends(get_db)):
     return {"success": True, **services.desa_activitats_alliberables(db, dades.activitats, dades.per_defecte)}
+
+
+# Abreviatures de grups (configuració d'exàmens; les URL de sempre)
+
+
+@router_admin.get("/api/config/abreviatures", tags=["Configuració Exàmens"], response_model=AbreviaturesResponse)
+def get_abreviatures(db: Session = Depends(get_db)):
+    """Retorna totes les abreviatures de grups"""
+    return {"abreviatures": services.abreviatures(db)}
+
+
+@router_admin.post("/api/config/abreviatures", tags=["Configuració Exàmens"], response_model=AbreviaturaCreadaResponse)
+def create_abreviatura(
+    abreviatura: NovaAbreviaturaRequest, db: Session = Depends(get_db), current_user=Depends(require_admin)
+):
+    """Crea una nova abreviatura"""
+    grups_originals = abreviatura.grups_originals
+    abreviatura_text = abreviatura.abreviatura
+    abreviatura_id = services.crea_abreviatura(db, current_user.institucio, grups_originals, abreviatura_text)
+    return {
+        "success": True,
+        "id": abreviatura_id,
+    }
+
+
+@router_admin.put(
+    "/api/config/abreviatures/{abreviatura_id}", tags=["Configuració Exàmens"], response_model=AbreviaturaDesadaResponse
+)
+def update_abreviatura(
+    abreviatura_id: IdFila,
+    abreviatura: EdicioAbreviaturaRequest,
+    db: Session = Depends(get_db),
+    current_user=Depends(require_admin),
+):
+    """Actualitza una abreviatura existent"""
+    services.edita_abreviatura(
+        db, current_user.institucio, abreviatura_id, abreviatura.grups_originals, abreviatura.abreviatura
+    )
+    return {"success": True}
+
+
+@router_admin.delete(
+    "/api/config/abreviatures/{abreviatura_id}", tags=["Configuració Exàmens"], response_model=AbreviaturaDesadaResponse
+)
+def delete_abreviatura(abreviatura_id: IdFila, db: Session = Depends(get_db), current_user=Depends(require_admin)):
+    """Elimina una abreviatura"""
+    services.esborra_abreviatura(db, current_user.institucio, abreviatura_id)
+    return {"success": True}

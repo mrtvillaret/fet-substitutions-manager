@@ -50,12 +50,12 @@ const emit = defineEmits(['update:modelValue', 'change'])
 
 <style scoped>
 .selector-vigilant__buit {
-  color: var(--text-color-secondary, #9ca3af);
+  color: var(--text-color-secondary);
 }
 
 .selector-vigilant__opcio {
-  padding: 0.5rem;
-  border-radius: 4px;
+  padding: var(--espai-2);
+  border-radius: var(--radi-petit);
   font-weight: 500;
 }
 

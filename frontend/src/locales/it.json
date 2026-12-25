@@ -1,7 +1,7 @@
 {
   "app": {
-    "title": "📚 Gestore Sostituzioni",
-    "footer": "FastAPI + Vue 3 Prototype | FET Substitution Manager",
+    "title": "Gestore Sostituzioni",
+    "footer": "Gestore delle Sostituzioni FET",
     "login": {
       "title": "Gestore Sostituzioni",
       "subtitle": "Accedi per continuare",
@@ -9,10 +9,12 @@
       "password": "Password",
       "submit": "Accedi",
       "error": "Nome utente o password non validi",
-      "rateLimit": "🕐 Troppi tentativi di accesso. Riprova tra un minuto.",
-      "rateLimitWithWait": "🕐 Troppi tentativi di accesso. Riprova tra {seconds} secondi.",
+      "rateLimitWithWait": "Troppi tentativi di accesso. Riprova tra {seconds} secondi.",
       "sessionExpired": "La sessione è stata chiusa per inattività. Accedi di nuovo.",
-      "sessionClosed": "La sessione è stata chiusa da un altro dispositivo. Accedi di nuovo."
+      "canRetry": "Puoi riprovare ad accedere.",
+      "sessionClosed": "La sessione è stata chiusa da un altro dispositivo. Accedi di nuovo.",
+      "demoTitle": "Prova la demo",
+      "demoNote": "La demo è pubblica e condivisa e si reimposta ogni notte. I dati sono inventati. All'interno è in inglese: l'amministratore può cambiarlo in Impostazioni > Sistema e File."
     },
     "errors": {
       "title": "Errore",
@@ -23,6 +25,8 @@
     "nav": {
       "prevDay": "Giorno precedente",
       "nextDay": "Giorno successivo",
+      "today": "Oggi",
+      "goToday": "Vai a oggi",
       "selectDate": "Seleziona data",
       "teachers": "Docenti",
       "hours": "Ore",
@@ -34,19 +38,63 @@
       "profile": "Profilo",
       "help": "Aiuto",
       "logout": "Esci",
+      "stopProgram": "Chiudi il programma",
       "pdfToday": "PDF di oggi",
       "course": "Anno scolastico della data selezionata",
-      "courseNone": "Fuori da qualsiasi anno"
+      "courseNone": "Fuori dall'anno scolastico"
     },
     "tabs": {
       "substitucions": "Sostituzioni",
-      "grups": "Gruppi e docenti liberi",
-      "vigilancies": "Vigilanze"
+      "grups": "Gruppi e docenti liberati",
+      "vigilancies": "Sorveglianze"
+    },
+    "stopped": {
+      "title": "Il programma è fermo",
+      "text": "Puoi chiudere questa scheda; per tornare, apri il programma."
     },
     "newVersion": "È disponibile una nuova versione dell'applicazione.",
-    "reload": "Aggiorna"
+    "reload": "Aggiorna",
+    "footerLliure": "software libero"
+  },
+  "assistent": {
+    "sample": "Provalo con un orario di esempio",
+    "title": "Per iniziare",
+    "step": "Passo {n} di 3",
+    "next": "Avanti",
+    "back": "Indietro",
+    "finish": "Inizia",
+    "school": "Nome della scuola",
+    "schoolHint": "Compare in alto nei PDF.",
+    "noTeacher": "Seleziona almeno un docente.",
+    "activities": "Attività senza classe",
+    "activitiesHelp": "Sono le ore che non sono lezione: ore a disposizione, riunioni, potenziamento… Indica quali servono per coprire una lezione e in che ordine. Chi resta libero perché la sua classe è fuori viene sempre prima.",
+    "none": "In questo orario non ce n'è nessuna: il programma potrà proporre solo chi resta libero perché la sua classe è fuori. Gli altri si possono scegliere a mano.",
+    "activity": "Attività",
+    "covers": "Può coprire una lezione?",
+    "needsCover": "Se manca chi la svolge, va coperta",
+    "option0": "No",
+    "option1": "Sì, prima scelta",
+    "option2": "Sì, seconda scelta",
+    "option3": "Sì, terza scelta",
+    "done": "Tutto pronto",
+    "doneTeachers": "{n} docente nel gestionale. | {n} docenti nel gestionale.",
+    "doneActivities": "Coprono lezioni, in ordine: {llista}.",
+    "doneNoActivities": "Nessuna attività copre lezioni: verrà proposto solo chi resta libero perché la sua classe è fuori.",
+    "doneStart": "Per iniziare, scegli il giorno in alto e, in «Sostituzioni», premi «Nuovo» e indica chi è assente e in quali ore. Poi, «Genera mancanti».",
+    "doneChange": "Tutto si può cambiare in Impostazioni: i docenti in «Sistema e File», le attività in «Priorità».",
+    "later": "Mancano dei passi",
+    "laterText": "Puoi completarli in Impostazioni: i docenti in «Sistema e File», le attività in «Priorità»."
   },
   "common": {
+    "rowGone": "Questa riga non esiste più; è stata ricaricata",
+    "roles": {
+      "super_admin": "Amministratore globale",
+      "admin": "Amministratore",
+      "user": "Utente"
+    },
+    "filterOptions": "Filtra le opzioni",
+    "showPassword": "Mostra la password",
+    "hidePassword": "Nascondi la password",
     "save": "Salva",
     "cancel": "Annulla",
     "close": "Chiudi",
@@ -56,24 +104,31 @@
     "new": "Nuovo",
     "total": "Totale",
     "actions": "Azioni",
-    "comments": "💬 Osservazioni",
+    "rowActions": "Invio o Spazio: azioni della riga",
+    "comments": "Osservazioni",
     "commentsPlaceholder": "Osservazioni...",
-    "status": "⚡ Stato",
-    "hour": "🕐 Ora",
-    "subject": "📖 Materia",
-    "group": "🎓 Gruppo",
+    "status": "Stato",
+    "hour": "Ora",
+    "subject": "Materia",
+    "group": "Gruppo",
     "room": "Aula",
     "selectOption": "-- Seleziona --",
     "inactive": "inattivo",
     "none": "(nessuno)",
     "noneDash": "—",
     "all": "Tutti",
-    "empty": "(vuoto)",
+    "empty": "Ore senza attività",
     "loadingConfig": "Caricamento configurazione...",
     "loading": "Caricamento...",
     "error": "Errore",
     "warning": "Avviso",
     "xmlMissing": "Carica un file XML dell'orario per continuare.",
+    "noTimetable": {
+      "title": "Prima serve l'orario",
+      "upload": "Caricate l'XML dei docenti esportato da FET (termina in _teachers.xml) o il file .fet con tutte le attività fissate.",
+      "ask": "Non c'è ancora nessun orario. Chiedete all'amministrazione della scuola di caricarlo.",
+      "button": "Carica l'orario"
+    },
     "saved": "Salvato",
     "added": "Aggiunto",
     "updated": "Aggiornato",
@@ -83,22 +138,17 @@
     "created": "Creato",
     "uploading": "Caricamento file...",
     "uploaded": "Caricato",
-    "downloading": "Download in corso...",
     "detected": "Rilevato",
-    "duplicate": "Duplicato",
     "reload": "Ricarica",
-    "download": "Scarica",
     "upload": "Carica",
     "load": "Carica",
     "confirmation": "Conferma",
     "confirmDelete": "Conferma eliminazione",
     "continue": "Sì, continua",
     "closeAnyway": "Sì, chiudi",
-    "discard": "Sì, scarta",
-    "unsavedChanges": "⚠️ Modifiche non salvate",
+    "unsavedChanges": "Modifiche non salvate",
     "unsavedChangesTitle": "Modifiche non salvate",
     "unsavedChangesPrompt": "Ci sono modifiche non salvate. Vuoi chiudere comunque?",
-    "unsavedChangesSwitchDay": "Ci sono modifiche non salvate. Vuoi scartarle e cambiare giorno?",
     "unsavedChangesQuestion": "Ci sono modifiche non salvate del {dia}. Vuoi salvarle?",
     "dontSave": "Non salvare",
     "moreItems": "... e altri {count}",
@@ -108,7 +158,20 @@
       "reload": "Ricarica",
       "overwrite": "Sovrascrivi"
     },
-    "noData": "Nessun dato"
+    "noData": "Nessun dato",
+    "availability": {
+      "onLeave": "IN CONGEDO",
+      "absent": "assente ({tipus})",
+      "had": "aveva {assignatura}",
+      "released": "liberato (aveva {assignatura} - {grup})",
+      "free": "libero",
+      "alreadyAssigned": "[GIÀ ASSEGNATO]",
+      "substituting": "[SOSTITUZIONE]",
+      "owner": "TITOLARE {tipus}",
+      "releasedMark": "[liberato]",
+      "onLeaveMark": "[IN CONGEDO]",
+      "supervisingMark": "[SORVEGLIANZA]"
+    }
   },
   "profile": {
     "title": "Profilo",
@@ -130,13 +193,8 @@
     "otherSessionsError": "Impossibile chiudere le altre sessioni."
   },
   "config": {
-    "title": "⚙️ Impostazioni generali",
+    "title": "Impostazioni generali",
     "tabs": {
-      "system": "🔧 Sistema e file",
-      "groups": "👥 Gruppi e abbreviazioni",
-      "absences": "🔄 Assenze coperte",
-      "priorities": "🎯 Priorità",
-      "users": "👤 Utenti",
       "systemLine1": "Sistema e",
       "systemLine2": "File",
       "groupsLine1": "Gruppi e",
@@ -151,7 +209,6 @@
       "dataLine2": "dati"
     },
     "system": {
-      "institution": "Istituto",
       "institutionPlaceholder": "Nome dell'istituto",
       "logoLabel": "Logo dell'istituto",
       "logoPlaceholder": "Seleziona un logo...",
@@ -159,10 +216,12 @@
       "logoHint": "Formati consentiti: PNG, JPG",
       "language": "Lingua dell'interfaccia",
       "languagePlaceholder": "Seleziona lingua",
-      "xmlLabel": "File XML di FET",
-      "xmlPlaceholder": "Seleziona un file XML...",
-      "xmlUpload": "Carica file XML",
-      "xmlHint": "File XML generato da FET con l'orario",
+      "xmlLabel": "Orario di FET (.xml o .fet)",
+      "xmlPlaceholder": "Seleziona un file .xml o .fet...",
+      "xmlUpload": "Carica l'orario",
+      "xmlHint": "Uno di questi due: l'XML dei docenti esportato da FET (termina in _teachers.xml) o un .fet con tutte le attività fissate, quello che FET salva quando genera l'orario (termina in _data_and_timetable.fet) o il tuo, se ha già tutto fissato",
+      "fetNoPujat": "L'orario non è stato caricato",
+      "fetMes": "e altre {n}",
       "xmlDemoWarning": "Ambiente demo: non caricare orari con dati reali della tua scuola. Tutto ciò che inserisci è visibile ad altri visitatori e viene cancellato ogni giorno alle 4:00.",
       "demoBannerTitle": "Ambiente demo",
       "demoBannerText": "I dati vengono ripristinati ogni giorno alle 4:00. Altre persone potrebbero usarlo contemporaneamente e vedere ciò che inserisci. Non inserire dati personali reali.",
@@ -173,39 +232,96 @@
       "xmlEnd": "Data di fine",
       "xmlSaved": "Versione XML salvata",
       "xmlDeleted": "Versione XML eliminata",
-      "lastTeacher": "Ultimo docente da considerare",
-      "allTeachers": "Tutti i docenti",
-      "lastTeacherHintLine1": "Limita l'elenco dei docenti disponibili fino a questo (incluso).",
-      "lastTeacherHintLine2": "Utile per escludere docenti supplenti o assistenti.",
-      "generatedPdfs": "PDF generati",
-      "noPdfs": "Nessun PDF generato",
+      "docents": {
+        "titol": "Docenti del gestionale",
+        "resum": "{n} di {total} docenti dell'orario",
+        "tria": "Scegli",
+        "hint": "Quelli che togli non compaiono in nessuna parte del gestionale: né nelle sostituzioni, né nelle assenze, né nelle sorveglianze.",
+        "ajuda": "Deseleziona i nomi dell'orario che non sono docenti della scuola o che non vanno considerati.",
+        "cerca": "Cerca un docente",
+        "cap": "Nessun docente corrisponde alla ricerca",
+        "seguents": "Togli anche il successivo | Togli anche i {n} successivi",
+        "nousTitol": "Nuovi docenti nell'orario",
+        "nousAjuda": "Questi nomi prima non c'erano. Deseleziona quelli che non devono comparire nel gestionale.",
+        "desDe": "dal {data}"
+      },
       "logoUploaded": "Logo caricato",
+      "xmlReviewSummary": "Da rivedere {dies} giorni: {substitucions} sostituzioni e {vigilancies} problemi di sorveglianza.",
+      "xmlReviewInfo": "Verifica con il nuovo XML. Le assegnazioni salvate vengono conservate; questo avviso è solo informativo.",
+      "xmlReviewDetails": "Mostra o nascondi i dettagli per giorno",
       "uploadingFile": "Caricamento di {name}",
-      "openingPdf": "Apertura di {name}",
-      "pdfDeleted": "PDF {name} eliminato correttamente",
       "institutionCode": "Codice istituto",
       "institutionCodeHint": "Identificatore interno (non modificabile).",
       "institutionName": "Istituto",
       "institutionNamePlaceholder": "Nome visualizzato dell'istituto",
       "institutionNameHint": "Nome mostrato agli utenti.",
-      "xmlEffectiveFrom": "Efficace dal",
+      "xmlEffectiveFrom": "In vigore dal",
       "xmlEffectiveHint": "Lascia vuoto per applicarlo da oggi. Imposta una data futura per preparare l'orario del prossimo anno senza sostituire quello attuale.",
       "xmlUseCourseStart": "Usa l'inizio dell'anno {nom}",
       "xmlScheduled": "Orario programmato: entra in vigore il {data}. L'orario attuale rimane invariato.",
-      "xmlCourseDesync": "L'anno {curs} inizia il {inici}, ma l'orario in vigore in quella data è entrato in vigore il {xmlInici} (anno precedente). Carica il nuovo orario efficace dal {inici}.",
+      "xmlCourseDesync": "L'anno {curs} inizia il {inici}, ma l'orario in vigore in quella data è entrato in vigore il {xmlInici} (anno precedente). Carica il nuovo orario in vigore dal {inici}.",
       "xmlFixDesync": "Preparalo",
-      "futureSchedule": "C'è un nuovo orario che sarà in vigore dal {data}. Fino ad allora si usa quello attuale (e, per date successive, il nuovo)."
+      "futureSchedule": "C'è un nuovo orario che sarà in vigore dal {data}. Fino ad allora si usa quello attuale (e, per date successive, il nuovo).",
+      "xmlRevisioTitol": "Controlla l'orario prima di caricarlo",
+      "xml_dies_desconeguts": "Questi nomi di giorno dell'orario non sono riconosciuti: {noms}. Le lezioni di quei giorni non saranno considerate. Annulla e, in FET, dai a ogni giorno il nome completo.",
+      "xml_dies_que_falten": "Questo orario non ha questi giorni: {dies}. In quei giorni non ci saranno lezioni né sostituzioni, e in Sorveglianze tutti risulteranno liberi. Se è un errore dell'esportazione di FET, annulla ed esporta di nuovo l'orario.",
+      "xml_dies_per_ordre": "I nomi dei giorni di questo orario non vengono riconosciuti: saranno letti in ordine (il primo, lunedì; il secondo, martedì...). Se non è così, annulla e indica in FET il nome di ogni giorno.",
+      "xmlPujaIgualment": "Caricalo comunque",
+      "xmlAbsForaTitol": "Assenze coperte di docenti che non sono nel nuovo orario e che iniziano quando sarà già in vigore:",
+      "xmlAbsFora": "{professor}: dal {inici} al {final}",
+      "xmlAbsForaAjuda": "Controllale in «Assenze coperte»: se il docente se n'è andato, eliminale; se ha cambiato nome, modificale.",
+      "xmlAbsATancarTitol": "Assenze coperte di docenti che non sono nel nuovo orario: possono terminare il giorno prima che entri in vigore.",
+      "xmlAbsATancar": "{professor}: fino al {abans} → fino al {data}",
+      "xmlAbsATancarAjuda": "Se qualcuno ha cambiato nome nell'XML, non chiuderle: modifica l'assenza con il nome nuovo in «Assenze coperte».",
+      "xmlAbsTancaBoto": "Chiudi queste assenze",
+      "xmlAbsTancaConfirm": "Le assenze dell'elenco termineranno il giorno prima che entri in vigore il nuovo orario. Vuoi continuare?",
+      "xmlAbsTancades": "È stata chiusa {n} assenza coperta. | Sono state chiuse {n} assenze coperte.",
+      "xmlIdenticalCurrent": "XML identico a quello attuale; non è stata creata una nuova versione",
+      "xmlIdenticalPrevious": "XML identico al precedente; è stata creata la versione iniziale",
+      "xmlUploaded": "File '{name}' caricato correttamente",
+      "diferencies": {
+        "titol": "Cosa cambia rispetto all'orario precedente (in vigore dal {data})",
+        "nota": "Confrontato come lo legge l'applicazione (solo i docenti del gestionale).",
+        "cap": "Nessuna differenza con l'orario precedente.",
+        "noComparades": "L'orario è stato salvato, ma non è stato possibile confrontarlo con il precedente (il suo file non si può leggere).",
+        "resum": "{total}: {detall}",
+        "total": "{count} modifica | {count} modifiche",
+        "primers": "Mostra le prime modifiche",
+        "baixa": "Scarica tutte le differenze (CSV)",
+        "baixaVersio": "Differenze con la versione precedente (CSV)",
+        "recomptes": {
+          "professor_afegit": "{count} docente nuovo | {count} docenti nuovi",
+          "professor_retirat": "{count} docente rimosso | {count} docenti rimossi",
+          "dia_afegit": "{count} giorno nuovo | {count} giorni nuovi",
+          "dia_tret": "{count} giorno rimosso | {count} giorni rimossi",
+          "hora_afegida": "{count} ora nuova | {count} ore nuove",
+          "hora_treta": "{count} ora rimossa | {count} ore rimosse",
+          "activitat_nova": "{count} attività nuova | {count} attività nuove",
+          "activitat_treta": "{count} attività rimossa | {count} attività rimosse",
+          "activitat_canviada": "{count} attività modificata | {count} attività modificate"
+        },
+        "canvis": {
+          "professor_afegit": "Docente nuovo",
+          "professor_retirat": "Docente rimosso",
+          "dia_afegit": "Giorno nuovo",
+          "dia_tret": "Giorno rimosso",
+          "hora_afegida": "Ora nuova",
+          "hora_treta": "Ora rimossa",
+          "activitat_nova": "Attività nuova",
+          "activitat_treta": "Attività rimossa",
+          "activitat_canviada": "Attività modificata"
+        }
+      }
     },
     "groups": {
-      "detectedLabel": "Gruppi rilevati dall'XML",
       "detectButton": "Rileva gruppi",
       "detectHint": "Clicca \"Rileva gruppi\" per caricare i gruppi dall'XML",
       "abbrevLabel": "Abbreviazioni dei gruppi",
-      "addAbbrev": "➕ Aggiungi abbreviazione",
+      "addAbbrev": "Aggiungi abbreviazione",
+      "addAbbrevTitle": "Aggiungi abbreviazione",
       "noAbbrev": "Nessuna abbreviazione configurata",
       "abbrevHint": "Le abbreviazioni semplificano la visualizzazione dei gruppi combinati (es. \"1-ESO-A,1-ESO-B\" → \"1-ESO-AB\")",
-      "editAbbrevTitle": "✏️ Modifica abbreviazione",
-      "addAbbrevTitle": "➕ Aggiungi abbreviazione",
+      "editAbbrevTitle": "Modifica abbreviazione",
       "originalGroups": "Gruppi originali",
       "selectGroups": "Seleziona gruppi...",
       "selectGroupsHint": "Seleziona i gruppi da abbreviare.",
@@ -217,7 +333,7 @@
       "abbrevDeleted": "Abbreviazione eliminata correttamente",
       "detectedCount": "Rilevato {count} gruppo dall'XML | Rilevati {count} gruppi dall'XML",
       "groupsLabel": "Gruppi della scuola",
-      "hideHint": "Vengono mostrati tutti i gruppi dell'orario. Clicca su quelli che NON vuoi nei \"gruppi senza lezione\" (es. primaria o infanzia) per nasconderli. Quelli nascosti sono barrati.",
+      "hideHint": "Vengono mostrati tutti i gruppi dell'orario. Clicca su quelli che il gestore non deve considerare (es. primaria o infanzia) per nasconderli. Quelli nascosti sono barrati: non compaiono nei \"gruppi senza lezione\" e le loro lezioni non vengono sostituite.",
       "xmlContext": "Configurazione rispetto all'orario in vigore il {data}",
       "xmlVersion": "versione del {versio}",
       "showAllBtn": "Mostra tutti",
@@ -229,15 +345,13 @@
     "absences": {
       "count": "1 assenza coperta | {count} assenze coperte",
       "none": "Nessuna assenza coperta",
-      "hint": "Un'assenza coperta è quella di un docente le cui lezioni sono coperte nell'XML, da un supplente o da altri docenti della scuola. Durante il periodo, l'assente non sostituisce, non viene sostituito, non sorveglia e non compare come disponibile. Al salvataggio, da oggi in poi vengono rimosse le assenze, le sorveglianze e le supplenze che avesse.",
-      "editTitle": "✏️ Modifica l'assenza coperta",
-      "addTitle": "➕ Aggiungi un'assenza coperta",
+      "hint": "Un'assenza coperta è quella di un docente le cui lezioni sono coperte nell'XML, da un supplente o da altri docenti della scuola. Durante il periodo, l'assente non sostituisce, non viene sostituito, non sorveglia e non compare come disponibile. Al salvataggio, da oggi in poi vengono rimosse le assenze, le sorveglianze e le sostituzioni che avesse.",
+      "editTitle": "Modifica l'assenza coperta",
+      "addTitle": "Aggiungi un'assenza coperta",
       "teacher": "Docente",
       "selectTeacher": "Seleziona docente",
       "startDate": "Data di inizio",
       "endDate": "Data di fine",
-      "reasonOptional": "Motivo (facoltativo)",
-      "reasonPlaceholder": "es. congedo, formazione…",
       "updated": "Assenza coperta aggiornata correttamente",
       "added": "Assenza coperta aggiunta correttamente",
       "noSubstituteTitle": "Sembra che manchi il supplente nell'XML",
@@ -248,65 +362,69 @@
         "absence": "assenza eliminata",
         "vigilance": "sorveglianza senza sorvegliante ({tipus})"
       },
-      "startsInPast": "L'assenza coperta inizia prima di oggi. Verranno rimosse le assenze, le sorveglianze e le supplenze da oggi in poi."
+      "startsInPast": "L'assenza coperta inizia prima di oggi. Verranno rimosse le assenze, le sorveglianze e le sostituzioni da oggi in poi."
     },
     "priorities": {
       "introLine1": "Configura l'ordine e i pesi delle categorie di priorità per assegnare le sostituzioni.",
       "introLine2": "Ordine più basso = priorità più alta. Peso più alto = probabilità più alta all'interno della categoria.",
-      "orderTitle": "📋 Ordine delle categorie di priorità",
-      "moveUp": "⬆️ Sposta su",
-      "moveDown": "⬇️ Sposta giù",
-      "addCategory": "➕ Aggiungi categoria",
+      "orderTitle": "Ordine delle categorie di priorità",
+      "moveUp": "Sposta su",
+      "moveDown": "Sposta giù",
+      "addCategory": "Aggiungi categoria",
       "moveUpHint": "Aumenta la priorità della categoria selezionata",
       "moveDownHint": "Diminuisci la priorità della categoria selezionata",
       "order": "Ordine",
       "active": "Attiva",
       "categories": "Categorie (separate da virgola)",
-      "weightsTitle": "⚖️ Pesi casuali per categoria",
+      "weightsTitle": "Pesi casuali per categoria",
       "weightsHint": "Peso più alto = probabilità più alta. Esempio: peso 3 = tripla probabilità rispetto al peso 1",
+      "weightSuffix": " peso",
       "categoryHeader": "▼ Categoria {index}: {items}",
       "deleteSubject": "Elimina materia",
-      "freeHint": "ℹ️ \"libero\" viene assegnato automaticamente ai docenti con gruppi senza lezione",
-      "addSubjectToCategory": "➕ Aggiungi materia alla categoria {index}",
-      "noSubstTitle": "🚫 Attività non sostituibili",
+      "freeHint": "ℹ️ \"liberato\" viene assegnato automaticamente ai docenti con gruppi senza lezione",
+      "addSubjectToCategory": "Aggiungi materia alla categoria {index}",
+      "noSubstTitle": "Attività non sostituibili",
       "noSubstHint": "Elenco di attività/materie che NON vengono sostituite automaticamente",
       "noSubstWithGroupWarning": "{activitats} ha un gruppo nell'orario vigente: quando manca chi la svolge, il gruppo resterà senza docente, perché l'ora non comparirà in Sostituzioni. | {activitats} hanno un gruppo nell'orario vigente: quando manca chi le svolge, i gruppi resteranno senza docente, perché quelle ore non compariranno in Sostituzioni.",
       "noSubstEmptyHint": "Corrisponde alle ore dell'XML che non hanno nessuna attività",
+      "noSubstChangeDate": "Data delle modifiche",
+      "noSubstChangeDateHint": "Le attività che aggiungi o togli valgono da questa data (per impostazione predefinita, oggi). I giorni precedenti non cambiano.",
+      "noSubstPastDateWarning": "Questa data è passata: cambierà le statistiche da questa data e le righe che si vedono in Sostituzioni in quei giorni.",
+      "noSubstUntil": "(fino al {data})",
+      "noSubstFrom": "(dal {data})",
       "freeableTitle": "Attività che si possono liberare",
-      "freeableHint": "Attività senza gruppo (es. Recupero, un team docente) che compaiono come righe in «Gruppi e docenti liberi». Liberarne una libera i docenti che la svolgono a quell'ora, per un giorno o a partire da un giorno.",
-      "freeableDefault": "libera finché non ha studenti",
-      "freeableDefaultHint": "Se selezionato (es. Recupero), chi svolge l'attività è libero senza segnare nulla; in «Gruppi e docenti liberi» si segnano le fasce che hanno già studenti.",
+      "freeableHint": "Attività senza gruppo (es. Recupero, un team docente) che compaiono come righe in «Gruppi e docenti liberati». Liberarne una libera i docenti che la svolgono a quell'ora, per un giorno o a partire da un giorno.",
+      "freeableDefault": "liberata finché non ha studenti",
+      "freeableDefaultHint": "Se selezionato (es. Recupero), chi svolge l'attività è liberato senza segnare nulla; in «Gruppi e docenti liberati» si segnano le fasce che hanno già studenti.",
       "noSubstCount": "{count} materia | {count} materie",
-      "generateAllDaysPDF": "📄 Genera PDF per tutti i giorni",
+      "generateAllDaysPDF": "Genera PDF per tutti i giorni",
       "pdfGenerated": "PDF generato correttamente",
       "startDate": "Dal giorno",
       "startDateHint": "(vuoto = data del calendario)",
-      "saveAll": "💾 Salva tutte le priorità",
+      "saveAll": "Salva tutte le priorità",
       "addNoSubstTitle": "Materie senza sostituzione",
       "selectSubjectXml": "Seleziona materia dall'XML",
       "selectSubjectPlaceholder": "Seleziona una materia...",
-      "customSubjectHint": "Puoi digitare un nome personalizzato se non è nell'elenco",
-      "addCategoryTitle": "➕ Aggiungi nuova categoria",
+      "addCategoryTitle": "Aggiungi nuova categoria",
       "subjectsComma": "Materie (separate da virgola)",
-      "categoryPlaceholder": "es. Potenziamento, libero",
+      "categoryPlaceholder": "es. Recupero, liberato",
       "subjectsCommaHint": "Separa più materie con virgole",
       "addSubjectTitle": "Materie nella categoria {index}",
       "categoryAdded": "Categoria aggiunta con {count} materia | Categoria aggiunta con {count} materie",
       "deleteCategoryConfirm": "Eliminare la categoria {index} con {count} materia? | Eliminare la categoria {index} con {count} materie?",
       "categoryDeleted": "Categoria eliminata",
-      "subjectDuplicate": "\"{subject}\" esiste già nella categoria {index}",
-      "subjectAdded": "\"{subject}\" aggiunto alla categoria {index}",
       "categoryUpdated": "Categoria {index} aggiornata",
       "synthHint": "\"alliberat\" (docenti di gruppi senza lezione) viene aggiunto all'elenco così puoi selezionarlo.",
       "deleteSubjectConfirm": "Eliminare \"{subject}\" dalla categoria {index}?",
       "subjectDeleted": "Materia \"{subject}\" eliminata",
-      "noSubstAdded": "Materia aggiunta a nessuna sostituzione",
-      "noSubstUpdated": "Elenco di non sostituibili aggiornato",
-      "noSubstDeleted": "Materia rimossa da nessuna sostituzione",
-      "availableListTitle": "📝 Elenco docenti disponibili",
+      "noSubstUpdated": "«Non sostituire» aggiornato",
+      "noSubstDeleted": "Attività rimossa da «Non sostituire»",
+      "availableListTitle": "Elenco docenti disponibili",
       "availableListHint": "Genera un PDF con i docenti disponibili per tutti i giorni, un foglio per giorno",
       "freeableFilter": "Filtra attività…",
-      "freeableNone": "Nessuna attività senza gruppo nell'orario"
+      "freeableNone": "Nessuna attività senza gruppo nell'orario",
+      "notInTimetable": "Non è nell'orario in vigore: nessun docente ce l'ha nell'orario di questa data",
+      "notInTimetableCount": "Nessuna attività fuori orario | {n} attività non è nell'orario in vigore (in grigio) | {n} attività non sono nell'orario in vigore (in grigio)"
     },
     "errors": {
       "loadConfig": "Impossibile caricare la configurazione",
@@ -324,10 +442,9 @@
       "deleteNoSubst": "Impossibile eliminare la materia",
       "detectGroups": "Impossibile rilevare i gruppi",
       "uploadXml": "Impossibile caricare il file",
-      "loadPdfs": "Impossibile caricare l'elenco dei PDF",
-      "downloadPdf": "Impossibile scaricare il PDF",
-      "deletePdf": "Impossibile eliminare il PDF",
-      "generatePDF": "Impossibile generare il PDF"
+      "generatePDF": "Impossibile generare il PDF",
+      "downloadDifferences": "Non è stato possibile scaricare le differenze",
+      "closeAbsences": "Non è stato possibile chiudere tutte le assenze coperte; quelle mancanti sono nell'elenco"
     },
     "users": {
       "title": "Gestione utenti",
@@ -337,6 +454,7 @@
       "username": "Nome utente",
       "password": "Password",
       "passwordOptional": "Lascia vuoto per mantenere quella attuale",
+      "ownPasswordInProfile": "La tua password si cambia dal Profilo.",
       "role": "Ruolo",
       "institucio": "Istituto",
       "active": "Attivo",
@@ -359,7 +477,10 @@
     },
     "confirm": {
       "deleteXmlTitle": "Elimina versione XML",
-      "deleteXmlMessage": "Vuoi eliminare la versione {path}?"
+      "deleteXmlMessage": "Vuoi eliminare la versione {path}?",
+      "deleteXmlTeachers": "C'è {n} docente con dati che è solo in questo orario: | Ci sono {n} docenti con dati che sono solo in questo orario:",
+      "deleteXmlWithTeachers": "Elimina anche tutti i loro dati",
+      "deleteXmlTeachersHint": "Spuntalo solo se l'orario è stato caricato per errore. Altrimenti i dati si conservano, e in «Gestione dati» puoi rinominarli o eliminarli uno a uno."
     },
     "institutions": {
       "title": "Istituti",
@@ -373,12 +494,9 @@
       "inactive": "Inattivo",
       "deactivate": "Disattiva",
       "activate": "Attiva",
-      "delete": "Elimina",
       "deactivateTitle": "Disattiva istituto",
       "activateTitle": "Attiva istituto",
-      "deleteTitle": "Elimina istituto",
       "deactivateMessage": "Questo disattiverà {slug}. Digita {confirm} per confermare.",
-      "deleteMessage": "Questo eliminerà definitivamente {slug}. Digita {confirm} per confermare.",
       "confirmLabel": "Conferma",
       "confirmMismatch": "La conferma non corrisponde.",
       "saved": "Istituto salvato.",
@@ -402,76 +520,109 @@
       "editTitle": "Modifica anno scolastico",
       "loadError": "Impossibile caricare gli anni scolastici",
       "saveError": "Impossibile salvare l'anno scolastico",
-      "deleteConfirm": "Eliminare l'anno “{nom}”? Nessun dato di sostituzioni o vigilanze verrà rimosso."
+      "deleteConfirm": "Eliminare l'anno “{nom}”? Nessun dato di sostituzioni o sorveglianze verrà rimosso."
     },
     "dataManagement": {
-      "title": "Elimina dati per intervallo",
-      "description": "Elimina in modo irreversibile ogni traccia di dati di un intervallo di date (di solito, un anno scolastico intero): supplenze, sorveglianze, gruppi liberati e assenze coperte, PDF esportati, versioni XML interamente comprese nell'intervallo e le date e l'ultimo orario del pianificatore degli esami. Prima analizza cosa verrebbe cancellato; poi conferma per eseguirlo.",
+      "title": "Eliminare per date",
+      "description": "Cerca cosa c'è salvato in un intervallo (di solito, un anno scolastico intero), spunta cosa vuoi eliminare e conferma. Non si può annullare.",
       "startDate": "Data di inizio",
       "endDate": "Data di fine",
       "analyze": "Analizza",
-      "manifestTitle": "Cosa verrebbe eliminato ({start} → {end})",
-      "substitutions": "Record",
-      "vigilances": "Vigilanze",
+      "manifestTitle": "Cosa c'è dal {start} al {end}",
+      "substitutions": "Sostituzioni",
+      "vigilances": "Sorveglianze",
       "freedGroups": "Gruppi liberati",
       "absences": "Assenze coperte",
-      "pdfsToDelete": "PDF da eliminare",
-      "pdfsManual": "PDF per revisione manuale (report)",
-      "xmlAffected": "Versioni XML interessate:",
+      "xmlAffected": "Orari (XML)",
       "xmlOpen": "aperta (attiva)",
-      "xmlKept": "mantenuta (bloccata)",
-      "xmlWillDelete": "verrà eliminata",
-      "purgeButton": "Elimina definitivamente",
       "nothingToDelete": "Nulla da eliminare in questo intervallo.",
-      "confirmHeader": "Conferma eliminazione irreversibile",
-      "confirmMessage": "Questo eliminerà {bd} record del DB, {pdf} PDF e {xml} versioni XML dall'intervallo {start} → {end}. Questa azione NON può essere annullata. Continuare?",
-      "accept": "Sì, elimina",
-      "reject": "Annulla",
-      "resultSuccess": "Eliminazione completata ({start} → {end}): {bd} record del DB, {pdf} PDF e {xml} versioni XML eliminati.",
+      "confirmMessage": "Dal {start} al {end} verrà eliminato: {what}. Non si può annullare.",
+      "resultSuccess": "Fatto. Registrazioni eliminate: {bd}. Orari eliminati: {xml}.",
       "resultErrors": "Con errori: {errors}",
-      "errorSummary": "Errore",
-      "successSummary": "Eliminazione completata",
-      "successDetail": "{n} record eliminato | {n} record eliminati",
-      "warnXmlActive": "La versione XML che inizia il {start} è quella ATTIVA (copre il presente). Viene mantenuta bloccata: eliminarla lascerebbe l'app senza orario.",
-      "warnXmlExtends": "La versione XML {start} → {end} si estende oltre l'intervallo. Viene mantenuta bloccata per evitare di interessare date fuori da esso.",
-      "warnPdfsManual": "{n} PDF (report di direzione/personale) non ha una data nel nome e NON verrà eliminato automaticamente; rivedilo manualmente. | {n} PDF (report di direzione/personale) non hanno una data nel nome e NON verranno eliminati automaticamente; rivedili manualmente.",
-      "anonTitle": "Rinomina docente",
-      "anonDescription": "Rinomina un docente non più presente nell'orario (inattivo) per rimuovere la sua identità dai record storici, mantenendo i conteggi. Copre il diritto alla cancellazione.",
-      "anonSelect": "Docente da anonimizzare",
-      "anonNewName": "Nuovo nome",
-      "anonNoInactive": "Nessun docente inattivo da anonimizzare.",
-      "anonHint": "Solo docenti inattivi. Per modificare un docente attivo, modificalo in FET e reimporta.",
+      "warnXmlActive": "È l'orario in uso oggi: non si può eliminare.",
+      "warnXmlExtends": "Copre anche giorni fuori dall'intervallo: non si può eliminare da qui.",
       "anonButton": "Rinomina",
-      "anonConfirmHeader": "Conferma rinomina",
-      "anonConfirmMessage": "«{old}» verrà rinominato in «{new}» in tutti i record. Continuare?",
-      "anonSuccessSummary": "Docente rinominato",
-      "anonSuccessDetail": "{n} record aggiornato | {n} record aggiornati",
-      "anonAccept": "Sì, rinomina",
       "course": "Anno scolastico",
       "coursePlaceholder": "Scegli un anno scolastico per compilare le date",
       "plannerDates": "Date scelte nel pianificatore",
+      "unusedTeachers": "Docenti che non compaiono più da nessuna parte",
       "plannerLast": "Ultimo orario del pianificatore ({start} → {end})",
-      "warnAbsenceExtends": "L'assenza coperta di {prof} ({start} → {end}) si estende oltre l'intervallo e verrà cancellata per intero.",
-      "warnPlannerExtends": "L'ultimo orario del pianificatore ({start} → {end}) si estende oltre l'intervallo e verrà cancellato per intero.",
-      "resultPlanner": "Pianificatore: {n} data rimossa. | Pianificatore: {n} date rimosse.",
-      "resultPlannerLast": "È stato cancellato anche l'ultimo orario salvato."
+      "warnAbsenceExtends": "Quella di {prof} ({start} → {end}) esce dall'intervallo e verrebbe eliminata per intero.",
+      "warnPlannerExtends": "L'orario esce dall'intervallo e verrebbe eliminato per intero.",
+      "resultPlanner": "Anche i dati del pianificatore degli esami.",
+      "nVersions": "{n} orario (XML) | {n} orari (XML)",
+      "resultTeachers": "Docenti che non comparivano più da nessuna parte e sono stati tolti dall'elenco: {names}.",
+      "byTeacherTitle": "Per docente",
+      "byTeacherDescription": "Cosa c'è salvato di ogni docente. Rinominarlo conserva le registrazioni e le statistiche senza l'identità: è consigliato per chi ha lavorato nella scuola. Eliminarlo del tutto è per i nomi entrati per errore.",
+      "rule": "Si possono scegliere solo i docenti che non sono nell'orario di oggi né in uno futuro.",
+      "ruleCount": "Ora: {n} si possono scegliere e {blocked} no (quelli con il lucchetto).",
+      "ruleWhy": "Un docente ancora nell'orario ricomparirebbe da solo: per toglierlo o cambiargli il nome, fallo in FET e carica il nuovo orario.",
+      "ruleUnreadable": "L'orario di oggi o uno futuro non si può leggere. Finché non viene ricaricato non si sa chi c'è, e non si può scegliere nessun docente.",
+      "teacher": "Docente",
+      "whatIsSaved": "Cosa c'è salvato",
+      "noRecords": "Nessuna registrazione",
+      "inOldTimetables": "È anche negli orari vecchi del {dates}",
+      "oldTimetablesHint": "Gli orari vecchi (XML) salvati e le osservazioni scritte a mano conservano i nomi: per toglierli del tutto, elimina anche quegli orari in «Eliminare per date».",
+      "locked": {
+        "avui": "Nell'orario di oggi",
+        "futur": "Nell'orario del {data}",
+        "illegible": "Non si sa se è nell'orario"
+      },
+      "renameSelected": "Rinomina ({n})",
+      "deleteSelected": "Elimina ({n})",
+      "renameHeader": "Rinominare docenti",
+      "renameHint": "Il nuovo nome compare in tutte le registrazioni. Se il docente è nell'ultimo orario salvato del pianificatore, quell'orario viene eliminato.",
+      "renamed": "{n} docente rinominato | {n} docenti rinominati",
+      "deleteHeader": "Eliminare definitivamente",
+      "deleteAccept": "Sì, elimina",
+      "deleteMessage": "Verranno eliminati del tutto: {names}. Spariscono le loro assenze e preferenze; le sostituzioni e sorveglianze che facevano, e gli esami di cui erano titolari, restano senza nome. Le statistiche cambieranno. Non si può annullare.",
+      "deletedTeachers": "{n} docente eliminato ({rows} registrazioni) | {n} docenti eliminati ({rows} registrazioni)",
+      "leftoversTitle": "Resti",
+      "leftoversDescription": "Quello che è rimasto senza uso. Anche i nomi senza dati se ne vanno da soli, una volta al giorno e ogni volta che si elimina qualcosa.",
+      "noLeftovers": "Non c'è nessun resto.",
+      "orphanFiles": "File di orario che non sono di nessuna versione",
+      "orphanFilesHint": "Vengono da orari già eliminati: il gestore non li usa, ma contengono i nomi dei docenti.",
+      "fileTeachers": "{n} docente | {n} docenti",
+      "deleteLeftoversMessage": "Verranno eliminati, senza poter annullare: nomi, {teachers}; file, {files}.",
+      "deletedLeftovers": "Nomi: {teachers}. File: {files}.",
+      "records": {
+        "substitucions_absent": "{n} assenza | {n} assenze",
+        "substitucions_substitut": "{n} sostituzione fatta | {n} sostituzioni fatte",
+        "vigilancies": "{n} sorveglianza | {n} sorveglianze",
+        "baixes": "{n} assenza coperta | {n} assenze coperte",
+        "costos_examens": "{n} costo nel pianificatore | {n} costi nel pianificatore",
+        "examens_titular": "titolare di {n} esame | titolare di {n} esami",
+        "propostes_descartades": "{n} proposta di esame scartata | {n} proposte di esame scartate",
+        "alliberaments": "{n} liberazione | {n} liberazioni",
+        "limits_examens": "limite di giorni nel pianificatore | limite di giorni nel pianificatore",
+        "horari_estricte": "orario rigido nel pianificatore | orario rigido nel pianificatore",
+        "quota_candidats": "candidato {n} volta a sostituire | candidato {n} volte a sostituire",
+        "ultim_horari": "è nell'ultimo orario del pianificatore | è nell'ultimo orario del pianificatore"
+      },
+      "show": "Quali docenti si mostrano",
+      "selectVisible": "Scegli tutti quelli visibili",
+      "lastActivity": "Ultima attività",
+      "filter": {
+        "fora": "Non più nell'orario ({n})",
+        "horari": "Nell'orario ({n})",
+        "tots": "Tutti ({n})"
+      },
+      "noTeachers": "Non ce n'è nessuno."
     }
   },
   "groups": {
-    "title": "🎓 Gruppi e docenti liberi",
+    "title": "Gruppi e docenti liberati",
     "instructionsLine1": "Seleziona gruppi e ore in cui NON hanno lezione.",
-    "instructionsLine2": "💡 Clicca sul nome del gruppo per attivare/disattivare tutte le ore.",
-    "instructionsTeachers": "👤 Se una fascia ha più docenti (es. un'opzionale), clicca l'icona per liberarne solo alcuni; il gruppo ha comunque lezione.",
+    "instructionsLine2": "Clicca sul nome del gruppo per attivare/disattivare tutte le ore.",
+    "instructionsTeachers": "Se una fascia ha più docenti (es. un'opzionale), clicca l'icona per liberarne solo alcuni; il gruppo ha comunque lezione.",
     "noClassesDay": "In questo giorno non ci sono lezioni nell'orario: niente da liberare.",
     "all": "Tutti",
     "none": "Nessuno",
-    "eso": "ESO",
-    "batx": "Liceo",
     "groupClass": "Gruppo/Classe",
     "summary": "Totale: {groups} gruppi in {hours} ore",
-    "teachersTitle": "Docenti liberi",
+    "teachersTitle": "Docenti liberati",
     "freeTeachersTitle": "Libera solo alcuni docenti",
-    "teachersHint": "Seleziona i docenti che restano senza studenti. Contano come liberi per supplenze e sorveglianze; gli altri hanno comunque lezione.",
+    "teachersHint": "Seleziona i docenti che restano senza studenti. Contano come liberati per sostituzioni e sorveglianze; gli altri hanno comunque lezione.",
     "activitiesHeader": "Attività",
     "groupsHeader": "Gruppi",
     "reforcTitle": "{activitat}: fasce con studenti",
@@ -479,76 +630,78 @@
     "reforcViewWeek": "Settimana",
     "reforcOnlyPending": "Solo chi ha fasce senza studenti",
     "reforcSummary": "{amb} di {total} fasce hanno già studenti",
-    "reforcLegendFree": "verde: senza studenti (libero)",
+    "reforcLegendFree": "verde: senza studenti (liberato)",
     "reforcLegendBusy": "blu: con studenti",
     "reforcHistory": "Storico",
-    "reforcRowHint": "Chi la svolge è libero finché la fascia non ha studenti.",
+    "reforcRowHint": "Chi la svolge è liberato finché la fascia non ha studenti.",
     "reforcManage": "Fasce con studenti…",
     "reforcTodayRow": "↳ oggi",
     "reforcTodayTitle": "Chi svolge questa fascia; chi ha studenti si può liberare solo oggi",
-    "reforcTodayHint": "Selezionato: libero oggi (con la priorità di libero). Non selezionato: oggi fa il recupero; se serve, resta disponibile con la priorità del recupero.",
-    "reforcHint": "Finché una fascia non ha studenti, il docente è libero. Scegli il docente e clicca la fascia per indicare che ha studenti a partire dalla data indicata (o per liberarla di nuovo).",
+    "reforcTodayHint": "Selezionato: liberato oggi (con la priorità di «liberato»). Non selezionato: oggi fa il recupero; se serve, resta disponibile con la priorità del recupero.",
+    "reforcHint": "Finché una fascia non ha studenti, il docente è liberato. Scegli il docente e clicca la fascia per indicare che ha studenti a partire dalla data indicata (o per liberarla di nuovo).",
     "reforcPickTeacher": "Scegli il docente",
     "reforcFrom": "A partire dal",
     "reforcBusy": "con studenti",
-    "reforcFree": "libero",
-    "reforcFreeNoStudents": "senza studenti (libero)",
+    "reforcFree": "liberato",
+    "reforcFreeNoStudents": "senza studenti (liberato)",
     "reforcSince": "dal {data}",
-    "reforcMakeFree": "Clicca per liberarla di nuovo a partire dalla data indicata",
-    "reforcMakeBusy": "Clicca per indicare che ha studenti a partire dalla data indicata",
+    "reforcMakeFree": "Fai clic per liberarla di nuovo a partire dalla data indicata",
+    "reforcMakeBusy": "Fai clic per indicare che ha studenti a partire dalla data indicata",
     "errors": {
       "load": "Errore nel caricamento della configurazione dei gruppi",
       "save": "Impossibile salvare la configurazione"
-    }
+    },
+    "toggleHour": "Seleziona o deseleziona tutti i gruppi alle {hora}",
+    "toggleGroup": "Seleziona o deseleziona tutte le ore di {grup}"
   },
   "substitutions": {
-    "title": "📋 Gestione sostituzioni",
+    "title": "Gestione sostituzioni",
     "actions": {
-      "generatePending": "Genera in sospeso",
+      "generatePending": "Genera mancanti",
       "generatePendingHint": "Assegna solo le sostituzioni in sospeso, mantenendo quelle esistenti",
       "regenerateAll": "Rigenera tutto",
       "regenerateAllHint": "Rigenera tutte le sostituzioni da zero seguendo l'ordine di priorità",
       "savePdf": "Genera PDF",
-      "savePdfHint": "Genera un PDF completo della giornata (sostituzioni + vigilanze)",
+      "savePdfHint": "Genera un PDF completo della giornata (sostituzioni + sorveglianze)",
       "deleteAbsences": "Elimina le assenze di {professor}",
       "manageAbsences": "Gestisci assenze docenti",
-      "addNew": "Nuovo"
+      "retry": "Riprova",
+      "guardOrder": "Docenti a disposizione",
+      "guardOrderHint": "Esporta la tabella settimanale dei disponibili di ogni fascia, in ordine di priorità (ODT o HTML)"
     },
     "stats": {
       "substitutionsLabel": "sostituzioni",
-      "vigilanciesLabel": "vigilanze",
+      "vigilanciesLabel": "sorveglianze",
       "assigned": "Assegnate",
       "pending": "In sospeso"
     },
     "empty": {
       "title": "Nessuna sostituzione per questa data",
-      "hint": "Clicca \"➕ Nuovo\" per aggiungerne una"
+      "hint": "Clicca \"Nuovo\" per aggiungerne una"
     },
     "columns": {
-      "absentTeacher": "👤 Docente assente",
-      "substitute": "🔄 Supplente",
+      "absentTeacher": "Docente assente",
+      "substitute": "Supplente",
       "pickSubstitute": "Scegli un supplente..."
     },
     "status": {
-      "assigned": "✓ Assegnata",
-      "pending": "⏳ In sospeso"
+      "assigned": "Assegnata",
+      "pending": "In sospeso"
     },
     "range": {
       "onlyToday": "Solo oggi",
       "until": "Fino al",
       "summary": "{count} giorno scolastico | {count} giorni scolastici",
-      "daysRegistered": "giorni registrati per {teacher}"
+      "daysRegistered": "giorni registrati per {teacher}",
+      "endMissing": "Scegli la data finale",
+      "endBefore": "La data finale non può essere precedente a quella iniziale",
+      "partial": "Salvati: {desats}. Non è stato possibile salvare: {fallats}"
     },
     "dialogs": {
       "absences": {
-        "title": "📋 Gestisci assenze",
-        "absentTeacher": "👤 Docente assente *",
+        "title": "Gestisci assenze",
         "selectTeacher": "Seleziona docente...",
-        "absentHours": "🕐 Ore di assenza *",
-        "selectHours": "Seleziona ore...",
         "hoursHint": "Materia e gruppo verranno caricati automaticamente dall'orario del docente",
-        "isService": "Servizio",
-        "emptyWarning": "⚠️ Se non viene selezionata nessuna ora, tutte le assenze di questo docente verranno rimosse",
         "absentTeacherLabel": "Docente assente *",
         "normalHoursLabel": "Ore di assenza",
         "normalBadge": "Normale",
@@ -558,51 +711,55 @@
         "selectAll": "Tutte",
         "todayAbsences": "Assenze di oggi:",
         "addAbsence": "+ Aggiungi assenza",
-        "covered": "🔄 coperta",
-        "coveredUntil": "🔄 coperta fino al {data}"
+        "saveChanges": "Salva le modifiche",
+        "covered": "coperta",
+        "coveredUntil": "coperta fino al {data}",
+        "hourWithClass": "ha lezione",
+        "hourAtSchool": "a scuola senza lezione",
+        "outOfSchool": "fuori dalla scuola"
       },
       "pdfValidation": {
-        "criticalTitle": "⚠️ Rilevati problemi critici - Esportare il PDF?",
-        "warningTitle": "📋 Rilevati avvisi - Esportare il PDF?",
+        "criticalTitle": "Rilevati problemi importanti - Esportare il PDF?",
+        "warningTitle": "Rilevati avvisi - Esportare il PDF?",
         "detectedIssues": "Problemi rilevati:",
-        "critical": "🚨 CRITICI:",
-        "warnings": "⚠️ AVVISI:",
-        "appliedChanges": "🔄 MODIFICHE APPLICATE:",
+        "critical": "Problemi importanti:",
+        "warnings": "AVVISI:",
+        "appliedChanges": "MODIFICHE APPLICATE:",
         "totalIssues": "Totale: {count} problema rilevato | Totale: {count} problemi rilevati",
-        "continueQuestion": "🔍 Vuoi continuare con l'esportazione del PDF?",
+        "showInformational": "Mostra {count} informativo | Mostra {count} informativi",
+        "confirmImportant": "Confermo di voler stampare con problemi importanti.",
+        "continueQuestion": "Vuoi continuare con l'esportazione del PDF?",
         "reassign": "Riassegna"
       },
       "pdf": {
-        "title": "📄 Esporta PDF completo",
+        "title": "Esporta PDF completo",
         "includeContent": "Contenuto da includere",
         "substitutions": "Sostituzioni",
-        "vigilancies": "Vigilanze",
+        "vigilancies": "Sorveglianze",
         "blankRows": "Lascia spazio per scrivere a mano",
-        "blankRowsHint": "Mostra le ore in cui possono servire supplenze (lezioni con gruppi visibili o attività non in «Non sostituire») con righe vuote, per aggiungerne a mano dopo la stampa.",
-        "selectAtLeastOne": "⚠️ Devi selezionare almeno un tipo di contenuto (sostituzioni o vigilanze)",
+        "blankRowsHint": "Mostra le ore in cui possono servire sostituzioni (lezioni con gruppi visibili o attività non in «Non sostituire») con righe vuote, per aggiungerne a mano dopo la stampa.",
+        "selectAtLeastOne": "Devi selezionare almeno un tipo di contenuto (sostituzioni o sorveglianze)",
         "selectAtLeastOneShort": "Devi selezionare almeno un tipo di contenuto",
         "generate": "Genera PDF"
       }
     },
     "confirm": {
-      "regenerateAllMessage": "⚠️ Questo rigenererà tutte le sostituzioni da zero seguendo l'ordine di priorità.\n\nTutte le assegnazioni attuali andranno perse.\n\nVuoi continuare?",
+      "regenerateAllMessage": "Questo rigenererà tutte le sostituzioni da zero seguendo l'ordine di priorità.\n\nTutte le assegnazioni attuali andranno perse.\n\nVuoi continuare?",
       "regenerateAllTitle": "Conferma rigenerazione",
       "regenerateAllAccept": "Sì, rigenera",
-      "deleteAbsenceMessage": "Vuoi eliminare l'assenza di {teacher} alle {hour}?",
       "deleteAllAbsencesMessage": "Vuoi eliminare tutte le assenze di {teacher}?",
       "deleteAbsenceTitle": "Conferma eliminazione",
       "moveTitle": "Spostare il supplente",
-      "moveMessage": "{name} sostituisce già {absent} alle {hora}. Vuoi spostarlo qui? La supplenza di {absent} resterà in sospeso.",
+      "moveMessage": "{name} sostituisce già {absent} alle {hora}. Vuoi spostarlo qui? La sostituzione di {absent} resterà in sospeso.",
       "moveAccept": "Sposta"
     },
     "messages": {
       "substituteAssigned": "Supplente assegnato: {name}",
       "commentSaved": "Osservazione salvata correttamente",
-      "absenceDeleted": "Assenza di {teacher} alle {hour} eliminata",
       "allAbsencesDeleted": "Tutte le assenze di {teacher} eliminate",
       "absencesSaved": "Assenze di {teacher} aggiornate",
-      "vigilanciesUnassignedTitle": "Vigilanze aggiunte alle sostituzioni",
-      "vigilanciesUnassignedDetail": "È stata creata {count} sostituzione di VIGILANZA per coprire i turni d'esame del docente assente. | Sono state create {count} sostituzioni di VIGILANZA per coprire i turni d'esame del docente assente.",
+      "vigilanciesUnassignedTitle": "Sorveglianze aggiunte alle sostituzioni",
+      "vigilanciesUnassignedDetail": "È stata creata {count} sostituzione di SORVEGLIANZA per coprire i turni d'esame del docente assente. | Sono state create {count} sostituzioni di SORVEGLIANZA per coprire i turni d'esame del docente assente.",
       "pdfGeneratedTitle": "PDF generato",
       "pdfGeneratedDetail": "Scaricato il PDF completo per il {date}",
       "reassignSubstitutionsTitle": "Sostituzioni riassegnate",
@@ -610,11 +767,15 @@
       "reassignDoneTitle": "Riassegnazione completata",
       "reassignDoneDetail": "Ci sono ancora problemi. Rivedi l'elenco.",
       "operationWarnings": "L'operazione è terminata con avvisi",
-      "substituteMoved": "{name} è stato spostato qui; la supplenza di {absent} è in sospeso"
+      "substituteMoved": "{name} è stato spostato qui; la sostituzione di {absent} è in sospeso",
+      "generatedFor": "Sostituzioni generate per {dia}: {assignades}, {pendents}",
+      "regeneratedFor": "Sostituzioni rigenerate per {dia}: {assignades}, {pendents}",
+      "assignedCount": "{count} assegnata | {count} assegnate",
+      "uncoveredCount": "{count} senza copertura | {count} senza copertura"
     },
     "senseCobertura": "Non coperta",
-    "pendentsSenseCobertura": "{n} non coperte",
     "errors": {
+      "loadAvailable": "Impossibile caricare le sostituzioni e i supplenti disponibili.",
       "generatePending": "Impossibile generare le sostituzioni in sospeso",
       "regenerateAll": "Impossibile rigenerare le sostituzioni",
       "updateSubstitute": "Impossibile aggiornare il supplente",
@@ -631,52 +792,84 @@
       "classe": "ha lezione con {grup}",
       "absent": "è assente",
       "baixa": "ha un'assenza coperta",
-      "vigilancia": "sorveglia un esame"
+      "vigilancia": "ha una sorveglianza",
+      "fora_horari": "non è nell'orario di quel giorno"
     },
     "table": {
-      "rowsInBlock": "{count} supplenza | {count} supplenze",
-      "sortByCourse": "Ordina per anno",
+      "rowsInBlock": "{count} sostituzione | {count} sostituzioni",
+      "sortByCourse": "Ordina per classe",
       "sortByTeacher": "Ordina per docente assente"
+    },
+    "avisos": {
+      "cobertures_vigilants_fallides": "Non è stato possibile generare le coperture delle lezioni dei sorveglianti. Controlla le sostituzioni in sospeso.",
+      "absents_fora_de_l_horari": "Sono state tolte le assenze di docenti che non sono nell'orario di questo giorno: {professors}"
+    },
+    "guardOrder": {
+      "title": "Docenti a disposizione",
+      "hint": "Scegli cosa compare nella tabella della settimana. Le categorie seguono l'ordine di Priorità e quelle disattivate compaiono in corsivo; all'interno di ciascuna, seleziona un'attività e spostala con le frecce.",
+      "activities": "Attività",
+      "teachers": "Docenti",
+      "all": "Tutte",
+      "none": "Nessuna",
+      "inactive": "disattivata",
+      "hours": "{n} h/settimana",
+      "abbreviationOf": "Abbreviazione di {nom}",
+      "format": "Formato del file",
+      "saveDefaults": "Salva come valori predefiniti",
+      "defaultsSaved": "La selezione, l'ordine e le abbreviazioni sono quelli della scuola per la prossima volta",
+      "export": "Esporta",
+      "landscape": "Orizzontale",
+      "portrait": "Verticale",
+      "moveUp": "Sposta su l'attività selezionata",
+      "moveDown": "Sposta giù l'attività selezionata",
+      "hiddenActivities": "{n} attività di Priorità non ha nessuna ora questa settimana | {n} attività di Priorità non hanno nessuna ora questa settimana",
+      "showDone": "Mostra le sostituzioni fatte (fascia/totale)",
+      "showShare": "Mostra la quota spettante (fatte / quota)",
+      "showFormer": "Includi chi non c'è più"
     }
   },
   "examConfig": {
-    "title": "⚡ Configurazione esami",
+    "title": "Configurazione esami",
     "tabs": {
-      "import": "📥 Importa",
-      "levels": "📊 Livelli",
-      "groups": "👥 Gruppi",
-      "subjects": "📖 Materie",
-      "rooms": "🚪 Aule",
-      "assignments": "📝 Assegnazioni",
-      "affinities": "🧭 Affinità"
+      "import": "Importa",
+      "levels": "Livelli",
+      "groups": "Gruppi",
+      "subjects": "Materie",
+      "rooms": "Aule",
+      "assignments": "Assegnazioni",
+      "affinities": "Affinità"
     },
     "levels": {
       "count": "{count} livello | {count} livelli",
       "empty": "Nessun livello configurato",
-      "hint": "I livelli definiscono la struttura organizzativa (1-ESO, 2-ESO, 1-BACH, ecc.)",
-      "addTitle": "➕ Aggiungi livello",
+      "hint": "I livelli definiscono la struttura organizzativa (1-ESO, 2-ESO, 1-BACH, ecc.) L'ordine di questo elenco è quello del pianificatore (calendario ed editor).",
+      "addTitle": "Aggiungi livello",
       "codeLabel": "Codice del livello",
       "codePlaceholder": "es. 3-BACH, CFGM, ecc.",
       "added": "Livello aggiunto correttamente",
       "deleted": "Livello eliminato correttamente",
-      "deleteConfirmMessage": "Vuoi eliminare il livello \"{code}\"? Verranno rimosse anche le sue materie e i suoi gruppi."
+      "deleteConfirmMessage": "Vuoi eliminare il livello \"{code}\"? Verranno rimosse anche le sue materie e i suoi gruppi.",
+      "usedByAssignments": "C'è 1 assegnazione che usa questo livello. Vuoi eliminare anche quella? | Ci sono {count} assegnazioni che usano questo livello. Vuoi eliminare anche quelle?",
+      "moveUp": "Sposta il livello su",
+      "moveDown": "Sposta il livello giù"
     },
     "groups": {
       "selectLevel": "Seleziona livello",
       "empty": "Nessun gruppo per questo livello",
       "selectLevelHint": "Seleziona un livello per vedere i gruppi",
-      "addTitle": "➕ Aggiungi gruppo",
+      "addTitle": "Aggiungi gruppo",
       "codeLabel": "Codice del gruppo",
       "codePlaceholder": "es. 1-ESO-A",
       "added": "Gruppo aggiunto correttamente",
       "deleted": "Gruppo eliminato correttamente",
-      "deleteConfirmMessage": "Vuoi eliminare il gruppo \"{code}\"?"
+      "deleteConfirmMessage": "Vuoi eliminare il gruppo \"{code}\"?",
+      "usedByAssignments": "C'è 1 assegnazione che usa questo gruppo. Vuoi eliminare anche quella? | Ci sono {count} assegnazioni che usano questo gruppo. Vuoi eliminare anche quelle?"
     },
     "subjects": {
       "selectLevel": "Seleziona livello",
       "empty": "Nessuna materia per questo livello",
       "selectLevelHint": "Seleziona un livello per vedere le materie",
-      "addTitle": "➕ Aggiungi materia",
+      "addTitle": "Aggiungi materia",
       "nameLabel": "Nome della materia",
       "namePlaceholder": "es. MATEMATICA",
       "added": "Materia aggiunta correttamente",
@@ -686,7 +879,7 @@
     "rooms": {
       "count": "{count} aula | {count} aule",
       "empty": "Nessuna aula configurata",
-      "addTitle": "➕ Aggiungi aula",
+      "addTitle": "Aggiungi aula",
       "codeLabel": "Codice dell'aula",
       "codePlaceholder": "es. A01",
       "added": "Aula aggiunta correttamente",
@@ -697,7 +890,7 @@
       "filterLevel": "Filtra per livello:",
       "filterSubject": "Filtra per materia:",
       "count": "{shown} / {total}",
-      "newRow": "➕ Nuova riga",
+      "newRow": "Nuova riga",
       "selectSubject": "Seleziona materia",
       "selectGroup": "Seleziona gruppo",
       "owner": "Titolare",
@@ -728,10 +921,10 @@
       "mainTitle": "Importa dall'orario",
       "mainDesc": "Crea (o aggiorna) livelli, gruppi, materie, aule e assegnazioni in un'unica operazione, in base a chi insegna ogni materia a ogni gruppo nell'orario attivo. Puoi anche esportare la configurazione attuale in CSV per riutilizzarla, o importarne una.",
       "button": "Importa da XML",
-      "title": "📥 Importa assegnazioni dall'orario",
+      "title": "Importa assegnazioni dall'orario",
       "loading": "Analisi dell'orario...",
       "helpText": "Le assegnazioni proposte si basano su chi insegna ogni materia a ogni gruppo nell'orario attivo. Rivedi e modifica prima di confermare; verranno importate solo le righe selezionate.",
-      "selectedCount": "{selected} selezionate su {total} proposte",
+      "selectedCount": "{selected} selezionata su {total} proposte | {selected} selezionate su {total} proposte",
       "filteredCount": "{count} con il filtro attuale",
       "levelsSelected": "{count} livello | {count} livelli",
       "subjectsSelected": "{count} materia | {count} materie",
@@ -747,13 +940,13 @@
       "overwrite": "Sovrascrivi (elimina prima tutta la configurazione esami)",
       "overwriteConfirmCsv": "Eliminare TUTTA la configurazione degli esami (livelli, gruppi, materie, aule e assegnazioni) e sostituirla con il contenuto di \"{filename}\", oppure aggiungere ciò che c'è nel file senza eliminare nulla?",
       "merge": "Unisci",
-      "previewTitle": "🔎 Anteprima: cosa verrà creato",
+      "previewTitle": "Anteprima: cosa verrà creato",
       "previewHelp": "Non è stato ancora salvato nulla. Rivedi cosa verrà creato prima di confermare.",
       "overwriteBackupWarning": "Stai per eliminare TUTTA la configurazione esami attuale. Se vuoi poterla recuperare, scarica un backup prima di confermare.",
       "downloadBackup": "Scarica backup (CSV)",
       "confirmImport": "Conferma l'importazione",
       "doneBrief": "Importati {nivells} livelli, {grups} gruppi, {assignatures} materie, {aules} aule e {assignacions} assegnazioni.",
-      "summaryTitle": "✅ Riepilogo importazione",
+      "summaryTitle": "Riepilogo importazione",
       "alreadyExistedCount": "{count} assegnazione esisteva già e non è stata duplicata. | {count} assegnazioni esistevano già e non sono state duplicate."
     },
     "affinities": {
@@ -778,30 +971,36 @@
       "createAssignment": "Impossibile creare l'assegnazione",
       "updateAssignment": "Impossibile aggiornare",
       "deleteAssignment": "Impossibile eliminare l'assegnazione",
-      "saveAffinities": "Impossibile salvare le affinità"
+      "saveAffinities": "Impossibile salvare le affinità",
+      "moveLevel": "Errore spostando il livello"
+    },
+    "stillUsedByAssignments": "1 assegnazione della configurazione degli esami lo usa ancora; resta com'era. | {count} assegnazioni della configurazione degli esami lo usano ancora; restano com'erano.",
+    "deleteAssignments": {
+      "keep": "No, lasciala | No, lasciale",
+      "deleteToo": "Sì, eliminala | Sì, eliminale"
     }
   },
   "vigilancies": {
-    "title": "👁️ Vigilanze esami",
-    "loading": "Caricamento vigilanze...",
+    "title": "Sorveglianze",
+    "loading": "Caricamento sorveglianze...",
     "actions": {
-      "new": "Nuova vigilanza",
-      "newHint": "Aggiungi una nuova vigilanza d'esame",
+      "new": "Nuova sorveglianza",
+      "newHint": "Aggiungi una nuova sorveglianza",
       "assignOwners": "Assegna titolari",
       "assignOwnersHint": "Assegna solo titolari liberati/disponibili",
-      "assignPending": "Assegna in sospeso",
-      "assignPendingHint": "Assegna le vigilanze in sospeso con punteggio intelligente",
+      "assignPending": "Assegna mancanti",
+      "assignPendingHint": "Assegnazione automatica delle sorveglianze",
       "clear": "Cancella",
-      "clearHint": "Cancella tutte le assegnazioni di vigilanza",
+      "clearHint": "Cancella tutte le assegnazioni di sorveglianza",
       "deleteSelected": "Elimina selezionate ({count})",
-      "deleteSelectedHint": "Elimina le vigilanze selezionate",
+      "deleteSelectedHint": "Elimina le sorveglianze selezionate",
       "sort": "Ordina",
-      "sortHint": "Ordina le vigilanze per ora",
+      "sortHint": "Ordina le sorveglianze per ora",
       "exportPdf": "Esporta PDF",
       "exportPdfHint": "Genera PDF per la giornata",
       "exportInterval": "PDF intervallo",
       "exportIntervalHint": "Genera PDF per un intervallo di date",
-      "duplicateRow": "Duplica la vigilanza"
+      "duplicateRow": "Duplica la sorveglianza"
     },
     "filters": {
       "level": "Filtra per livello",
@@ -822,13 +1021,13 @@
       "pending": "In sospeso"
     },
     "empty": {
-      "title": "Nessuna vigilanza programmata per questa data",
-      "hint": "Clicca \"➕ Nuova vigilanza\" per aggiungerne una"
+      "title": "Nessuna sorveglianza programmata per questa data",
+      "hint": "Clicca \"Nuova sorveglianza\" per aggiungerne una"
     },
     "columns": {
-      "level": "📊 Livello",
-      "type": "📝 Tipo",
-      "supervisor": "👤 Sorvegliante"
+      "level": "Livello",
+      "type": "Tipo",
+      "supervisor": "Sorvegliante"
     },
     "placeholders": {
       "level": "-- Livello --",
@@ -839,12 +1038,13 @@
       "supervisorSelect": "-- Seleziona sorvegliante --"
     },
     "dialogs": {
-      "pdfTitle": "📄 Esporta PDF vigilanza",
+      "pdfTitle": "Esporta PDF sorveglianze",
       "levelsLabel": "Livelli da includere *",
       "levelsPlaceholder": "Seleziona livelli",
       "levelsHint": "Seleziona i livelli da includere nel PDF",
+      "withoutLevel": "Senza livello ({count})",
       "generatePdf": "Genera PDF",
-      "intervalTitle": "📅 Esporta PDF intervallo",
+      "intervalTitle": "Esporta PDF intervallo",
       "startDateLabel": "Data di inizio *",
       "startDate": "Data di inizio",
       "endDateLabel": "Data di fine *",
@@ -854,48 +1054,56 @@
       "includeSubstitucions": "Includi le sostituzioni generate"
     },
     "confirm": {
-      "deleteMessage": "Vuoi eliminare la vigilanza delle {hour}?",
-      "assignAvailableMessage": "📋 Assegnati {assigned} docenti liberati.\n\n{pending} vigilanze sono ancora in sospeso.\n\nVuoi assegnare anche i docenti disponibili (turno, libero, ecc.)?",
+      "deleteMessage": "Vuoi eliminare la sorveglianza delle {hour}?",
+      "assignAvailableMessage": "Assegnati {assigned} docenti liberati.\n\n{pending} sorveglianze sono ancora in sospeso.\n\nVuoi assegnare anche i docenti disponibili (a disposizione, ora libera, ecc.)?",
       "assignAvailableTitle": "Assegnare i disponibili?",
-      "assignAvailableAccept": "✅ Sì, assegna {count} disponibile | ✅ Sì, assegna {count} disponibili",
-      "assignAvailableReject": "❌ No, lascia in sospeso",
-      "clearMessage": "🗑️ Vuoi cancellare tutte le assegnazioni di sorveglianza?\n\nVerranno rimossi solo i docenti assegnati, mantenendo materie e aule.",
+      "assignAvailableAccept": "Sì, assegna {count} disponibile | Sì, assegna {count} disponibili",
+      "assignAvailableReject": "No, lascia in sospeso",
+      "clearMessage": "Vuoi cancellare tutte le assegnazioni di sorveglianza?\n\nVerranno rimossi solo i docenti assegnati, mantenendo materie e aule.",
       "clearTitle": "Conferma cancellazione",
       "clearAccept": "Sì, cancella",
-      "deleteSelectedMessage": "Vuoi eliminare la vigilanza selezionata? | Vuoi eliminare le {count} vigilanze selezionate?",
+      "deleteSelectedMessage": "Vuoi eliminare la sorveglianza selezionata? | Vuoi eliminare le {count} sorveglianze selezionate?",
       "sortManualTitle": "Ordinare le sorveglianze?",
       "sortManualMessage": "Le modifiche manuali all'ordine andranno perse. Vuoi ordinare comunque?"
     },
     "messages": {
-      "updated": "Vigilanza aggiornata correttamente",
-      "added": "Vigilanza aggiunta correttamente",
-      "deleted": "Vigilanza eliminata correttamente",
-      "deletedSelected": "{count} vigilanza eliminata correttamente | {count} vigilanze eliminate correttamente",
-      "deletedSelectedPartial": "{ok} vigilanze eliminate, {errors} errori",
+      "updated": "Sorveglianza aggiornata correttamente",
+      "added": "Sorveglianza aggiunta correttamente",
+      "deleted": "Sorveglianza eliminata correttamente",
+      "deletedSelected": "{count} sorveglianza eliminata correttamente | {count} sorveglianze eliminate correttamente",
+      "deletedSelectedPartial": "{ok} sorveglianze eliminate, {errors} errori",
       "assignOwnersTitle": "Assegnazione completata",
       "assignedFreeTitle": "Liberati assegnati",
-      "assignedFreeDetail": "✅ Assegnato {count} docente liberato | ✅ Assegnati {count} docenti liberati",
+      "assignedFreeDetail": "Assegnato {count} docente liberato | Assegnati {count} docenti liberati",
       "availableAssignedTitle": "Disponibili assegnati",
       "allAssignedTitle": "Tutte assegnate",
-      "allAssignedDetail": "🎉 Tutte le vigilanze sono assegnate!",
+      "allAssignedDetail": "Tutte le sorveglianze sono assegnate!",
       "clearedTitle": "Cancellato",
       "sortedTitle": "Ordinato",
       "pdfGeneratedTitle": "PDF generato",
       "pdfGeneratedDetail": "Il PDF è stato scaricato correttamente",
       "pdfIntervalTitle": "PDF generato",
       "pdfIntervalDetail": "Il PDF dell'intervallo è stato scaricato correttamente",
-      "orderChanged": "Le righe di quest'ora erano cambiate: sono state ricaricate."
+      "orderChanged": "Le righe di quest'ora erano cambiate: sono state ricaricate.",
+      "assignOwnersDetail": "Assegnato {count} titolare. | Assegnati {count} titolari.",
+      "availableAssignedDetail": "Assegnato {count} sorvegliante (liberati + disponibili). | Assegnati {count} sorveglianti (liberati + disponibili).",
+      "clearedDetail": "Rimossa {count} assegnazione | Rimosse {count} assegnazioni",
+      "sortedDetail": "Sorveglianze ordinate per ora",
+      "noVigilancies": "Nessuna sorveglianza per {data}",
+      "assignOwnersPending": "Resta {count} sorveglianza da assegnare. | Restano {count} sorveglianze da assegnare.",
+      "availablePending": "Resta {count} da assegnare. | Restano {count} da assegnare."
     },
     "errors": {
-      "load": "Errore nel caricamento delle vigilanze",
-      "update": "Impossibile aggiornare la vigilanza",
-      "create": "Impossibile creare la vigilanza",
-      "delete": "Impossibile eliminare la vigilanza",
+      "levelRequired": "Indica il livello della sorveglianza prima di modificarla",
+      "load": "Errore nel caricamento delle sorveglianze",
+      "update": "Impossibile aggiornare la sorveglianza",
+      "create": "Impossibile creare la sorveglianza",
+      "delete": "Impossibile eliminare la sorveglianza",
       "assignOwners": "Impossibile assegnare i titolari",
       "assignAvailable": "Impossibile assegnare i docenti disponibili",
       "assignFree": "Impossibile assegnare i docenti liberati",
       "clear": "Impossibile cancellare le assegnazioni",
-      "sort": "Impossibile ordinare le vigilanze",
+      "sort": "Impossibile ordinare le sorveglianze",
       "generatePdf": "Impossibile generare il PDF",
       "datesRequiredTitle": "Date richieste",
       "datesRequired": "Devi selezionare una data di inizio e di fine",
@@ -910,10 +1118,11 @@
       "title": "1 titolare non è stato assegnato perché aveva l'ora libera. Decidi se metterlo nella sua riga: | {count} titolari non sono stati assegnati perché avevano l'ora libera. Decidi se metterli nella loro riga:",
       "assign": "Assegna",
       "assigned": "Titolare assegnato",
-      "conflict": "Qualcuno ha modificato questa vigilanza: è stata ricaricata."
+      "conflict": "Qualcuno ha modificato questa sorveglianza: è stata ricaricata."
     },
+    "noLevels": "Non è configurato nessun livello. Un amministratore può crearli nella configurazione degli esami (scheda Livelli); nel frattempo, i PDF includono tutte le sorveglianze.",
     "withoutOwner": {
-      "title": "1 vigilanza non ha un titolare definito nella configurazione degli esami: | {count} vigilanze non hanno un titolare definito nella configurazione degli esami:",
+      "title": "1 sorveglianza non ha un titolare definito nella configurazione degli esami: | {count} sorveglianze non hanno un titolare definito nella configurazione degli esami:",
       "cap_fila_grup": "nessuna riga per il gruppo",
       "diversos_titulars": "diversi titolari possibili: configura l'aula di ogni docente perché sia definito (assegnato comunque)",
       "openConfig": "Apri la configurazione degli esami"
@@ -941,197 +1150,7 @@
   },
   "help": {
     "title": "Aiuto - Gestore Sostituzioni",
-    "footerVersion": "v1.0.0 | FastAPI + Vue 3 + PrimeVue",
-    "tabs": {
-      "intro": "Introduzione",
-      "substitutions": "Sostituzioni",
-      "vigilancies": "Vigilanze",
-      "config": "Configurazione",
-      "tips": "Consigli"
-    },
-    "intro": {
-      "welcomeTitle": "Benvenuto nel Gestore Sostituzioni",
-      "welcomeBody": "Questa applicazione web gestisce le sostituzioni e le vigilanze d'esame per gli istituti scolastici.",
-      "featuresTitle": "Funzionalità principali:",
-      "features": {
-        "items": {
-          "substitutions": "Gestione automatica delle sostituzioni con priorità",
-          "vigilancies": "Assegnazione intelligente delle vigilanze d'esame",
-          "groups": "Controllo dei gruppi senza lezione",
-          "pdf": "Generazione di PDF per la comunicazione",
-          "stats": "Statistiche e report"
-        }
-      },
-      "navigationTitle": "Navigazione:",
-      "navigationBody": "Usa le schede in alto per passare tra:",
-      "navigation": {
-        "items": {
-          "substitutionsTitle": "Sostituzioni",
-          "substitutionsBody": "Gestisci le assenze e assegna i supplenti",
-          "groupsTitle": "Gruppi senza lezione",
-          "groupsBody": "Definisci quali gruppi sono liberati per ora",
-          "vigilanciesTitle": "Vigilanze",
-          "vigilanciesBody": "Organizza le vigilanze d'esame"
-        }
-      }
-    },
-    "substitutions": {
-      "title": "Gestione delle sostituzioni",
-      "generatePending": {
-        "title": "Genera in sospeso",
-        "body": "Assegna automaticamente solo le sostituzioni in sospeso, mantenendo le assegnazioni esistenti. Utile per aggiungere nuove assenze senza ricalcolare tutto."
-      },
-      "regenerate": {
-        "title": "Rigenera tutto",
-        "body": "Rigenera tutte le sostituzioni da zero seguendo l'ordine di priorità configurato. <strong>Attenzione:</strong> questo rimuoverà tutte le assegnazioni manuali attuali."
-      },
-      "newAbsence": {
-        "title": "Nuova assenza",
-        "body": "Aggiungi o modifica le assenze di un docente per il giorno selezionato. Puoi selezionare più ore e indicare se si tratta di servizio."
-      },
-      "savePdf": {
-        "title": "Genera PDF",
-        "body": "Genera un PDF completo con sostituzioni e/o vigilanze per la giornata. Il sistema valida i conflitti prima di generare il documento."
-      },
-      "assignManual": {
-        "title": "Assegna supplente manualmente",
-        "body": "Clicca sul menu a tendina \"Supplente\" per vedere tutti i docenti disponibili. I colori indicano lo stato:",
-        "colors": {
-          "free": {
-            "title": "Verde",
-            "body": "Liberato (alta priorità)"
-          },
-          "guard": {
-            "title": "Blu",
-            "body": "Di turno"
-          },
-          "available": {
-            "title": "Giallo",
-            "body": "Disponibile"
-          },
-          "assigned": {
-            "title": "Rosso",
-            "body": "Già assegnato (evitare)"
-          }
-        }
-      }
-    },
-    "vigilancies": {
-      "title": "Vigilanze d'esame",
-      "new": {
-        "title": "Nuova vigilanza",
-        "body": "Crea una nuova vigilanza specificando ora, livello, tipo di esame, gruppi e aula. Il sorvegliante può essere assegnato manualmente o lasciato vuoto per l'assegnazione automatica."
-      },
-      "assignOwners": {
-        "title": "Assegna titolari",
-        "body": "Fase 1 dell'assegnazione automatica. Assegna solo i docenti titolari che hanno lezione con il gruppo esaminato e sono liberati. <strong>Preferenza:</strong> titolare con il gruppo > titolare liberato."
-      },
-      "assignPending": {
-        "title": "Assegna in sospeso",
-        "body": "Fase 2 dell'assegnazione automatica in due passaggi:",
-        "steps": {
-          "free": {
-            "title": "Liberati",
-            "body": "Assegna i restanti docenti liberati"
-          },
-          "available": {
-            "title": "Disponibili",
-            "body": "Se restano in sospeso, chiede se assegnare i docenti disponibili (turno, ore libere)"
-          }
-        }
-      },
-      "export": {
-        "title": "Esporta PDF",
-        "body": "Genera un PDF delle vigilanze per il giorno selezionato. Puoi scegliere:",
-        "items": {
-          "levels": "Livelli da includere (1-ESO, 2-BACH, ecc.)",
-          "comments": "Mostra/nascondi osservazioni e ore",
-          "compress": "Compressione automatica per PDF di grandi dimensioni"
-        }
-      },
-      "interval": {
-        "title": "PDF intervallo",
-        "body": "Genera un unico PDF con le vigilanze per più giorni. Utile per pianificare interi periodi di esami."
-      }
-    },
-    "config": {
-      "title": "Configurazione del sistema",
-      "general": {
-        "title": "Configurazione generale",
-        "body": "Accedi tramite il pulsante delle impostazioni (⚙️) nella barra superiore.",
-        "items": {
-          "institution": {
-            "title": "Istituto",
-            "body": "Directory dei dati da usare"
-          },
-          "language": {
-            "title": "Lingua",
-            "body": "Catalano, spagnolo, inglese o italiano"
-          },
-          "xml": {
-            "title": "Percorso XML",
-            "body": "File dell'orario generato da FET"
-          },
-          "export": {
-            "title": "Directory di esportazione",
-            "body": "Dove vengono salvati i PDF"
-          }
-        }
-      },
-      "exam": {
-        "title": "Configurazione esami",
-        "body": "Accedi tramite il pulsante delle impostazioni esami (⚡).",
-        "items": {
-          "subjects": {
-            "title": "Materie",
-            "body": "Gestisci le materie per livello"
-          },
-          "groups": {
-            "title": "Gruppi",
-            "body": "Aggiungi/rimuovi gruppi per livello"
-          },
-          "rooms": {
-            "title": "Aule",
-            "body": "Elenco delle aule disponibili"
-          }
-        }
-      }
-    },
-    "tips": {
-      "title": "Consigli e buone pratiche",
-      "substitutions": {
-        "title": "Flusso di lavoro consigliato per le sostituzioni",
-        "steps": {
-          "selectDate": "Seleziona la data nel calendario in alto",
-          "addAbsence": "Aggiungi le assenze con “➕ Nuovo”",
-          "generate": "Clicca “⚡ Genera in sospeso” per assegnare automaticamente",
-          "review": "Rivedi e regola manualmente se necessario",
-          "pdf": "Genera un PDF da comunicare al personale"
-        }
-      },
-      "vigilancies": {
-        "title": "Ottimizzare le vigilanze d'esame",
-        "items": {
-          "define": "Definisci prima tutte le vigilanze della giornata",
-          "assignOwners": "Esegui “🎯 Assegna titolari” per coprire con i docenti del gruppo",
-          "assignPending": "Poi “📋 Assegna in sospeso” per completare",
-          "adjust": "Regola manualmente i casi speciali"
-        }
-      },
-      "groups": {
-        "title": "Gruppi senza lezione",
-        "body": "Configura correttamente i gruppi liberati per ogni ora. Questo migliora l'assegnazione automatica di sostituzioni e vigilanze perché il sistema dà priorità ai docenti liberati."
-      },
-      "filters": {
-        "title": "Filtri e ricerca",
-        "body": "Nella vista delle vigilanze puoi filtrare per:",
-        "items": {
-          "level": "Livello (1-ESO, 2-BACH, ecc.)",
-          "hour": "Ora",
-          "status": "Stato (assegnata / in sospeso)"
-        }
-      }
-    }
+    "topics": "Argomenti"
   },
   "stats": {
     "title": "Statistiche",
@@ -1149,14 +1168,14 @@
     "loading": "Caricamento statistiche...",
     "tabs": {
       "summary": "Riepilogo",
-      "temporal": "Temporale",
+      "temporal": "Per giorno e ora",
       "classes": "Classi",
       "informes": "Report PDF"
     },
     "informes": {
       "direccio": {
         "titol": "Report di direzione",
-        "desc": "Report globale di assenze, sostituzioni e vigilanze per il periodo selezionato.",
+        "desc": "Report globale di assenze, sostituzioni e sorveglianze per il periodo selezionato.",
         "btn": "Genera e scarica PDF"
       },
       "professor": {
@@ -1168,12 +1187,12 @@
       }
     },
     "summary": {
-      "totalVigilancies": "Vigilanze totali",
-      "daysWithVigs": "Giorni con vigilanze",
+      "totalVigilancies": "Sorveglianze totali",
+      "daysWithVigs": "Giorni con sorveglianze",
       "perTeacher": "Dettaglio per docente",
       "perTeacherHint": "Clicca su un docente per vedere il dettaglio giorno per giorno",
-      "topAbsences": "Top 5 assenze",
-      "topSubstitutions": "Top 5 sostituzioni fatte",
+      "topAbsences": "Le 5 persone con più assenze",
+      "topSubstitutions": "Le 5 persone con più sostituzioni fatte",
       "toCover": "Ore da coprire",
       "toCoverBreakdown": "{absences} di assenza e {services} di servizio",
       "coveredDetail": "{count} con supplente ({percent}%)",
@@ -1181,7 +1200,7 @@
       "doneHint": "Tutte le ore con supplente della schermata Sostituzioni, di qualsiasi tipo. Non è la copertura delle assenze.",
       "balanceHint": "Bilancio = sostituzioni fatte − assenze (i servizi non si sottraggono)",
       "vigilanciesCovered": "{count} coperta ({percent}%) | {count} coperte ({percent}%)",
-      "vigilanciesBreakdown": "Va il vigilante: {vigilant} · il supplente: {substitute} · scoperte: {uncovered}"
+      "vigilanciesBreakdown": "Va il sorvegliante: {vigilant} · il supplente: {substitute} · scoperte: {uncovered}"
     },
     "columns": {
       "teacher": "Docente",
@@ -1190,12 +1209,12 @@
       "services": "Servizi",
       "subsDone": "Sost. fatte",
       "balance": "Bilancio",
-      "vigsDone": "Vig. fatte"
+      "vigsDone": "Sorv. fatte"
     },
     "temporal": {
       "byDay": "Distribuzione per giorno",
       "byHour": "Distribuzione per ora",
-      "legendVigs": "Vigilanze",
+      "legendVigs": "Sorveglianze",
       "summaryBySlot": "Riepilogo per fascia",
       "legendToCover": "Da coprire",
       "legendCovered": "Con supplente"
@@ -1216,9 +1235,9 @@
       "detailLoading": "Caricamento dettaglio...",
       "summary": {
         "totalHours": "Ore da coprire: {count}",
-        "topSubject": "Materia principale: {name} ({total})",
-        "topTeacher": "Docente principale: {name} ({total})",
-        "topSubstitute": "Supplente principale: {name} ({total})",
+        "topSubject": "Materia più frequente: {name} ({total})",
+        "topTeacher": "Docente più frequente: {name} ({total})",
+        "topSubstitute": "Supplente più frequente: {name} ({total})",
         "groupTotal": "{group}: {total}"
       },
       "selectionRequired": "Selezione richiesta",
@@ -1246,9 +1265,9 @@
       "types": {
         "ABSENCIA": "Assenza",
         "SERVEI": "Servizio",
-        "VIGILANCIA_ABSENT": "Vigilante assente",
+        "VIGILANCIA_ABSENT": "Sorvegliante assente",
         "ENCADENADA": "Concatenata",
-        "VIGILANCIA": "Vigilanza"
+        "VIGILANCIA": "Sorveglianza"
       }
     },
     "slots": {
@@ -1261,7 +1280,7 @@
       "summarySlots": "Fasce: {count}",
       "summarySubs": "Sostituzioni: {count}",
       "columns": {
-        "concurrentSubs": "Sostituzioni concorrenti",
+        "concurrentSubs": "Sostituzioni simultanee",
         "teachers": "Docenti"
       }
     },
@@ -1273,45 +1292,6 @@
     }
   },
   "scheduler": {
-    "title": "Pianificatore esami",
-    "subtitle": "Ambiente di prova per il pianificatore basato sulla configurazione attuale.",
-    "back": "Torna al gestore",
-    "loading": "Caricamento informazioni pianificatore...",
-    "errorLoad": "Impossibile caricare lo stato del pianificatore",
-    "errorGenerate": "Impossibile generare la pianificazione",
-    "noAccess": "Non hai i permessi per visualizzare il pianificatore",
-    "statusTitle": "Stato del motore",
-    "statusLabel": "Disponibilità",
-    "statusAvailable": "Disponibile",
-    "statusMissing": "Importazione in sospeso",
-    "enginePath": "Percorso del motore",
-    "message": "Messaggio",
-    "configTitle": "Configurazione attuale",
-    "generateTitle": "Genera pianificazione",
-    "selectDays": "Giorni selezionati",
-    "selectedDays": "Giorni selezionati",
-    "clearDays": "Cancella giorni",
-    "noDaysSelected": "Nessun giorno selezionato.",
-    "generateAction": "Genera pianificazione",
-    "resultTitle": "Risultato",
-    "resultEmpty": "Nessuna pianificazione ancora generata.",
-    "restrictionsTitle": "Restrizioni",
-    "restrictionsHint": "Modifica le restrizioni degli esami e salvale nel database.",
-    "restrictionsSave": "Salva restrizioni",
-    "restrictionsInvalid": "Formato JSON non valido.",
-    "restrictionsSaveError": "Impossibile salvare le restrizioni.",
-    "restrictions": {
-      "noSameSlot": "Incompatibilità (nessuna stessa fascia)",
-      "fixedDay": "Materie con giorno fisso",
-      "fixedHour": "Materie con orario fisso",
-      "groupPlaceholder": "Gruppo o chiave",
-      "subjectsPlaceholder": "Materie",
-      "subjectPlaceholder": "Materia",
-      "dayPlaceholder": "Giorno",
-      "hourPlaceholder": "Ora",
-      "add": "Aggiungi",
-      "empty": "Nessuna restrizione"
-    },
     "days": {
       "monday": "Lunedì",
       "tuesday": "Martedì",
@@ -1321,19 +1301,12 @@
       "saturday": "Sabato",
       "sunday": "Domenica"
     },
-    "summary": {
-      "cost": "Costo totale",
-      "substitutions": "Sostituzioni ESO",
-      "days": "Giorni richiesti",
-      "before": "Docenti prima",
-      "after": "Docenti dopo"
-    },
     "motors": {
       "v3": "Ottimizzazione progressiva",
       "v2": "Migliore di molti tentativi",
-      "v2-backtrack": "Esplorazione esaustiva (Backtracking)",
+      "v2-backtrack": "Esplorazione esaustiva",
       "advancedParams": "Parametri avanzati",
-      "generate": "Genera pianificazione",
+      "generate": "Genera orario",
       "params": {
         "temperatura_inicial": {
           "label": "Temperatura iniziale",
@@ -1341,7 +1314,7 @@
         },
         "temperatura_final": {
           "label": "Temperatura finale",
-          "help": "Punto in cui la raffinazione si ferma"
+          "help": "Punto in cui il raffinamento si ferma"
         },
         "factor_refredament": {
           "label": "Fattore di raffreddamento",
@@ -1357,24 +1330,19 @@
         },
         "estrategia": {
           "label": "Strategia",
-          "help": "Come viene prioritizzata la ricerca",
+          "help": "A cosa dà priorità la ricerca",
           "options": {
             "ponderada": "Ponderata",
-            "epsilon_greedy": "Epsilon Greedy",
-            "greedy": "Greedy"
+            "greedy": "Golosa (greedy)"
           }
         },
         "max_intents_validacio": {
           "label": "Numero di tentativi",
           "help": "Quante soluzioni vengono provate per trovare la migliore"
         },
-        "epsilon": {
-          "label": "Epsilon",
-          "help": "Probabilità di accettare soluzioni peggiori (esplorazione)"
-        },
         "random_seed": {
           "label": "Seme casuale",
-          "help": "Cambia il risultato del backtracking (stesso seme = stessa soluzione)"
+          "help": "Cambia il risultato della ricerca (stesso seme = stessa soluzione)"
         },
         "seeds_count": {
           "label": "Numero di semi",
@@ -1385,8 +1353,12 @@
           "help": "Nodi massimi da esplorare (più alto = più esaustivo ma più lento)"
         },
         "shuffle_top_n": {
-          "label": "Casualità (top-N)",
+          "label": "Casualità (N migliori opzioni)",
           "help": "Quante delle migliori ore vengono mescolate in base al seme (0 = deterministico e veloce, 3 = bilanciato, 5 = molto casuale)"
+        },
+        "segons_maxims": {
+          "label": "Tempo massimo (secondi)",
+          "help": "Quanto può durare al massimo la ricerca; se il tempo finisce, si tiene la soluzione migliore trovata"
         }
       }
     },
@@ -1403,27 +1375,18 @@
         "apply": "Applica"
       },
       "staging": {
-        "itemsTitle": "Area di lavoro (elementi)",
-        "itemsHint": "Trascina qui i singoli elementi",
-        "itemsEmpty": "Trascina qui i singoli elementi",
-        "groupsTitle": "Area di lavoro (gruppi)",
-        "groupsHint": "Trascina dall'intestazione del gruppo (⋮⋮)",
-        "groupsEmpty": "Trascina qui gruppi completi",
-        "dragWholeGroup": "Trascina per spostare l'intero gruppo",
+        "itemsTitle": "Area di parcheggio (esami)",
+        "itemsHint": "Trascina qui i singoli esami",
+        "itemsEmpty": "Trascina qui i singoli esami",
+        "groupsTitle": "Area di parcheggio (raggruppamenti)",
+        "groupsHint": "Trascina dall'intestazione del raggruppamento (⋮⋮)",
+        "groupsEmpty": "Trascina qui interi raggruppamenti",
+        "dragWholeGroup": "Trascina per spostare l'intero raggruppamento",
         "moreItems": "altri {count}"
       },
       "table": {
         "hour": "Ora",
         "dragHere": "Trascina qui"
-      },
-      "breakdown": {
-        "title": "Dettaglio",
-        "substitucions": "Sostituzioni",
-        "abans_jornada": "Prima del turno",
-        "despres_jornada": "Dopo il turno",
-        "no_treballa_dia": "Giorno non lavorativo",
-        "limit_dies_professor": "Limite giorni docente",
-        "profCount": "{count} docenti"
       },
       "toasts": {
         "recalcErrorTitle": "Errore",
@@ -1431,77 +1394,71 @@
         "pendingConflictsTitle": "Conflitti in sospeso",
         "pendingConflictsDetail": "Risolvi i conflitti di livello prima di applicare",
         "changesAppliedTitle": "Modifiche applicate",
-        "changesAppliedDetail": "Nuovo costo: {cost}"
+        "changesAppliedDetail": "Nuovo costo: {cost}",
+        "parkedPendingTitle": "Esami parcheggiati",
+        "parkedPendingDetail": "Rimetti nell'orario gli esami parcheggiati prima di applicare",
+        "saveErrorTitle": "Impossibile salvare",
+        "saveErrorDetail": "Le modifiche non sono state salvate; riprova"
       }
     },
-    "duplicatesTitle": "Docenti con esami simultanei",
-    "sessionCount": "{count} sessioni",
-    "levels": "Livelli",
-    "subjects": "Materie",
-    "groups": "Gruppi",
-    "rooms": "Aule",
-    "assignments": "Assegnazioni",
     "publish": {
-      "title": "Pubblica vigilanze",
-      "description": "Le vigilanze verranno create per le seguenti date in base alla pianificazione generata:",
+      "title": "Pubblica sorveglianze",
+      "description": "Verranno create sorveglianze per le seguenti date in base all'orario generato:",
       "week": "Settimana",
       "day": "Giorno",
       "date": "Data",
       "exams": "Esami",
       "examGroups": "Gruppi d'esame",
-      "freeGroupsTitle": "Gruppi senza lezione (liberati)",
-      "freeGroupsDesc": "Seleziona i livelli che non hanno lezione durante gli esami. Tutti i gruppi del livello verranno contrassegnati come liberati.",
-      "groupsLabel": "gruppi:",
-      "totalFreeGroups": "Totale gruppi liberati:",
       "durationTitle": "Cosa verrà pubblicato",
-      "optionClear": "Cancella le vigilanze esistenti per queste date",
+      "optionClear": "Cancella le sorveglianze esistenti per queste date",
       "optionAutoAssign": "Assegna automaticamente i titolari",
       "successTitle": "Pubblicazione completata",
       "errorTitle": "Errore di pubblicazione",
       "datesProcessed": "Date elaborate:",
-      "vigilanciesCreated": "Vigilanze create:",
-      "vigilanciesUpdated": "Vigilanze aggiornate:",
-      "vigilanciesUnchanged": "Vigilanze invariate:",
-      "vigilanciesDeleted": "Vigilanze eliminate:",
+      "vigilanciesCreated": "Sorveglianze create:",
+      "vigilanciesUpdated": "Sorveglianze aggiornate:",
+      "vigilanciesUnchanged": "Sorveglianze invariate:",
+      "vigilanciesDeleted": "Sorveglianze eliminate:",
       "freeGroupsCreated": "Gruppi liberati:",
       "titularsAssigned": "Titolari assegnati:",
       "warnings": "Avvisi",
       "warningTitularAbsenciaCoberta": "{data} {hora}: il titolare {titular} ({assignatura}, {grups}) ha un'assenza coperta; la sorveglianza è rimasta senza sorvegliante",
+      "warningMateixaAulaIHora": "{data} {hora}: {assignatura} e {altra} coincidono con il gruppo {grups} nell'aula {aula}; è stata creata solo la sorveglianza di {assignatura}",
       "errors": "Errori:",
-      "goToVigilancies": "Vai a Vigilanze",
+      "goToVigilancies": "Vai a Sorveglianze",
       "close": "Chiudi",
       "cancel": "Annulla",
       "back": "Indietro",
       "previewButton": "Anteprima",
-      "previewTitle": "Anteprima delle modifiche pianificate",
+      "previewTitle": "Riepilogo delle modifiche previste",
       "previewDesc": "Questo è ciò che accadrà quando confermerai la pubblicazione. Non è stato ancora scritto nulla nel database.",
       "confirmPublish": "Conferma pubblicazione",
       "publishButton": "Pubblica",
       "durationExam": "Ogni esame avrà sorveglianza per tutte le ore che dura per gli studenti (la durata del suo gruppo di durata o, se non ne ha, la durata generale dell'esame).",
-      "durationTitular": "Il titolare sarà assegnato alle ore in cui è liberato o disponibile (di guardia); le altre può sorvegliarle un altro docente.",
+      "durationTitular": "Il titolare sarà assegnato alle ore in cui è liberato o a disposizione; le altre può sorvegliarle un altro docente.",
       "freedGroupsInfo": "I gruppi dei livelli selezionati resteranno senza lezione nelle ore segnate nel calendario del pianificatore."
     },
     "view": {
       "title": "Pianificatore esami",
       "steps": {
         "dates": "Date",
-        "groups": "Gruppi",
-        "restrictions": "Restrizioni",
+        "groups": "Raggruppamenti",
+        "restrictions": "Vincoli",
         "analysis": "Analisi",
         "generation": "Generazione"
       },
       "analysis": {
         "tabs": {
           "perSlot": {
-            "title": "Per Ora/Giorno",
-            "desc": "Per ogni ora e giorno: raggruppamenti ordinati per costo (ottimale, buono e accettabile)."
+            "title": "Per ora/giorno",
+            "desc": "Per ogni ora e giorno: raggruppamenti ordinati per costo (ottimali, buoni e accettabili)."
           },
           "perGroup": {
-            "title": "Per Raggruppamento",
+            "title": "Per raggruppamento",
             "desc": "Per ogni raggruppamento: tutte le fasce disponibili con dettagli su costo e impatto."
           },
           "teachersPerSlot": {
-            "title": "Docenti per Fascia",
+            "title": "Docenti per fascia",
             "desc": "Docenti disponibili e liberati per ogni fascia, secondo i livelli attivi."
           }
         }
@@ -1511,7 +1468,7 @@
         "attempts": "Tentativi",
         "previous": "Precedente",
         "next": "Successivo",
-        "saveChanges": "Salva modifiche"
+        "reload": "Ricarica"
       },
       "defaults": {
         "groupName": "Gruppo {index}"
@@ -1530,20 +1487,20 @@
       },
       "weights": {
         "restriccioDura": {
-          "label": "Restrizione rigida",
-          "desc": "Penalizza le violazioni delle restrizioni obbligatorie."
+          "label": "Vincolo rigido",
+          "desc": "Punti di una regola non obbligatoria al 100%: la base delle percentuali delle incompatibilità, del limite per docente e di «stessa data e ora» (una regola al 90% vale il 90%)."
         },
         "preferenciaMateixDia": {
-          "label": "Preferenza stesso giorno",
-          "desc": "Premia/penalizza avere materie nello stesso giorno."
-        },
-        "preferenciaMateixSlot": {
-          "label": "Preferenza stessa fascia",
-          "desc": "Premia/penalizza la condivisione della stessa fascia."
+          "label": "Preferenza stessa data",
+          "desc": "Punti sottratti dal costo per ogni esame che ha un compagno della preferenza nella stessa data, per la % della preferenza. Con 0, queste preferenze non fanno nulla."
         },
         "preferenciaDiesDiferents": {
-          "label": "Preferenza giorni diversi",
-          "desc": "Premia/penalizza la separazione delle materie in giorni diversi."
+          "label": "Preferenza date diverse",
+          "desc": "Punti aggiunti al costo per ogni esame che ha un compagno della preferenza nella stessa data, per la % della preferenza (due esami insieme contano due volte). Con 0, queste preferenze non fanno nulla."
+        },
+        "restriccioDuraViolada": {
+          "label": "Obbligatoria non rispettata",
+          "desc": "Punti di ogni regola obbligatoria non rispettata in un orario modificato a mano (la generazione non le viola mai)."
         }
       },
       "costs": {
@@ -1554,17 +1511,21 @@
       },
       "messages": {
         "configSaved": "Configurazione salvata",
-        "vigilanciesPublished": "Pubblicata {count} vigilanza | Pubblicate {count} vigilanze",
-        "scheduleUpdated": "Pianificazione aggiornata",
+        "vigilanciesPublished": "Pubblicata {count} sorveglianza | Pubblicate {count} sorveglianze",
+        "scheduleUpdated": "Orario aggiornato",
         "localChangesApplied": "Le modifiche sono state applicate localmente",
         "notViable": "Non fattibile",
-        "notViableDetail": "{message} ({items} elementi > {slots} fasce)"
+        "notViableDetail": "{message} ({items} esami > {slots} fasce)",
+        "searchCut": "La ricerca non è terminata",
+        "searchCutTime": "Si è fermata per il limite di tempo: l’orario è il migliore trovato fino a quel momento. Con più tempo massimo potrebbe migliorare",
+        "searchCutNodes": "Si è fermata per il limite di calcolo (nodi): l’orario è il migliore trovato fino a quel momento. Con più nodi potrebbe migliorare"
       },
       "staleSubjects": {
-        "text": "Alcune restrizioni contengono materie che non sono più nella configurazione degli esami (di un anno precedente o di prima di rinominare un livello) e non si applicano a nessun esame:",
-        "remove": "Rimuoverle dalle restrizioni",
-        "removed": "{count} materia rimossa dalle restrizioni | {count} materie rimosse dalle restrizioni"
+        "text": "Alcuni vincoli contengono materie che non sono più nella configurazione degli esami (di un anno precedente o di prima di rinominare un livello) e non si applicano a nessun esame:",
+        "remove": "Rimuoverle dai vincoli",
+        "removed": "{count} materia rimossa dai vincoli | {count} materie rimosse dai vincoli"
       },
+      "loadFailed": "Non è stato possibile caricare la configurazione del pianificatore. Finché non si carica non si può salvare né generare.",
       "previousCourse": "Le date scelte sono dell'anno {cursos}, precedente a quello attuale ({actual}). Il pianificatore usa la configurazione degli esami dell'anno attuale e non si potrà pubblicare. Le sorveglianze degli anni precedenti si consultano in Sorveglianze.",
       "lastResult": "Questo è l'ultimo orario generato o modificato ({data}). Se hai cambiato la configurazione o le date, rigenera.",
       "scheduleUsed": "Si usa l'orario in vigore il {data} (orario caricato con data {desDe}).",
@@ -1576,16 +1537,14 @@
         "levelsLabel": "Livelli da pianificare",
         "levelsPlaceholder": "Scegli livelli...",
         "examDaysTitle": "Giorni d'esame",
-        "durationLabel": "Durata:",
-        "durationHoursSuffix": "ora/e",
-        "freeAndStartTitle": "Nessuna lezione e 🟦 Inizio esame",
+        "freeAndStartTitle": "Senza lezione e 🟦 Inizio esame",
         "legend": {
-          "free": "Nessuna lezione",
+          "free": "Senza lezione",
           "start": "Inizio esame"
         },
         "menu": {
-          "allReleased": "Tutti liberati",
-          "releasedAndStart": "Liberati + inizio",
+          "allReleased": "Tutto liberato",
+          "releasedAndStart": "Liberato + inizio",
           "clearRow": "Cancella riga",
           "deleteDay": "Elimina giorno",
           "clearColumn": "Cancella colonna"
@@ -1594,7 +1553,8 @@
           "deleteSavedConfigMessage": "Il giorno {day} ha una configurazione salvata. Vuoi eliminarla?"
         },
         "noDatesMessage": "Seleziona le date nel calendario per configurare le fasce senza lezione.",
-        "noLevelsMessage": "Seleziona i livelli che vuoi pianificare."
+        "noLevelsMessage": "Seleziona i livelli che vuoi pianificare.",
+        "startDoesNotFit": "Nessun esame di questo livello ci sta interamente se inizia qui (il più breve dura {hores} h): la generazione non userà questo segno."
       },
       "groups": {
         "title": "Raggruppamenti d'esame",
@@ -1621,8 +1581,8 @@
         },
         "durades": {
           "title": "Durate degli esami",
-          "globalLabel": "Durata predefinita del docente:",
-          "globalSuffix": "ora/e di sorveglianza del docente",
+          "globalLabel": "Durata predefinita del titolare:",
+          "globalSuffix": "ora/e di sorveglianza del titolare",
           "examGlobalLabel": "Durata predefinita dell'esame:",
           "examGlobalSuffix": "ora/e di durata dell'esame (studenti)",
           "exceptionsTitle": "Gruppi con durata personalizzata",
@@ -1631,7 +1591,7 @@
           "columns": {
             "name": "Nome",
             "session": "Materie",
-            "duration": "Docente (h)",
+            "duration": "Titolare (h)",
             "examDuration": "Esame (h)"
           },
           "dialog": {
@@ -1641,7 +1601,7 @@
             "namePlaceholder": "es. Esami lunghi...",
             "sessionsLabel": "Materie",
             "sessionsPlaceholder": "Seleziona materie...",
-            "durationLabel": "Durata del docente",
+            "durationLabel": "Durata del titolare",
             "durationSuffix": "ora/e di sorveglianza",
             "examDurationLabel": "Durata dell'esame",
             "examDurationSuffix": "ora/e per gli studenti"
@@ -1651,7 +1611,7 @@
           "title": "Limita esami per docente in giorni specifici",
           "description": "Limita quanti esami può avere un docente in giorni specifici.",
           "example": "Esempio: Cognome_M → max. 2 esami (Lun-Mar), peso 50.",
-          "emptyMessage": "Nessuna restrizione docente definita",
+          "emptyMessage": "Nessun vincolo per docente definito",
           "columns": {
             "professor": "Docente",
             "subjects": "Materie",
@@ -1663,7 +1623,7 @@
         "daysHours": {
           "title": "Materie fisse o vietate in un giorno e/o ora specifici",
           "description": "Fissa le materie a una fascia specifica (modalità Fissa) o vietane la collocazione (modalità Vieta). Esempio: Inglese → Vieta venerdì 11:30.",
-          "emptyMessage": "Nessuna restrizione giorno/ora definita",
+          "emptyMessage": "Nessun vincolo di giorno/ora definito",
           "columns": {
             "type": "Tipo",
             "subjects": "Materie",
@@ -1672,11 +1632,12 @@
           }
         },
         "strictSchedule": {
-          "description": "Docenti che NON possono arrivare prima o uscire dopo il loro orario abituale"
+          "description": "Docenti che NON possono arrivare prima, restare più tardi né venire in un giorno in cui non lavorano.",
+          "hint": "La generazione non violerà mai questa regola. Se sposti un esame a mano e la violi, l'orario lo segnala e aggiunge il peso «Obbligatoria non rispettata». Per un «meglio di no», assegna al docente un costo individuale alto in «Costi dei docenti»."
         },
         "dayPreferences": {
-          "title": "Preferenze: stesso giorno o giorni diversi (con peso individuale)",
-          "description": "Esempio: Modalità 1.x in giorni diversi (peso 100).",
+          "title": "Preferenze: stessa data o date diverse (con peso individuale)",
+          "description": "Esempio: Modalità 1.x in date diverse (peso 100).",
           "emptyMessage": "Nessuna preferenza di giorno definita",
           "columns": {
             "subjects": "Materie",
@@ -1684,14 +1645,14 @@
             "weightPercent": "Peso %"
           },
           "type": {
-            "sameDay": "Stesso giorno",
-            "sameSlot": "Stesso giorno e ora",
-            "differentDays": "Giorni diversi"
+            "sameDay": "Stessa data",
+            "sameSlot": "Stessa data e ora",
+            "differentDays": "Date diverse"
           }
         },
         "incompatibilities": {
           "title": "Gruppi di materie che NON possono coincidere nella stessa fascia",
-          "description": "Gruppi di materie che non possono coincidere nello stesso giorno e ora (fascia). Utile per evitare esami simultanei per lo stesso docente.",
+          "description": "Gruppi di materie che non possono coincidere nella stessa data e ora (fascia). Utile per evitare esami simultanei per lo stesso docente.",
           "example": "Esempio: Matematica → Modalità 1.1 (1), Modalità 2.1 (2), FILOSOFIA 1.",
           "emptyMessage": "Nessuna incompatibilità definita",
           "columns": {
@@ -1705,7 +1666,7 @@
         },
         "costs": {
           "title": "Costi dei docenti",
-          "description": "Questi costi vengono mostrati negli incidenti e usati per calcolare il costo totale.",
+          "description": "Questi costi vengono mostrati nei problemi rilevati e usati per calcolare il costo totale.",
           "addIndividual": "Aggiungi costo individuale",
           "individualEmptyMessage": "Nessun costo individuale definito",
           "columns": {
@@ -1725,16 +1686,15 @@
           "printPdf": "Stampa (PDF)"
         },
         "tabs": {
-          "byHourDay": "Per Ora/Giorno",
-          "byGrouping": "Per Raggruppamento",
-          "teachersPerSlot": "Docenti per Fascia"
+          "byHourDay": "Per ora/giorno",
+          "byGrouping": "Per raggruppamento",
+          "teachersPerSlot": "Docenti per fascia"
         },
-        "substitutionsTitle": "Sostituzioni",
         "teachersPrefix": "Docenti:",
         "pills": {
-          "optimal": "Ottimale",
-          "good": "Buono",
-          "acceptable": "Accettabile"
+          "optimal": "Ottimali",
+          "good": "Buoni",
+          "acceptable": "Accettabili"
         },
         "columns": {
           "category": "Categoria",
@@ -1749,9 +1709,16 @@
           "availableCount": "Disponibili ({count})",
           "releasedCount": "Liberati ({count})"
         },
-        "hourPrefix": "Ora {hour}",
         "noneShort": "(Nessuno)",
-        "noneReason": "(Tutti i docenti hanno lezione in altri livelli o nessuna attività)"
+        "noneReason": "(Tutti i docenti hanno lezione in altri livelli o nessuna attività)",
+        "detalls": {
+          "subst": "Sost",
+          "abans": "Prima",
+          "despres": "Dopo",
+          "no_treballa": "Non lav",
+          "zona": "👁️ Zona d'esame, senza costo",
+          "cap": "nessun conflitto"
+        }
       },
       "results": {
         "motorLabel": "Motore",
@@ -1760,11 +1727,11 @@
         "runHelp": "Esegui il calcolo con la configurazione attuale.",
         "generatingTitle": "Analisi delle alternative...",
         "statsTitle": "Statistiche",
-        "incidentsTitle": "Incidenti rilevati ({count})",
-        "noIncidents": "Nessun incidente rilevato.",
+        "incidentsTitle": "Problemi rilevati ({count})",
+        "noIncidents": "Nessun problema rilevato.",
         "weekLabel": "Settimana {num}",
         "actions": {
-          "generateSchedule": "Genera pianificazione",
+          "generateSchedule": "Genera orario",
           "viewMode": "Visualizza",
           "editMode": "Modifica"
         },
@@ -1773,43 +1740,50 @@
           "placedExams": "Esami posizionati",
           "substitutions": "Sostituzioni",
           "before": "Arrivano prima",
-          "after": "Escono dopo",
+          "after": "Restano dopo",
           "generationTime": "Tempo di generazione"
         },
         "incidents": {
           "groups": {
             "conflicts": "Conflitti (livelli diversi)",
             "substitutions": "Sostituzioni richieste",
-            "stayLate": "Rimane più tardi",
-            "arriveEarly": "Arriva prima",
+            "stayLate": "Restano dopo",
+            "arriveEarly": "Arrivano prima",
             "links": "Collegamenti (stesso livello)",
-            "zoneExam": "Zona esame (nessun sorvegliante, nessun costo)",
+            "zoneExam": "Zona esame (senza titolare, senza costo)",
             "others": "Altri"
           },
           "short": {
-            "before": "prima",
-            "after": "dopo",
-            "first": "prima",
-            "last": "ultima",
-            "noWork": "non lavora",
-            "cost": "costo",
-            "exams": "esami"
-          },
-          "full": {
-            "substitution": "{teacher} → deve essere sostituito in {subject} con {group} alle {hour} di {day}",
-            "manage": "{teacher} → gestisce {count} {exams} per {level} alle {hour} di {day}: {subject}",
-            "arriveEarly": "{teacher} → arriva prima alle {hour} di {day} (prima ora: {firstHour})",
-            "stayLate": "{teacher} → resta più tardi alle {hour} di {day} (ultima ora: {lastHour})",
-            "noWork": "{teacher} → non lavora quel giorno alle {hour} di {day}"
+            "cost": "costo"
           }
         },
-        "otherLevel": "Altri"
+        "otherLevel": "Altri",
+        "costBreakdown": {
+          "open": "Mostra il dettaglio del costo",
+          "title": "Dettaglio del costo",
+          "total": "Totale",
+          "concepts": {
+            "substitucio": "Sostituzioni",
+            "abans_jornada": "Arrivano prima",
+            "despres_jornada": "Restano dopo",
+            "no_treballa_dia": "Non lavorano quel giorno",
+            "preferencia_mateix_dia": "Preferenza stessa data",
+            "preferencia_dies_diferents": "Preferenza date diverse",
+            "preferencia_mateix_slot": "Preferenza stessa fascia",
+            "no_mateix_slot": "Non nello stesso momento",
+            "no_mateix_dia": "Non nella stessa data",
+            "dia_hora_fix": "Giorno o ora fissati",
+            "limit_dies_professor": "Limite di esami per docente",
+            "professor_estricte": "Orario rigido del docente",
+            "mateix_dia_obligatori": "Stessa data obbligatoria non rispettata"
+          }
+        }
       }
     },
     "dialogs": {
       "restriction": {
-        "editTitle": "Modifica restrizione",
-        "newTitle": "Nuova restrizione"
+        "editTitle": "Modifica vincolo",
+        "newTitle": "Nuovo vincolo"
       },
       "preference": {
         "editTitle": "Modifica preferenza",
@@ -1837,8 +1811,8 @@
       },
       "attempts": {
         "title": "Registro tentativi",
-        "shownBest": "Pianificazione mostrata: miglior tentativo #{intent} (costo {cost})",
-        "shownLast": "Pianificazione mostrata: ultimo tentativo (costo {cost})",
+        "shownBest": "Orario mostrato: miglior tentativo #{intent} (costo {cost})",
+        "shownLast": "Orario mostrato: ultimo tentativo (costo {cost})",
         "emptyMessage": "Nessun tentativo",
         "columns": {
           "cost": "Costo",
@@ -1853,7 +1827,8 @@
       "incompatibilities": {
         "title": "Incompatibilità rilevate",
         "defaultMessage": "Non è possibile posizionare tutti gli esami",
-        "undetermined": "Impossibile determinare le incompatibilità."
+        "undetermined": "Impossibile determinare le incompatibilità.",
+        "explanationUnavailable": "Non è stato possibile preparare la spiegazione del perché non è fattibile (errore interno, ref {ref})."
       },
       "daysHours": {
         "typeLabel": "Modalità",
@@ -1865,15 +1840,107 @@
         "subjects": "Materie",
         "sessionsPlaceholder": "Scegli sessioni...",
         "restrictedDays": "Giorni limitati",
+        "restrictedDaysHint": "Con le date, il massimo conta solo quelle date (una riga per settimana o per giorno). Con il nome di un giorno, contano tutti i giorni pianificati con quel nome.",
         "maxExams": "Numero massimo di esami",
         "weightPercent": "Peso (%)",
-        "subject": "Materia",
         "fixedDay": "Giorno fisso",
         "fixedHour": "Ora fissa",
         "type": "Tipo",
         "groupName": "Nome del gruppo",
         "incompatibleSubjects": "Materie incompatibili",
         "optionalName": "Nome (facoltativo)"
+      }
+    },
+    "diagnostic": {
+      "sense_solucions": "Nessuna soluzione trovata",
+      "no_viable": "L’orario non è fattibile",
+      "sense_dades": "Nessun dato disponibile",
+      "fixos_sense_hores": "Non ci sono ore disponibili per gli esami con giorno o ora fissati",
+      "capacitat_exhaurida": "Non è possibile collocare tutti gli esami: ci sono più esami che ore per livello",
+      "sense_hora_compatible": "Non è possibile collocare tutti gli esami: un esame non ha ore compatibili",
+      "backtrack_sense_solucio": "La ricerca non ha trovato soluzioni valide",
+      "cerca_tallada_temps": "La ricerca si è fermata per il limite di tempo ({segons} s) senza trovare un orario completo: non significa che i vincoli siano incompatibili",
+      "cerca_tallada_nodes": "La ricerca si è fermata per il limite di calcolo ({nodes} nodi) senza trovare un orario completo: non significa che i vincoli siano incompatibili. Si può aumentare il numero massimo di nodi",
+      "examens_pendents": "Non è stato possibile collocare tutti gli esami",
+      "capacitat_nivell": "{nivell}: occorre collocare {examens}, con solo {horesText} a disposizione",
+      "capacitat_nivell_fixos": "{nivell}: occorre collocare {examens}, ma dopo aver fissato giorni e ore restano solo {horesText}",
+      "capacitat_nivell_dates": "{nivell}: occorre collocare {examens}, ma ci sono solo {horesText} in {diesText}",
+      "nivell_sense_hora": "{nivell}: nessuna ora possibile",
+      "examen_sense_hora": "{nom} ({nivell}) non ha ore possibili",
+      "examen_sense_hora_motor": "«{nom}» non ha ore disponibili",
+      "examen_sense_hora_causa": "«{nom}» non ha ore disponibili — causa: {causa}",
+      "examens_sense_hora_causa": "{nivell}: {examens} senza ore disponibili — causa: {causa} (ad es. «{nom}»)",
+      "fixats_mateix_dia": "Date diverse #{index} [{assignatures}]: {noms} devono svolgersi in date diverse, ma sono fissati alla data {dia}",
+      "dies_insuficients": "Date diverse #{index} [{assignatures}]: {examens} devono svolgersi in date diverse, ma ci sono solo {diesText}; riduci il gruppo o aggiungi giorni",
+      "dates_insuficients_examens": "Date diverse #{index} [{assignatures}]: {noms} devono svolgersi in date diverse, ma tra tutti possono andare solo a {dies}",
+      "parella_mateixa_hora": "Non contemporaneamente «{grup}» [{assignatures}]: «{nom}» e «{altre}» non possono coincidere, ma sono limitati alla stessa ora",
+      "hores_insuficients": "Non contemporaneamente «{grup}» [{assignatures}]: {examens} non possono coincidere, ma complessivamente hanno solo {horesText}",
+      "nivell_cap_collocat": "{nivell}: nessun esame collocato ({examens} in totale). Rivedi i vincoli o amplia le date",
+      "nivell_pendents": "{nivell}: {examens} da collocare (progresso: {collocats}/{esperats}). Rivedi i vincoli o amplia le date",
+      "examen_pendent": "Impossibile collocare «{nom}» ({nivell}). Rivedi i vincoli o amplia le date",
+      "examens_pendents_nivell": "{nivell}: impossibile collocare «{nom}» e altri {count}. Rivedi i vincoli o amplia le date",
+      "fixat_dia_no_disponible": "{nom}: il giorno {dia} non è disponibile",
+      "fixat_hora_no_disponible": "{nom}: l’ora {hora} non è disponibile",
+      "fixat_slot_no_disponible": "{nom}: il giorno {dia} alle {hora} non è disponibile",
+      "fixat_fora_de_dates": "«{nom}» è fissato a {franja}, che non è tra le date e le ore pianificate",
+      "fixat_a_hora_sense_inici": "«{nom}» è fissato a {franja}, ma {nivell} non vi ha segnato l’inizio di un esame",
+      "fixat_a_franja_prohibida": "«{nom}» è fissato a {franja}, ma quella fascia gli è vietata",
+      "limit_professor_insuficient": "{professor}: al massimo {max} nei giorni {dies}, e quei giorni sono gli unici possibili per {examens}: {noms}",
+      "grup_sense_nivell": "Avviso: il gruppo {grup} non è in nessun livello della configurazione degli esami e i suoi esami non vengono pianificati ({assignatures}). Aggiungilo al suo livello",
+      "nivell_sense_hores_alliberades": "Il livello {nivell} non ha ore liberate: si considera libera tutta la giornata; controllale",
+      "nivell_alliberaments_sense_hores": "Il livello {nivell} ha ore liberate configurate, ma nessuna ora disponibile per gli esami; controllale",
+      "precheck_detectat": "Il controllo preliminare ha rilevato incompatibilità deterministiche",
+      "sessions_pendents": "Esami ancora da collocare: {count}",
+      "nivell_incomplet": "Livello incompleto: {nivell} ({collocats}/{esperats})",
+      "llista_mes": "{noms} e altri {count}",
+      "sense_nom": "Senza nome",
+      "nivell_desconegut": "Livello sconosciuto",
+      "unitats": {
+        "examens": "nessun esame | 1 esame | {count} esami",
+        "hores": "nessuna ora | 1 ora | {count} ore",
+        "dies": "nessun giorno | 1 giorno | {count} giorni"
+      },
+      "causes": {
+        "dia_hora_fix": "Giorno/ora fissato",
+        "examen_fixat": "Esame fissato in un’altra fascia",
+        "franja_prohibida": "Fascia vietata",
+        "nivell_sense_inici": "Ora senza inizio d’esame per il livello",
+        "no_mateix_dia": "Date diverse",
+        "limit_dies_professor": "Limite di esami del docente",
+        "preferencia_dia": "Preferenza del giorno",
+        "professors_estrictes": "Orario rigido del docente",
+        "desconeguda": "Vincolo sconosciuto",
+        "conflicte_restriccions": "Conflitto tra vincoli"
+      }
+    },
+    "incidencies": {
+      "inc_enllac": "Collegamento: {professor} → gestisce {count} esami di {nivell} alle {hora} di {dia}: {assignatures}",
+      "inc_nivells_diferents": "Avviso: {professor} → ha esami di livelli diversi alle {hora} di {dia}: {examens_nivells}",
+      "inc_enllac_nivells": "Collegamento: {professor} → gestisce {count} esami di livelli diversi alle {hora} di {dia}: {examens_nivells}",
+      "inc_conflicte_alumnes": "Conflitto di studenti: {nivell} → {count} esami contemporanei alle {hora} di {dia}: {assignatures}",
+      "inc_agrupacio_separada": "Raggruppamento separato: {assignatures} dovrebbero andare insieme ma sono separati: {ubicacions}",
+      "inc_limit_dies_professor": "Limite di giorni: {professor} → {count} esami in {dies_limit} (massimo {max}, peso {pes}%)",
+      "inc_no_mateix_slot": "Non nello stesso momento: {nom} → coincide con {amb} alle {hora} di {dia}",
+      "inc_no_mateix_dia": "Date diverse: {nom} → coincide con {amb} di {dia}",
+      "inc_dia_hora_fix": "Giorno/ora fissati: {nom} → alle {hora} di {dia}, fuori dal giorno, dall'ora o dalle fasce permesse",
+      "inc_preferencia_dies_diferents": "Date diverse: {nom} → la stessa data di {amb} ({dia})",
+      "inc_preferencia_mateix_dia": "Stessa data: {nom} → la stessa data di {amb} ({dia})",
+      "inc_mateix_dia_obligatori": "Stessa data: {nom} → in date diverse ({dates}) (regola obbligatoria)",
+      "inc_preferencia_mateix_slot": "Stessa data e ora: {nom} → {amb} la stessa data ({dia}) ma non alle {hora}",
+      "inc_abans": "{professor}{ambExamens} → arriva prima alle {hora} di {dia} (prima ora: {primera})",
+      "inc_despres": "{professor}{ambExamens} → resta di più alle {hora} di {dia} (ultima ora: {ultima})",
+      "inc_no_treballa": "{professor}{ambExamens} → non lavora quel giorno alle {hora} di {dia}",
+      "inc_substitucio": "{professor}{ambExamens} → deve essere sostituito in {assignatura} con {grup} alle {hora} di {dia}",
+      "inc_horari_estricte": "Orario rigido: {professor} → fuori dal suo orario alle {hora} di {dia} (regola obbligatoria)",
+      "inc_zona_examen": "{professor}{ambExamens} → fa lezione di {assignatura} con {grup} alle {hora} di {dia} mentre l'esame continua (non serve che ci sia, nessun costo)",
+      "inc_encavalca": "Si sovrappone a un altro esame dello stesso livello ({noms})",
+      "inc_mateix_nivell": "Diversi esami dello stesso livello alla stessa ora",
+      "curt": {
+        "inc_substitucio": "{professor}{ambExamens} · {assignatura} · {grup} · {dia} {hora}",
+        "inc_abans": "{professor}{ambExamens} · prima {dia} {hora} · prima ora {primera}",
+        "inc_despres": "{professor}{ambExamens} · dopo {dia} {hora} · ultima ora {ultima}",
+        "inc_no_treballa": "{professor}{ambExamens} · non lavora {dia} {hora}",
+        "inc_zona_examen": "{professor}{ambExamens} · {assignatura} · {grup} · {dia} {hora}"
       }
     }
   },
@@ -1891,5 +1958,127 @@
     "compress": "Compressione automatica",
     "showConflicts": "Mostra conflitti e avvisi",
     "dayPerPage": "Ogni giorno in una pagina nuova"
+  },
+  "errors": {
+    "abreviatura_incompleta": "Gruppi originali e abbreviazione sono obbligatori",
+    "abreviatura_no_trobada": "Abbreviazione non trovata",
+    "abreviatura_repetida": "Esiste già un'abbreviazione per questi gruppi",
+    "abreviatura_text_repetit": "Esiste già un'abbreviazione con questo testo",
+    "absencia_coberta_no_trobada": "Assenza coperta non trovata",
+    "absencia_coberta_professor_fora_horari": "«{professor}» non è nell'orario del periodo dell'assenza",
+    "activitat_no_configurada": "Attività non configurata",
+    "activitat_no_substituible": "Non si può assegnare un supplente: '{assignatura}' è nell'elenco delle attività che NON si sostituiscono",
+    "agrupacio_de_diversos_nivells": "Un raggruppamento deve essere di esami di uno stesso livello: {agrupacions}. Per mettere esami di livelli diversi nello stesso momento, usa la preferenza \"Stessa data e ora\".",
+    "assignacio_incompleta": "Materia e gruppo sono obbligatori",
+    "assignacio_no_trobada": "Assegnazione non trovata",
+    "assignatura_no_afegida": "La materia esiste già o il livello non è stato trovato",
+    "assignatura_no_reanomenada": "Impossibile rinominare la materia",
+    "assignatura_no_trobada": "Materia non trovata",
+    "assignatura_requerida": "Materia obbligatoria",
+    "assignatura_sense_nom": "Nome della materia obbligatorio",
+    "aula_existent": "L'aula esiste già",
+    "aula_no_reanomenada": "Impossibile rinominare l'aula",
+    "aula_no_trobada": "Aula non trovata",
+    "aula_sense_codi": "Codice dell'aula obbligatorio",
+    "centre_d_un_superadmin": "È l'istituto di un superadmin: cambiagli l'istituto prima di eliminarlo",
+    "centre_sense_admin": "L'istituto resterebbe senza nessun admin attivo",
+    "confirmacio_incorrecta": "Conferma errata",
+    "contrasenya_actual_incorrecta": "Password attuale errata",
+    "contrasenya_propia_al_perfil": "La tua password si cambia dal profilo, con quella attuale",
+    "contrasenya_curta": "Minimo {minim} caratteri; puoi usare una frase",
+    "contrasenya_llarga": "Massimo {maxim} caratteri",
+    "contrasenya_com_el_nom": "La password non può essere il nome utente né quello della scuola",
+    "contrasenya_coneguda": "Questa password è tra le più comuni; scegline un'altra, può essere una frase",
+    "csv_extensio": "Il file deve essere CSV",
+    "csv_no_utf8": "Il file CSV deve essere salvato in UTF-8",
+    "importacio_sense_files_valides": "Nessuna riga dell'importazione è valida: non è stato cancellato nulla",
+    "csv_sense_columnes": "Il CSV deve avere almeno una di queste colonne: {columnes}",
+    "ordre_guardies_sense_professors": "Scegli almeno un docente",
+    "ordre_guardies_sense_activitats": "Scegli almeno un'attività",
+    "ordre_guardies_abreviatura_buida": "Ogni attività deve avere un'abbreviazione",
+    "ordre_guardies_nom_repetit": "Ci sono nomi ripetuti nella selezione",
+    "ordre_guardies_professor_desconegut": "Ci sono docenti che non sono nell'orario",
+    "ordre_guardies_activitat_desconeguda": "Ci sono attività che non sono in Priorità",
+    "csv_columna_repetida": "Il CSV ha colonne ripetute: {columnes}",
+    "csv_illegible": "Impossibile leggere il file CSV",
+    "nom_amb_barra": "Un nome non può contenere «/»",
+    "curs_mateix_dia": "C'è già un altro anno scolastico che inizia questo giorno",
+    "curs_sense_nom": "Serve il nome dell'anno scolastico",
+    "cap_docent_al_gestor": "Deve esserci almeno un docente nel gestionale",
+    "docents_amb_feina": "Non si possono togliere: hanno assenze, sostituzioni o sorveglianze da oggi in poi. Prima toglile o cambiale. Tra parentesi, il primo giorno: {docents}",
+    "curs_no_trobat": "Anno scolastico non trovato",
+    "desactivar_se": "Non puoi disattivare te stesso",
+    "dia_sense_substitucions": "Non ci sono sostituzioni per {data}",
+    "esborrat_definitiu_al_servidor": "L'eliminazione definitiva di un istituto si fa dal server",
+    "esborrar_se": "Non puoi eliminare te stesso",
+    "grup_no_afegit": "Il gruppo esiste già o il livello non è stato trovato",
+    "grup_no_reanomenat": "Impossibile rinominare il gruppo",
+    "grup_no_trobat": "Gruppo non trovato",
+    "grup_sense_codi": "Codice del gruppo obbligatorio",
+    "horari_sense_dies": "L'orario non contiene giorni",
+    "idioma_no_valid": "Lingua non valida",
+    "institucio_existent": "L'istituto esiste già",
+    "institucio_inactiva": "Istituto non attivo",
+    "institucio_inexistent": "Istituto inesistente",
+    "institucio_no_trobada": "Istituto non trovato",
+    "interval_informe_invertit": "La data iniziale deve essere precedente o uguale a quella finale",
+    "interval_invertit": "La data di inizio non può essere successiva alla data finale.",
+    "interval_vigilancies_invertit": "La data iniziale deve essere precedente a quella finale",
+    "interval_vigilancies_massa_llarg": "L'intervallo delle sorveglianze può avere al massimo {n} giorni",
+    "logo_extensio": "Il logo deve essere PNG o JPG",
+    "logo_massa_gran": "L'immagine del logo è troppo grande",
+    "logo_no_trobat": "Logo non trovato",
+    "logo_no_valid": "Il logo deve essere un'immagine PNG o JPG valida",
+    "mateix_nom": "Il nome nuovo deve essere diverso da quello attuale.",
+    "nivell_existent": "Il livello esiste già",
+    "nivell_no_trobat": "Livello non trovato",
+    "nivell_sense_codi": "Codice del livello obbligatorio",
+    "no_substituir_repetida": "La materia è già in «Non sostituire»",
+    "no_substituir_solapada": "L'attività ha già un periodo in «Non sostituire» che inizia il {inici}: per aggiungerla prima di questa data, annulla prima quel periodo",
+    "nom_centre_massa_llarg": "Il nome dell'istituto può avere al massimo {maxim} caratteri",
+    "nom_centre_no_valid": "Nome dell'istituto non valido",
+    "nom_d_usuari_repetit": "Esiste già un utente con questo nome",
+    "nom_existent": "Esiste già un docente con il nome «{nom}».",
+    "nom_visible_superadmin": "Solo il superadmin può modificare il nome visibile",
+    "noms_buits": "Indica il nome attuale e il nome nuovo.",
+    "ordre_desactualitzat": "Le righe di quest'ora sono cambiate: ricarica le sorveglianze",
+    "periode_incomplet": "Indica chi e a quali ore",
+    "planificacio_sense_dates": "Scegli le date degli esami",
+    "planificacio_sense_xml": "Non c'è nessun orario (XML) per il {data}",
+    "professor_inexistent": "Non esiste nessun docente con il nome «{nom}».",
+    "publicacio_sense_setmanes": "Indica almeno una settimana con date",
+    "sense_grups": "Indica almeno un gruppo",
+    "sense_superadmin_actiu": "Non resterebbe nessun superadmin attivo",
+    "sense_vigilancies": "Non ci sono sorveglianze per {data}",
+    "sense_vigilancies_interval": "Non ci sono sorveglianze nell'intervallo selezionato",
+    "substitucio_id_no_trobat": "Non è stata trovata la sostituzione con identificativo {id} per il giorno {data}",
+    "substitucio_no_trobada": "Sostituzione non trovata: {hora} - {professor}",
+    "substitut_absent": "{substitut} è ASSENTE alle {hora}!",
+    "substitut_amb_absencia_coberta": "{substitut} ha un'ASSENZA COPERTA quel giorno!",
+    "substitut_amb_classe": "{substitut} ha LEZIONE alle {hora} ({assignatura}, {grup})",
+    "substitut_fora_horari": "{substitut} non è un docente dell'orario di quel giorno",
+    "substitut_repetit": "{substitut} è già assegnato come SUPPLENTE di {absent} ({assignatura}, {grup}) alle {hora}",
+    "substitut_vigilant": "{substitut} è già assegnato come SORVEGLIANTE alle {hora}",
+    "superadmin_no_editable": "Il superadmin non può essere modificato",
+    "usuari_no_trobat": "Utente non trovato",
+    "usuari_protegit": "Questo utente non può essere modificato",
+    "versio_xml_mateix_dia": "C'è già un'altra versione dell'XML che inizia questo giorno",
+    "versio_xml_no_trobada": "Versione XML non trovata",
+    "vigilancia_no_trobada": "Sorveglianza non trovata",
+    "vigilancia_sense_nivell": "Indica il livello della sorveglianza",
+    "xml_data_no_posterior": "La data di validità ({data}) deve essere successiva a quella della versione attuale ({actual})",
+    "xml_estructura_incompleta": "L'XML dell'orario deve contenere almeno un docente, un giorno e un'ora",
+    "xml_extensio": "Il file deve essere un .xml o un .fet",
+    "fet_no_valid": "Il file non è un .fet valido",
+    "fet_activitats_sense_hora": "In questo file ci sono attività senza giorno e ora ({n}). In FET, genera l'orario e scegli il file che termina in _data_and_timetable.fet, oppure disattiva quelle che non servono.",
+    "fet_dues_activitats": "{professor} ha due attività alla stessa ora ({dia}, {hora}). In FET, genera l'orario e salvalo di nuovo.",
+    "xml_missing": "Bisogna caricare un file XML d'orario per l'istituto {institucio}.",
+    "xml_no_valid": "Il file non è un XML d'orario valido",
+    "xml_codificacio_no_valida": "La codifica del file XML non è supportata; salvalo in UTF-8",
+    "xml_estructura_no_valida": "L'XML non ha la struttura di un orario di FET: ogni ora con un nome, senza docenti ripetuti né due attività diverse nella stessa ora di un docente",
+    "xml_dies_repetits": "Questo orario ha più di un giorno per: {dies}. Non è supportato: in FET, dai lo stesso nome ai due giorni o uniscili.",
+    "xml_massa_dies": "Questo orario ha più di sette giorni e i loro nomi non vengono riconosciuti (per esempio, mattina e pomeriggio separati). Non è supportato.",
+    "professor_a_l_horari": "«{nom}» è nell'orario di oggi o in uno futuro: non si può rinominare né eliminare. Fai la modifica in FET e ricarica l'orario.",
+    "horari_illegible": "L'orario di oggi o uno futuro non si può leggere: non si sa quali docenti ci sono. Ricaricalo."
   }
 }

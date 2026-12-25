@@ -1,0 +1,237 @@
+.tab-content {
+  padding: var(--espai-2) 0;
+  min-height: 400px;
+}
+
+.freeable-toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--espai-3);
+  margin-bottom: var(--espai-3);
+}
+
+.freeable-filter {
+  flex: 1;
+}
+
+.freeable-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  max-height: 18rem;
+  overflow-y: auto;
+  padding: var(--espai-2) var(--espai-3);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radi-control);
+  background: var(--fons-suau);
+}
+
+.freeable-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espai-1) var(--espai-6);
+}
+
+.freeable-name {
+  min-width: 12rem;
+}
+
+.xml-indicator {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  margin: var(--espai-2) 0 0;
+  padding: 0.4rem 0.6rem;
+  background: var(--fons-gris);
+  border-radius: var(--radi-control);
+  color: var(--text-mitja);
+  font-size: var(--lletra-sm);
+}
+
+.xml-indicator i {
+  color: var(--text-color-secondary);
+}
+
+.avis-amb-grup {
+  display: flex;
+  gap: var(--espai-2);
+  align-items: flex-start;
+  margin: var(--espai-3) 0 0;
+  padding: 0.6rem var(--espai-3);
+  border-left: 3px solid var(--avis-600);
+  background: var(--avis-100);
+  color: var(--avis-800);
+  border-radius: var(--radi-petit);
+  font-size: var(--lletra-sm);
+  line-height: 1.4;
+}
+
+.avis-amb-grup .pi {
+  margin-top: 0.15rem;
+}
+
+/* La base de la barra, a configComu.css; aquí els botons poden baixar de línia */
+.toolbar {
+  flex-wrap: wrap;
+  gap: var(--espai-2);
+}
+
+/* Prioritats */
+.categoria-pesos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espai-3);
+}
+
+.assignatura-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espai-2);
+  padding: var(--espai-3);
+  background: var(--fons-suau);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radi-control);
+}
+
+.assignatura-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--espai-2);
+}
+
+.assignatura-header label {
+  font-weight: 500;
+  color: var(--text-fort);
+  margin: 0;
+  min-width: 150px;
+}
+
+.assignatura-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--espai-2);
+}
+
+.no-subst-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espai-2);
+  padding: var(--espai-3);
+  background: var(--fons-suau);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radi-control);
+  min-height: 60px;
+  margin-top: var(--espai-2);
+}
+
+.no-subst-list:empty::before {
+  content: 'Cap activitat configurada';
+  color: var(--text-tenue);
+  font-style: italic;
+}
+
+/* Fer que tota la capçalera del Panel sigui clicable */
+:deep(.p-panel-header) {
+  cursor: pointer;
+  user-select: none;
+}
+
+:deep(.p-panel-header:hover) {
+  background: rgba(0, 0, 0, 0.02);
+}
+
+/* Fer que el clic a qualsevol lloc del header dispari el toggle */
+:deep(.p-panel-header .p-panel-title) {
+  flex: 1;
+  cursor: pointer;
+}
+
+:deep(.p-panel-header .p-panel-title):active {
+  opacity: 0.7;
+}
+
+@media (max-width: 720px) {
+  .freeable-toolbar { flex-wrap: wrap; }
+  .freeable-filter { min-width: 0; flex-basis: 100%; }
+  .toolbar { justify-content: flex-start; }
+}
+
+/* Data de fi o d'inici d'una activitat de «No substituir» */
+.no-subst-data {
+  margin-left: 0.35rem;
+  opacity: 0.8;
+  font-weight: normal;
+}
+
+/* Al mòbil, la taula es desplaça dins del panell en lloc de sortir-ne */
+:deep(.p-panel .p-datatable-table-container) {
+  overflow-x: auto;
+}
+
+/* Abans, estils en línia de la pestanya (mateixos valors) */
+.info-text--sota {
+  margin-bottom: var(--espai-4);
+}
+
+.info-text--peu {
+  margin-top: var(--espai-3);
+}
+
+.toolbar--junta {
+  margin-bottom: var(--espai-2);
+}
+
+.boto-afegir-assignatura {
+  margin-top: var(--espai-2);
+}
+
+.pdf-disponibles {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--espai-3);
+  padding: var(--espai-7) 0;
+}
+
+.pdf-disponibles-data {
+  display: flex;
+  align-items: center;
+  gap: var(--espai-3);
+}
+
+.pdf-disponibles-etiqueta {
+  font-size: var(--lletra-sm);
+  font-weight: 600;
+  color: var(--text-fort);
+  white-space: nowrap;
+}
+
+.pdf-disponibles-input {
+  height: 36px;
+  padding: 0 var(--espai-3);
+  border: 1.5px solid var(--vora-forta);
+  border-radius: var(--radi-targeta);
+  font-size: var(--lletra-sm);
+  outline: none;
+}
+
+.pdf-disponibles-nota {
+  font-size: var(--lletra-petita);
+  color: var(--text-tenue);
+}
+
+.desa-tot {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--espai-6);
+}
+
+/* Activitats que no té cap professor de l'horari de la data: en gris (amb el
+   motiu al tooltip i, per als lectors de pantalla, dins del text) */
+.fora-horari {
+  color: var(--text-color-secondary);
+  font-style: italic;
+}

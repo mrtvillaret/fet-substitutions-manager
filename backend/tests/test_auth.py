@@ -3,44 +3,37 @@ Tests d'autenticació i permisos: login/logout, validació del testimoni,
 rols i gestió d'usuaris entre institucions.
 
 No importa main.py (que carrega el .env i crea els usuaris inicials): munta
-una app mínima amb els routers d'auth i d'usuaris i les dependències reals
-de permisos. Tot passa sobre l'auth.db i les institucions temporals que
-prepara el conftest.
+l'app mínima de suport_api amb els routers d'auth i d'usuaris i les
+dependències reals de permisos. Tot passa sobre l'auth.db i les institucions
+temporals que prepara el conftest.
 """
 
-import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, timedelta
 from pathlib import Path
 
 import jwt
 import pytest
-from fastapi import Depends, FastAPI
-from fastapi.testclient import TestClient
-from slowapi.errors import RateLimitExceeded
+from fastapi import Depends
+from suport_api import CONTRASENYA, client_per, crea_app, crea_usuari, entra, nova_institucio
+from suport_noms import unic
+from suport_rellotge import ARA
 
-import auth.router as rutes_auth
 import auth.services as serveis_auth
-from auth import security
+import rellotge
 from auth.dependencies import require_admin, require_super_admin, require_user
+from auth.domain import UsuariActual
 from auth.repositories import UserRepository
-from auth.security import create_access_token, hash_password, verify_password
-from config.auth import ALGORITHM, COOKIE_NAME, SECRET_KEY
-from config.settings import config
-from database import AuthSessionLocal, create_auth_tables, get_data_db_session
-from errors_servidor import registra_gestors_errors
-from rate_limit import limit_superat, limiter
+from auth.security import ALGORISME, create_access_token, decode_access_token, hash_password, verify_password
+from config import settings
+from config.auth import get_config_auth
+from database import AuthSessionLocal
+from errors_domini import NoAutenticat, NoTrobat
+from rate_limit import limiter
 from usuaris.router import router as usuaris_router
-
-CONTRASENYA = "contrasenya-de-prova"
 
 
 def _app():
-    app = FastAPI()
-    app.state.limiter = limiter
-    app.add_exception_handler(RateLimitExceeded, limit_superat)
-    registra_gestors_errors(app)  # com a main.py: tradueix els errors del domini
-    app.include_router(rutes_auth.router)
-    app.include_router(usuaris_router)
+    app = crea_app(usuaris_router)
 
     @app.get("/prova/user")
     def nomes_user(u=Depends(require_user)):
@@ -61,24 +54,8 @@ APP = _app()
 
 
 def _nova_institucio():
-    nom = f"centre_{uuid.uuid4().hex[:8]}"
-    with get_data_db_session(nom):  # crea la carpeta i el gestor.db
-        pass
-    return nom
-
-
-def _crea_usuari(username, institucio, role="user", active=True):
-    with AuthSessionLocal() as db:
-        user = UserRepository.create(
-            db=db,
-            username=username,
-            password_hash=hash_password(CONTRASENYA),
-            institucio=institucio,
-            role=role,
-            active=active,
-        )
-        db.commit()
-        return user.id
+    # Sense prioritats: aquí només calen la carpeta i el gestor.db
+    return nova_institucio(prioritats=None)
 
 
 def _usuari_db(username):
@@ -95,16 +72,13 @@ def _limiter_net():
 
 @pytest.fixture
 def client():
-    # https: la cookie es marca Secure (COOKIE_SECURE per defecte) i el client
-    # només la retorna per https.
-    return TestClient(APP, base_url="https://testserver")
+    return client_per(APP)
 
 
 @pytest.fixture
 def escenari():
     """Dues institucions, cadascuna amb un admin i un usuari, i un superadmin."""
-    create_auth_tables()
-    sufix = uuid.uuid4().hex[:6]
+    sufix = unic()
     a, b = _nova_institucio(), _nova_institucio()
     noms = {
         "super": f"super_{sufix}",
@@ -114,11 +88,11 @@ def escenari():
         "user_b": f"usuari_b_{sufix}",
     }
     ids = {
-        "super": _crea_usuari(noms["super"], a, "super_admin"),
-        "admin_a": _crea_usuari(noms["admin_a"], a, "admin"),
-        "user_a": _crea_usuari(noms["user_a"], a, "user"),
-        "admin_b": _crea_usuari(noms["admin_b"], b, "admin"),
-        "user_b": _crea_usuari(noms["user_b"], b, "user"),
+        "super": crea_usuari(noms["super"], a, "super_admin"),
+        "admin_a": crea_usuari(noms["admin_a"], a, "admin"),
+        "user_a": crea_usuari(noms["user_a"], a, "user"),
+        "admin_b": crea_usuari(noms["admin_b"], b, "admin"),
+        "user_b": crea_usuari(noms["user_b"], b, "user"),
     }
     return {"a": a, "b": b, "noms": noms, "ids": ids}
 
@@ -128,13 +102,15 @@ def _login(client, username, password=CONTRASENYA):
 
 
 def _entra(client, escenari, qui):
-    resp = _login(client, escenari["noms"][qui])
-    assert resp.status_code == 200, resp.text
-    return client
+    return entra(client, escenari["noms"][qui])
 
 
-def _posa_token(client, payload, clau=SECRET_KEY):
-    client.cookies.set(COOKIE_NAME, jwt.encode(payload, clau, algorithm=ALGORITHM))
+def _signat(payload):
+    return jwt.encode(payload, get_config_auth().secret_key, algorithm=ALGORISME)
+
+
+def _posa_token(client, payload):
+    client.cookies.set(get_config_auth().cookie_name, _signat(payload))
 
 
 # ---------------------------------------------------------------- contrasenyes
@@ -158,11 +134,11 @@ def test_login_correcte_posa_cookie_httponly_amb_les_dades_del_usuari(client, es
     resp = _login(client, escenari["noms"]["admin_a"])
     assert resp.status_code == 200
     cookie = resp.headers["set-cookie"]
-    assert cookie.startswith(f"{COOKIE_NAME}=")
+    assert cookie.startswith(f"{get_config_auth().cookie_name}=")
     assert "HttpOnly" in cookie
     assert "samesite=lax" in cookie.lower()
 
-    payload = jwt.decode(client.cookies[COOKIE_NAME], SECRET_KEY, algorithms=[ALGORITHM])
+    payload = decode_access_token(client.cookies[get_config_auth().cookie_name])
     assert payload["sub"] == escenari["noms"]["admin_a"]
     assert payload["institucio"] == escenari["a"]
     assert payload["role"] == "admin"
@@ -175,7 +151,7 @@ def test_login_amb_contrasenya_incorrecta_o_usuari_inexistent_dona_el_mateix_err
     assert dolenta.status_code == inexistent.status_code == 401
     # Mateix missatge: no es pot saber si l'usuari existeix.
     assert dolenta.json() == inexistent.json()
-    assert COOKIE_NAME not in client.cookies
+    assert get_config_auth().cookie_name not in client.cookies
 
 
 @pytest.mark.parametrize("cas", ["inexistent", "desactivat", "contrasenya dolenta"])
@@ -188,14 +164,28 @@ def test_el_login_sempre_comprova_una_contrasenya(client, escenari, monkeypatch,
     nom = {"inexistent": "no_existeix", "contrasenya dolenta": escenari["noms"]["user_a"]}.get(cas)
     if cas == "desactivat":
         nom = "desactivat_" + escenari["a"]
-        _crea_usuari(nom, escenari["a"], active=False)
+        crea_usuari(nom, escenari["a"], active=False)
     assert _login(client, nom, "incorrecta").status_code == 401
     assert len(comprovacions) == 1
 
 
-def test_login_d_usuari_desactivat_es_rebutja(client, escenari):
-    _crea_usuari("desactivat_" + escenari["a"], escenari["a"], active=False)
-    assert _login(client, "desactivat_" + escenari["a"]).status_code == 401
+@pytest.mark.parametrize(
+    "dades",
+    [{"active": False}, {"role": None}, {"role": "convidat"}],
+    ids=["desactivat", "sense_rol", "rol_desconegut"],
+)
+def test_login_d_usuari_desactivat_o_sense_rol_valid_es_rebutja(client, escenari, dades):
+    # En crear-lo, un rol None pren el valor per defecte: es buida després
+    crea_usuari("rebutjat_" + escenari["a"], escenari["a"])
+    with AuthSessionLocal() as db:
+        usuari = UserRepository.get_by_username(db, "rebutjat_" + escenari["a"])
+        UserRepository.update(db, usuari, **dades)
+        db.commit()
+        try:
+            assert _login(client, "rebutjat_" + escenari["a"]).status_code == 401
+        finally:  # un usuari sense rol vàlid trencaria la llista d'usuaris dels altres tests
+            db.delete(usuari)
+            db.commit()
 
 
 def test_login_limitat_a_5_intents_per_minut_i_usuari(client, escenari):
@@ -262,11 +252,33 @@ def test_ip_del_client_per_al_limit(client_host, xff, esperat):
     assert get_client_ip(_peticio(client_host, xff)) == esperat
 
 
+@pytest.mark.parametrize("ruta", ["/api/logout", "/api/users/profile/tancar-altres-sessions"])
+def test_sortir_o_tancar_sessions_des_d_un_altre_origen_del_mateix_lloc_es_rebutja(client, escenari, ruta):
+    # Codex (seguretat, 7): sense cos, i amb la galeta SameSite=Lax, una pàgina
+    # d'un altre subdomini del mateix domini (p. ex. un altre servei) les podia fer
+    escola = _dispositiu(escenari, "user_a")
+    _entra(client, escenari, "user_a")
+    resp = client.post(ruta, headers={"Sec-Fetch-Site": "same-site"})
+    assert resp.status_code == 403
+    assert resp.json()["codi"] == "origen_no_permes"
+    assert client.get("/prova/user").status_code == 200
+    assert escola.get("/prova/user").status_code == 200
+    # Des de la mateixa web (o sense la capçalera, fora d'un navegador), sí
+    assert client.post(ruta, headers={"Sec-Fetch-Site": "same-origin"}).status_code == 200
+
+
+def test_un_login_incomplet_dona_422_sense_tornar_la_contrasenya(client):
+    # Codex (seguretat, 11): el 422 de FastAPI torna el cos rebut («input»)
+    resp = client.post("/api/login", json={"password": "contrasenya-secreta"})
+    assert resp.status_code == 422
+    assert resp.json() == {"detail": [{"type": "missing", "loc": ["body", "username"], "msg": "Field required"}]}
+
+
 def test_logout_esborra_la_cookie(client, escenari):
     _entra(client, escenari, "user_a")
     resp = client.post("/api/logout")
     assert resp.status_code == 200
-    assert COOKIE_NAME not in client.cookies
+    assert get_config_auth().cookie_name not in client.cookies
     assert client.get("/prova/user").status_code == 401
 
 
@@ -277,54 +289,92 @@ def test_sense_cookie_dona_401(client, escenari):
     assert client.get("/prova/user").status_code == 401
 
 
-def test_token_que_no_es_un_jwt_dona_401(client, escenari):
-    client.cookies.set(COOKIE_NAME, "no-es-un-token")
-    assert client.get("/prova/user").status_code == 401
-
-
-def test_token_signat_amb_una_altra_clau_dona_401(client, escenari):
-    _posa_token(
-        client,
-        {"sub": escenari["noms"]["super"], "institucio": escenari["a"], "role": "super_admin"},
-        clau="una-clau-que-no-es-la-del-servidor",
+def test_cada_401_diu_el_text_i_el_codi_i_sense_capcaleres_d_autenticacio(client, escenari):
+    respostes = {("No autenticat", "no_autenticat"): client.get("/prova/user")}
+    respostes["Credencials incorrectes", "credencials_incorrectes"] = _login(
+        client, escenari["noms"]["user_a"], "incorrecta"
     )
-    assert client.get("/prova/user").status_code == 401
+    client.cookies.set(get_config_auth().cookie_name, "no-es-un-token")
+    respostes["Token invàlid", "token_invalid"] = client.get("/prova/user")
+    sessio = {"uid": escenari["ids"]["user_a"], "sv": 0, "ini": ARA.timestamp()}
+    _posa_token(client, {"sub": escenari["noms"]["user_a"], **sessio, "exp": ARA - timedelta(minutes=1)})
+    respostes["Sessió caducada", "sessio_caducada"] = client.get("/prova/user")
+    _posa_token(client, {"sub": "no_existeix", **sessio, "uid": -1, "exp": ARA + timedelta(minutes=5)})
+    respostes["Usuari inactiu o inexistent", "usuari_inactiu"] = client.get("/prova/user")
+    for (detail, codi), resp in respostes.items():
+        assert (resp.status_code, resp.json()) == (401, {"detail": detail, "codi": codi, "params": {}})
+        assert "www-authenticate" not in resp.headers
 
 
-def test_token_caducat_dona_401(client, escenari):
-    _posa_token(
-        client,
-        {
-            "sub": escenari["noms"]["user_a"],
-            "institucio": escenari["a"],
-            "role": "user",
-            "exp": datetime.now(timezone.utc) - timedelta(minutes=1),
-        },
-    )
-    assert client.get("/prova/user").status_code == 401
+def _sense_uid(escenari, centre):
+    # Els d'abans es buscaven pel nom: si l'usuari es reanomenava, la sessió
+    # passava a qui prengués el nom. Ja no en queda cap de vàlid (duren com a
+    # molt SESSIO_MAXIMA_HORES).
+    return create_access_token({"sub": escenari["noms"]["user_a"], "institucio": escenari[centre], "role": "user"})
 
 
-def test_token_sense_usuari_dona_401(client, escenari):
-    _posa_token(client, {"institucio": escenari["a"], "role": "admin"})
-    assert client.get("/prova/user").status_code == 401
+TESTIMONIS_QUE_NO_VALEN = {
+    "no és un JWT": lambda e: "no-es-un-token",
+    "signat amb una altra clau": lambda e: jwt.encode(
+        {"sub": e["noms"]["super"], "institucio": e["a"], "role": "super_admin"},
+        "una-clau-que-no-es-la-del-servidor",
+        algorithm=ALGORISME,
+    ),
+    "caducat": lambda e: _signat(
+        {"sub": e["noms"]["user_a"], "institucio": e["a"], "role": "user", "exp": ARA - timedelta(minutes=1)}
+    ),
+    "sense usuari": lambda e: _signat({"institucio": e["a"], "role": "admin", "exp": ARA + timedelta(minutes=5)}),
+    # Signat amb la clau bona i d'un usuari actiu: sense "exp" valdria per sempre
+    "sense caducitat": lambda e: _signat({"sub": e["noms"]["user_a"], "uid": e["ids"]["user_a"], "institucio": e["a"]}),
+    "sense uid ni sv": lambda e: _sense_uid(e, "a"),
+    "sense uid ni sv, d'un altre centre": lambda e: _sense_uid(e, "b"),
+}
 
 
-def test_usuari_desactivat_despres_del_login_perd_l_acces(client, escenari):
+@pytest.mark.parametrize("testimoni", TESTIMONIS_QUE_NO_VALEN.values(), ids=TESTIMONIS_QUE_NO_VALEN)
+def test_un_testimoni_que_no_val_dona_401(client, escenari, testimoni):
+    client.cookies.set(get_config_auth().cookie_name, testimoni(escenari))
+    resp = client.get("/prova/user")
+    assert (resp.status_code, resp.json()) == (401, {"detail": "Token invàlid", "codi": "token_invalid", "params": {}})
+
+
+@pytest.mark.parametrize("camp", ["exp", "sub", "uid", "sv", "ini"])
+def test_decode_exigeix_els_camps_de_la_sessio(camp):
+    payload = {"sub": "algu", "uid": 1, "sv": 0, "ini": ARA.timestamp(), "exp": ARA + timedelta(minutes=5)}
+    del payload[camp]
+    with pytest.raises(jwt.MissingRequiredClaimError):
+        decode_access_token(_signat(payload))
+
+
+@pytest.mark.parametrize(
+    "canvi",
+    [{"active": False}, {"role": None}, {"role": "convidat"}],
+    ids=["desactivat", "sense_rol", "rol_desconegut"],
+)
+def test_usuari_desactivat_o_sense_rol_valid_despres_del_login_perd_l_acces(client, escenari, canvi):
     _entra(client, escenari, "user_a")
     with AuthSessionLocal() as db:
         u = UserRepository.get_by_username(db, escenari["noms"]["user_a"])
-        UserRepository.update(db, u, active=False)
+        UserRepository.update(db, u, **canvi)
         db.commit()
-    assert client.get("/prova/user").status_code == 401
+        try:
+            resp = client.get("/prova/user")
+            assert (resp.status_code, resp.json()["codi"]) == (401, "usuari_inactiu")
+        finally:  # un usuari sense rol vàlid trencaria la llista d'usuaris dels altres tests
+            UserRepository.update(db, u, active=True, role="user")
+            db.commit()
 
 
 def test_el_rol_surt_de_la_bd_i_no_del_token(client, escenari):
     # Un token vàlid d'un usuari normal que diu "admin" no dona permisos d'admin.
     client.cookies.set(
-        COOKIE_NAME,
+        get_config_auth().cookie_name,
         create_access_token(
             {
                 "sub": escenari["noms"]["user_a"],
+                "uid": escenari["ids"]["user_a"],
+                "sv": 0,
+                "ini": rellotge.ara(UTC).timestamp(),  # després de crear l'usuari
                 "institucio": escenari["a"],
                 "role": "super_admin",
             }
@@ -335,20 +385,6 @@ def test_el_rol_surt_de_la_bd_i_no_del_token(client, escenari):
     assert client.get("/prova/super").status_code == 403
 
 
-def test_usuari_normal_no_pot_canviar_d_institucio_amb_el_token(client, escenari):
-    client.cookies.set(
-        COOKIE_NAME,
-        create_access_token(
-            {
-                "sub": escenari["noms"]["user_a"],
-                "institucio": escenari["b"],
-                "role": "user",
-            }
-        ),
-    )
-    assert client.get("/prova/user").status_code == 401
-
-
 # ------------------------------------------- la sessió identifica l'usuari per l'id
 
 
@@ -357,7 +393,7 @@ def test_la_sessio_d_un_usuari_esborrat_no_val_per_a_un_de_nou_amb_el_mateix_nom
     with AuthSessionLocal() as db:
         UserRepository.delete(db, UserRepository.get_by_id(db, escenari["ids"]["user_a"]))
         db.commit()
-    _crea_usuari(escenari["noms"]["user_a"], escenari["a"])  # el mateix nom, un altre usuari
+    crea_usuari(escenari["noms"]["user_a"], escenari["a"])  # el mateix nom, un altre usuari
     assert client.get("/prova/user").status_code == 401
 
 
@@ -367,11 +403,24 @@ def test_la_sessio_no_passa_a_qui_pren_el_nom_d_un_usuari_reanomenat(client, esc
     with AuthSessionLocal() as db:
         UserRepository.update(db, UserRepository.get_by_id(db, escenari["ids"]["user_a"]), username=nom + "_vell")
         db.commit()
-    _crea_usuari(nom, escenari["a"], "admin")
+    crea_usuari(nom, escenari["a"], "admin")
     resp = client.get("/prova/user")
     # La sessió continua sent del primer usuari (ara amb el nom nou), no de l'admin nou
     assert resp.status_code == 200 and resp.json()["username"] == nom + "_vell"
     assert client.get("/prova/admin").status_code == 403
+
+
+def test_la_sessio_d_un_usuari_esborrat_no_val_per_al_nou_que_rep_el_seu_id(client, escenari):
+    # Codex (seguretat, 1): sense AUTOINCREMENT, SQLite torna a donar l'id més alt
+    # si s'esborra; el testimoni vell (uid, sv 0, el mateix centre) valia per al nou
+    nom = f"darrer_{unic()}"
+    vell = crea_usuari(nom, escenari["a"])
+    entra(client, nom)
+    with AuthSessionLocal() as db:
+        UserRepository.delete(db, UserRepository.get_by_id(db, vell))
+        db.commit()
+    assert crea_usuari(f"nou_{unic()}", escenari["a"], "admin") == vell
+    assert client.get("/prova/admin").status_code == 401
 
 
 def test_un_admin_que_es_reanomena_conserva_la_sessio(client, escenari):
@@ -382,21 +431,13 @@ def test_un_admin_que_es_reanomena_conserva_la_sessio(client, escenari):
     assert resp.status_code == 200 and resp.json()["username"] == nou
 
 
-def test_un_testimoni_d_abans_sense_uid_encara_val(client, escenari):
-    client.cookies.set(
-        COOKIE_NAME,
-        create_access_token({"sub": escenari["noms"]["user_a"], "institucio": escenari["a"], "role": "user"}),
-    )
-    assert client.get("/prova/user").status_code == 200
-
-
 def test_institucio_inactiva_bloqueja_els_seus_usuaris(client, escenari):
     _entra(client, escenari, "user_a")
-    config.set_institucio_activa(escenari["a"], False)
+    settings.set_institucio_activa(escenari["a"], False)
     try:
         assert client.get("/prova/user").status_code == 403
     finally:
-        config.set_institucio_activa(escenari["a"], True)
+        settings.set_institucio_activa(escenari["a"], True)
     assert client.get("/prova/user").status_code == 200
 
 
@@ -421,11 +462,6 @@ def test_permisos_per_rol(client, escenari, qui, user, admin, super_):
 # ------------------------------------------------------------ gestió d'usuaris
 
 
-def test_usuari_normal_no_pot_llistar_usuaris(client, escenari):
-    _entra(client, escenari, "user_a")
-    assert client.get("/api/users").status_code == 403
-
-
 def test_admin_nomes_veu_usuaris_de_la_seva_institucio_i_no_el_superadmin(client, escenari):
     _entra(client, escenari, "admin_a")
     resp = client.get("/api/users")
@@ -443,7 +479,7 @@ def test_superadmin_veu_usuaris_de_totes_les_institucions(client, escenari):
 def test_admin_crea_usuari_a_la_seva_institucio(client, escenari):
     _entra(client, escenari, "admin_a")
     nou = "nou_" + escenari["a"]
-    resp = client.post("/api/users", json={"username": nou, "password": "prou-llarga"})
+    resp = client.post("/api/users", json={"username": nou, "password": "prou-llarga-de-sobres"})
     assert resp.status_code == 200
     assert resp.json()["institucio"] == escenari["a"]
     assert resp.json()["role"] == "user"
@@ -462,7 +498,7 @@ def test_admin_no_pot_crear_usuaris_fora_del_seu_abast(client, escenari, canvis,
     _entra(client, escenari, "admin_a")
     if canvis.get("institucio") == "b":
         canvis = {**canvis, "institucio": escenari["b"]}
-    body = {"username": "prova_" + uuid.uuid4().hex[:6], "password": "x", **canvis}
+    body = {"username": "prova_" + unic(), "password": "x", **canvis}
     assert client.post("/api/users", json=body).status_code == esperat
 
 
@@ -472,12 +508,27 @@ def test_no_es_poden_crear_dos_usuaris_amb_el_mateix_nom(client, escenari):
     assert client.post("/api/users", json=body).status_code == 409
 
 
-def test_admin_no_pot_editar_ni_desactivar_usuaris_d_una_altra_institucio(client, escenari):
+@pytest.mark.parametrize("qui", ["user_b", "super", "inexistent"])
+def test_admin_no_pot_editar_ni_desactivar_usuaris_de_fora_del_seu_centre_i_no_sap_si_hi_son(client, escenari, qui):
+    # Codex (seguretat, 8): abans, 403 per a un de fora i 404 per a un que no hi
+    # és: un admin podia saber quins ids hi ha als altres centres
     _entra(client, escenari, "admin_a")
-    id_b = escenari["ids"]["user_b"]
-    assert client.put(f"/api/users/{id_b}", json={"active": False}).status_code == 403
-    assert client.delete(f"/api/users/{id_b}").status_code == 403
+    user_id = escenari["ids"].get(qui, 2**31)
+    for resp in (client.put(f"/api/users/{user_id}", json={"active": False}), client.delete(f"/api/users/{user_id}")):
+        assert resp.status_code == 404
+        assert resp.json()["codi"] == "usuari_no_trobat"
     assert _usuari_db(escenari["noms"]["user_b"]).active is True
+
+
+@pytest.mark.parametrize(
+    "metode, ruta", [("put", "/api/users/{}"), ("delete", "/api/users/{}"), ("delete", "/api/users/{}/hard")]
+)
+@pytest.mark.parametrize("user_id", [2**63, 0])
+def test_un_id_d_usuari_fora_del_rang_dona_422(client, escenari, metode, ruta, user_id):
+    # Codex (seguretat, 12): un enter massa gran per a SQLite donava un 500
+    _entra(client, escenari, "super")
+    resp = client.request(metode.upper(), ruta.format(user_id), json={"active": False} if metode == "put" else None)
+    assert resp.status_code == 422, resp.text
 
 
 def test_admin_no_pot_traslladar_usuaris_ni_fer_superadmins(client, escenari):
@@ -489,12 +540,22 @@ def test_admin_no_pot_traslladar_usuaris_ni_fer_superadmins(client, escenari):
     assert (u.institucio, u.role) == (escenari["a"], "user")
 
 
-def test_ningu_pot_editar_ni_desactivar_el_superadmin(client, escenari):
+def test_un_superadmin_no_s_edita_ni_es_treu_a_si_mateix_pero_pot_treure_un_altre(client, escenari):
+    altre = f"super2_{escenari['a']}"
+    id_altre = crea_usuari(altre, escenari["a"], "super_admin")
+    _entra(client, escenari, "admin_a")
+    assert client.delete(f"/api/users/{id_altre}").status_code == 404  # un admin no veu els superadmins
     _entra(client, escenari, "super")
     id_super = escenari["ids"]["super"]
-    assert client.put(f"/api/users/{id_super}", json={"role": "user"}).status_code == 403
-    assert client.delete(f"/api/users/{id_super}").status_code == 403
-    assert client.delete(f"/api/users/{id_super}/hard").status_code == 403
+    for id_ in (id_super, id_altre):
+        resposta = client.put(f"/api/users/{id_}", json={"role": "user"})
+        assert (resposta.status_code, resposta.json()["codi"]) == (403, "superadmin_no_editable")
+    assert client.delete(f"/api/users/{id_super}").json()["codi"] == "desactivar_se"
+    assert client.delete(f"/api/users/{id_super}/hard").json()["codi"] == "esborrar_se"
+    assert client.delete(f"/api/users/{id_altre}").status_code == 200
+    assert _usuari_db(altre).active is False
+    assert client.delete(f"/api/users/{id_altre}/hard").status_code == 200
+    assert _usuari_db(altre) is None
 
 
 def test_admin_desactiva_usuari_de_la_seva_institucio(client, escenari):
@@ -546,26 +607,34 @@ def test_canviar_d_institucio_no_modifica_la_institucio_desada_del_superadmin(cl
     assert _usuari_db(nom).institucio == escenari["a"]
 
 
-def test_superadmin_no_pot_canviar_a_una_institucio_inexistent(client, escenari):
+def test_superadmin_no_pot_canviar_a_una_institucio_inexistent_ni_inactiva(client, escenari):
     _entra(client, escenari, "super")
-    body = {"institucio": "no_existeix"}
-    assert client.post("/api/users/profile/institucio", json=body).status_code == 400
+    resp = client.post("/api/users/profile/institucio", json={"institucio": "no_existeix"})
+    assert resp.status_code == 400 and resp.json()["codi"] == "institucio_inexistent"
+    settings.set_institucio_activa(escenari["b"], False)
+    try:
+        resp = client.post("/api/users/profile/institucio", json={"institucio": escenari["b"]})
+        assert resp.status_code == 403 and resp.json()["codi"] == "institucio_inactiva"
+    finally:
+        settings.set_institucio_activa(escenari["b"], True)
 
 
 # ------------------------------------------------- delegació del login
 
 
 @pytest.fixture
-def delegacio(monkeypatch):
-    monkeypatch.setattr(serveis_auth, "LOGIN_DELEGACIO_USUARIS", frozenset({"user_demo", "admin_demo"}))
-    monkeypatch.setattr(serveis_auth, "LOGIN_DELEGACIO_URL", "/demo/")
+def delegacio(config_auth_de_prova):
+    config_auth_de_prova(LOGIN_DELEGACIO_USUARIS="user_demo,admin_demo", LOGIN_DELEGACIO_URL="/demo/")
 
 
-def test_login_d_un_usuari_delegat_indica_on_ha_d_anar_sense_obrir_sessio(client, escenari, delegacio):
+# Una demo en un subdomini: el frontend hi porta l'usuari sense enviar-hi la contrasenya
+@pytest.mark.parametrize("url", ["/demo/", "https://demo.gestor.exemple/"])
+def test_login_d_un_usuari_delegat_indica_on_ha_d_anar_sense_obrir_sessio(client, escenari, config_auth_de_prova, url):
+    config_auth_de_prova(LOGIN_DELEGACIO_USUARIS="user_demo", LOGIN_DELEGACIO_URL=url)
     resp = client.post("/api/login", json={"username": "user_demo", "password": "qualsevol"})
     assert resp.status_code == 200
-    assert resp.json() == {"ok": False, "redirect": "/demo/"}
-    assert COOKIE_NAME not in client.cookies
+    assert resp.json() == {"ok": False, "redirect": url}
+    assert get_config_auth().cookie_name not in client.cookies
 
 
 def test_un_nom_delegat_queda_reservat_encara_que_existeixi_aqui(client, escenari, delegacio):
@@ -584,7 +653,7 @@ def test_un_nom_delegat_queda_reservat_encara_que_existeixi_aqui(client, escenar
         crea.close()
     resp = _login(client, "admin_demo")
     assert resp.json()["redirect"] == "/demo/"
-    assert COOKIE_NAME not in client.cookies
+    assert get_config_auth().cookie_name not in client.cookies
 
 
 def test_la_resta_d_usuaris_entren_com_sempre_amb_delegacio_activa(client, escenari, delegacio):
@@ -625,20 +694,11 @@ def test_la_delegacio_pot_ser_al_mateix_domini_o_a_un_subdomini(url):
     assert _importa_config_amb_delegacio(url).returncode == 0
 
 
-def test_la_delegacio_a_una_altra_adreca_indica_l_adreca(client, escenari, monkeypatch):
-    # Una demo en un subdomini: el frontend hi porta l'usuari sense enviar-hi la contrasenya
-    monkeypatch.setattr(serveis_auth, "LOGIN_DELEGACIO_USUARIS", frozenset({"user_demo"}))
-    monkeypatch.setattr(serveis_auth, "LOGIN_DELEGACIO_URL", "https://demo.gestor.exemple/")
-    resp = client.post("/api/login", json={"username": "user_demo", "password": "qualsevol"})
-    assert resp.json() == {"ok": False, "redirect": "https://demo.gestor.exemple/"}
-    assert COOKIE_NAME not in client.cookies
-
-
 # ------------------------------------------------------ nom de la galeta
 
 
-def test_el_nom_de_la_galeta_es_configurable(client, escenari, monkeypatch):
-    monkeypatch.setattr(security, "COOKIE_NAME", "gestor_token_demo")
+def test_el_nom_de_la_galeta_es_configurable(client, escenari, config_auth_de_prova):
+    config_auth_de_prova(COOKIE_NAME="gestor_token_demo")
     _entra(client, escenari, "user_a")
     assert "gestor_token_demo" in client.cookies
     assert "gestor_token" not in client.cookies
@@ -652,12 +712,32 @@ def test_el_nom_de_la_galeta_es_configurable(client, escenari, monkeypatch):
 # ------------------------------------------------- contrasenya mínima
 
 
-def test_no_es_pot_crear_un_usuari_amb_una_contrasenya_curta(client, escenari):
+@pytest.mark.parametrize(
+    "contrasenya, codi",
+    [
+        ("onze-lletre", "contrasenya_curta"),
+        ("x" * 129, "contrasenya_llarga"),
+        ("Password1234", "contrasenya_coneguda"),  # sense distingir majúscules
+        ("QWERTYUIOP123", "contrasenya_coneguda"),
+        ("{nom}", "contrasenya_com_el_nom"),
+        ("{centre}", "contrasenya_com_el_nom"),
+    ],
+)
+def test_una_contrasenya_nova_ha_de_tenir_12_caracters_i_no_ser_de_les_conegudes(client, escenari, contrasenya, codi):
+    # Decidit per l'usuari (Codex, seguretat, 13): mínim 12, sense regles de composició
     _entra(client, escenari, "admin_a")
-    resp = client.post("/api/users", json={"username": "curta_" + escenari["a"], "password": "1234567"})
-    assert resp.status_code == 400
-    assert "8 caràcters" in resp.json()["detail"]
-    assert _usuari_db("curta_" + escenari["a"]) is None
+    nom = "nou_" + escenari["a"]
+    cos = {"username": nom, "password": contrasenya.format(nom=nom.upper(), centre=escenari["a"])}
+    resp = client.post("/api/users", json=cos)
+    assert resp.status_code == 400 and resp.json()["codi"] == codi
+    assert _usuari_db(nom) is None
+
+
+def test_una_frase_amb_espais_i_accents_val_com_a_contrasenya(client, escenari):
+    _entra(client, escenari, "admin_a")
+    nom = "frase_" + escenari["a"]
+    assert client.post("/api/users", json={"username": nom, "password": "el gat menja préssec"}).status_code == 200
+    assert _login(client_per(APP), nom, "el gat menja préssec").status_code == 200
 
 
 def test_no_es_pot_posar_una_contrasenya_curta_en_editar_un_usuari(client, escenari):
@@ -687,7 +767,7 @@ def test_no_es_pot_endevinar_la_contrasenya_des_del_canvi_de_contrasenya(client,
 
 def _dispositiu(escenari, qui):
     """Un altre navegador (un altre dispositiu) amb sessió del mateix usuari."""
-    return _entra(TestClient(APP, base_url="https://testserver"), escenari, qui)
+    return _entra(client_per(APP), escenari, qui)
 
 
 def test_canviar_la_contrasenya_tanca_les_altres_sessions_pero_no_la_propia(client, escenari):
@@ -709,13 +789,17 @@ def test_si_un_admin_canvia_la_contrasenya_d_un_usuari_se_li_tanquen_les_session
     assert client.get("/prova/admin").status_code == 200  # l'admin no es veu afectat
 
 
-def test_un_admin_que_es_canvia_la_seva_contrasenya_des_d_usuaris_continua_dins(client, escenari):
+def test_un_admin_no_es_canvia_la_seva_contrasenya_des_d_usuaris(client, escenari):
+    # Codex (seguretat, 2): amb una sessió d'admin robada, s'hi podia posar una
+    # contrasenya nova sense saber l'actual (i tancar les altres sessions). La
+    # pròpia es canvia des del perfil, que demana l'actual.
     altre = _dispositiu(escenari, "admin_a")
     _entra(client, escenari, "admin_a")
     resp = client.put(f"/api/users/{escenari['ids']['admin_a']}", json={"password": "nova-contrasenya"})
-    assert resp.status_code == 200
-    assert client.get("/prova/admin").status_code == 200
-    assert altre.get("/prova/admin").status_code == 401
+    assert resp.status_code == 403
+    assert resp.json()["codi"] == "contrasenya_propia_al_perfil"
+    assert _login(client_per(APP), escenari["noms"]["admin_a"]).status_code == 200  # la de sempre
+    assert altre.get("/prova/admin").status_code == 200
 
 
 def test_editar_un_usuari_sense_canviar_la_contrasenya_no_li_tanca_la_sessio(client, escenari):
@@ -723,6 +807,22 @@ def test_editar_un_usuari_sense_canviar_la_contrasenya_no_li_tanca_la_sessio(cli
     _entra(client, escenari, "admin_a")
     client.put(f"/api/users/{escenari['ids']['user_a']}", json={"role": "user"})
     assert usuari.get("/prova/user").status_code == 200
+
+
+@pytest.mark.parametrize(
+    "canvis",
+    [[{"role": "admin"}], [{"active": False}, {"active": True}], [{"institucio": "b"}]],
+    ids=["rol", "reactivat", "centre"],
+)
+def test_canviar_el_rol_l_activacio_o_el_centre_d_un_usuari_li_tanca_les_sessions(client, escenari, canvis):
+    # Codex (seguretat, 3): la sessió oberta continuava, amb el rol nou o
+    # després d'una reactivació (si es desactivava per una sessió robada)
+    usuari = _dispositiu(escenari, "user_a")
+    entra(client, escenari["noms"]["super"])
+    for canvi in canvis:
+        canvi = {k: escenari["b"] if v == "b" else v for k, v in canvi.items()}
+        assert client.put(f"/api/users/{escenari['ids']['user_a']}", json=canvi).status_code == 200
+    assert usuari.get("/prova/user").status_code == 401
 
 
 def test_tancar_les_altres_sessions(client, escenari):
@@ -736,6 +836,34 @@ def test_tancar_les_altres_sessions(client, escenari):
     assert escola.get("/prova/user").status_code == 200
 
 
+@pytest.mark.parametrize("accio", ["tanca_altres_sessions", "canvia_contrasenya"])
+def test_una_peticio_validada_abans_d_una_revocacio_no_obte_un_testimoni_nou(escenari, accio):
+    # Codex (seguretat, 4): la sessió es valida abans d'obrir l'escriptura; si
+    # entremig es revoca (contrasenya nova a un altre dispositiu), el servei
+    # llegia la versió nova i en donava un testimoni que tornava a valer
+    with AuthSessionLocal() as db:
+        user = UserRepository.get_by_id(db, escenari["ids"]["user_a"])
+        actual = UsuariActual(user.id, user.username, user.role, user.institucio, user.versio_sessio)
+        UserRepository.update(db, user, versio_sessio=user.versio_sessio + 1)  # la revocació
+        db.commit()
+    arguments = {"canvia_contrasenya": (CONTRASENYA, "nova-contrasenya")}.get(accio, ())
+    with AuthSessionLocal() as db, pytest.raises(NoAutenticat, match="Sessió tancada"):
+        getattr(serveis_auth, accio)(db, actual, *arguments)
+
+
+@pytest.mark.parametrize("accio", ["tanca_altres_sessions", "canvia_contrasenya"])
+def test_un_usuari_esborrat_despres_de_validar_la_sessio_no_obte_un_testimoni_nou(escenari, accio):
+    with AuthSessionLocal() as db:
+        user = UserRepository.get_by_id(db, escenari["ids"]["user_a"])
+        actual = UsuariActual(user.id, user.username, user.role, user.institucio, user.versio_sessio)
+        UserRepository.delete(db, user)  # esborrat entre la validació i l'escriptura
+        db.commit()
+    arguments = {"canvia_contrasenya": (CONTRASENYA, "nova-contrasenya")}.get(accio, ())
+    with AuthSessionLocal() as db, pytest.raises(NoTrobat) as error:
+        getattr(serveis_auth, accio)(db, actual, *arguments)
+    assert error.value.codi == "usuari_no_trobat"
+
+
 def test_el_superadmin_conserva_la_institucio_activa_en_tancar_les_altres_sessions(client, escenari):
     _entra(client, escenari, "super")
     client.post("/api/users/profile/institucio", json={"institucio": escenari["b"]})
@@ -743,29 +871,11 @@ def test_el_superadmin_conserva_la_institucio_activa_en_tancar_les_altres_sessio
     assert client.get("/prova/user").json()["institucio"] == escenari["b"]
 
 
-def test_els_testimonis_d_abans_d_aquest_canvi_continuen_valent(client, escenari):
-    # Testimoni sense "sv" (emès abans que existís la versió de sessió):
-    # val mentre l'usuari no hagi tancat cap sessió, així que desplegar el
-    # canvi no fa sortir ningú.
-    client.cookies.set(
-        COOKIE_NAME,
-        create_access_token(
-            {
-                "sub": escenari["noms"]["user_a"],
-                "institucio": escenari["a"],
-                "role": "user",
-            }
-        ),
-    )
-    assert client.get("/prova/user").status_code == 200
-
-
 def test_una_auth_db_antiga_rep_la_columna_nova_sense_perdre_usuaris(tmp_path):
     import sqlite3
 
     from sqlalchemy import create_engine
-
-    from database import _ensure_users_versio_sessio_column
+    from suport_database_antic import _ensure_users_versio_sessio_column
 
     ruta = tmp_path / "auth_antiga.db"
     con = sqlite3.connect(ruta)

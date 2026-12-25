@@ -1,0 +1,83 @@
+/* Comú a les pestanyes de la Configuració general */
+
+.tab-content {
+  padding: var(--espai-2) 0;
+  min-height: 400px;
+}
+
+.toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--espai-4);
+  padding: var(--espai-3);
+  background: var(--fons-suau);
+  border-radius: var(--radi-control);
+}
+
+.field {
+  margin-bottom: var(--espai-6);
+}
+
+.field label {
+  display: block;
+  margin-bottom: var(--espai-2);
+  font-weight: 500;
+  color: var(--text-fort);
+  font-size: var(--lletra-cos);
+}
+
+/* Textos d'ajuda, avisos informatius i llistes buides de les pestanyes */
+.field-hint {
+  display: block;
+  margin-top: 0.35rem;
+  color: var(--text-color-secondary);
+  font-size: var(--lletra-sm);
+  font-style: italic;
+}
+
+.info-text {
+  display: flex;
+  align-items: center;
+  gap: var(--espai-2);
+  padding: var(--espai-3);
+  background: var(--principal-50);
+  border: 1px solid var(--principal-200);
+  border-radius: var(--radi-control);
+  color: var(--principal-800);
+  font-size: var(--lletra-cos);
+  margin-top: var(--espai-4);
+}
+
+.info-text i {
+  color: var(--principal-500);
+}
+
+.empty-message {
+  padding: var(--espai-7);
+  text-align: center;
+  color: var(--text-tenue);
+  font-style: italic;
+  background: var(--fons-suau);
+  border: 1px dashed var(--border-color);
+  border-radius: var(--radi-control);
+}
+
+.w-full {
+  width: 100%;
+}
+
+/* Botons d'una fila de taula i capçalera dels diàlegs (Cursos, Institucions, Usuaris) */
+.table-actions {
+  display: inline-flex;
+  gap: var(--espai-1);
+  align-items: center;
+  justify-content: center;
+}
+
+.dialog-header {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espai-2);
+  font-weight: 600;
+}

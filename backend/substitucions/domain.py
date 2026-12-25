@@ -6,57 +6,72 @@ substitut ja no pot fer la substitució.
 
 import logging
 from collections import defaultdict
-from datetime import datetime
 from functools import cached_property
+from xml.etree.ElementTree import ParseError
 
-from core.alliberats import sense_classe
-from grups.repositories import GrupsAlliberatsRepository
-from helpers import get_horari
+from errors_domini import MissingXmlError
+from grups.disponibilitat import sense_classe
+from grups.lectures import AlliberatsDelDia
+from horari.domain import Dia
+from substitucions.files import FilaSubstitucio
 from substitucions.repositories import SubstitucioRepository
+from vigilancies.files import FilaVigilancia
 from vigilancies.repositories import VigilanciaRepository
 
 log = logging.getLogger(__name__)
 
+# Files que es gestionen a part de les absències del motor.
+TIPUS_NO_ABSENCIA = ("VIGILANCIA", "ENCADENADA", "VIGILANCIA_ABSENT")
 TIPUS_ABSENCIA_REAL = ("ABSENCIA", "SERVEI")
+# Les files que cobreixen la classe d'un vigilant o un vigilant absent
+TIPUS_COBERTURA_VIGILANCIA = ("VIGILANCIA", "VIGILANCIA_ABSENT")
 
 
 class DiaEscolar:
-    def __init__(self, db, data: str, institucio: str = None, horari=None):
+    def __init__(self, db, dia: Dia, *, estricte=False):
+        self.dia = dia
+        data = dia.data
         self.data = data
-        self.institucio = institucio
-        self.files = SubstitucioRepository.get_by_date(db, data)
-        self.vigilancies = [v for vigs in VigilanciaRepository.get_by_date(db, data).values() for v in vigs]
+        self.institucio = dia.institucio
+        self.files: list[FilaSubstitucio] = SubstitucioRepository.get_by_date(db, data)
+        self.vigilancies: list[FilaVigilancia] = [
+            v for vigs in VigilanciaRepository.get_by_date(db, data).values() for v in vigs
+        ]
         # Alliberats efectius per hora (grups sense classe, professors, activitats)
-        self.alliberats = GrupsAlliberatsRepository.get_by_date(db, data)
+        self.alliberats = AlliberatsDelDia.get_by_date(db, data)
 
         self.vigilants_per_hora = defaultdict(set)
         for vig in self.vigilancies:
-            hora = (vig.get("hora") or "").strip()
-            vigilant = (vig.get("vigilant") or "").strip()
+            hora = (vig.hora or "").strip()
+            vigilant = (vig.vigilant or "").strip()
             if hora and vigilant:
                 self.vigilants_per_hora[hora].add(vigilant)
 
         # Absents de veritat (absència o servei): no les cobertures de vigilància
         self.absents_per_hora = defaultdict(set)
         for sub in self.files:
-            hora = (sub.get("hora") or "").strip()
-            professor = (sub.get("professor_absent") or "").strip()
-            if hora and professor and sub.get("tipus_absencia") in TIPUS_ABSENCIA_REAL:
+            hora = (sub.hora or "").strip()
+            professor = (sub.professor_absent or "").strip()
+            if hora and professor and sub.tipus_absencia in TIPUS_ABSENCIA_REAL:
                 self.absents_per_hora[hora].add(professor)
 
-        self._horari = horari
-        self._horari_carregat = horari is not None
+        self._estricte = estricte
 
-    @property
+    @cached_property
     def horari(self):
-        """L'horari vigent aquell dia, o None si no es pot carregar."""
-        if not self._horari_carregat:
-            self._horari_carregat = True
-            try:
-                self._horari = get_horari(self.institucio, data_iso=self.data)
-            except Exception:
-                log.warning("No s'ha pogut carregar l'horari del dia", exc_info=True)
-        return self._horari
+        """L'horari del Dia. Si l'XML falta o és il·legible, en mode tolerant
+        None (un sol avís; es recorda durant la petició) i en mode estricte
+        l'error. Qualsevol altre error sempre arriba."""
+        try:
+            return self.dia.horari
+        except (MissingXmlError, ParseError, OSError) as error:
+            if self._estricte:
+                raise
+            # Sense XML (centre nou) és un cas esperat: l'avís, sense la traça
+            log.warning(
+                "No s'ha pogut carregar l'horari del dia: %s", error, exc_info=not isinstance(error, MissingXmlError)
+            )
+            return None
 
     @property
     def baixes(self) -> frozenset:
@@ -64,31 +79,80 @@ class DiaEscolar:
         del dia ja no té)."""
         return self.horari.absents_coberts if self.horari is not None else frozenset()
 
-    @cached_property
-    def dia(self) -> str:
+    @property
+    def nom_del_dia(self) -> str:
         """El nom del dia a l'XML (p. ex. «Dilluns»)."""
         horari = self.horari
         if horari is None:
             return ""
-        return horari.get_dia_name(datetime.strptime(self.data, "%Y-%m-%d").weekday())
+        return horari.get_dia_name(self.dia.data.weekday())
 
     def activitat(self, professor: str, hora: str) -> dict:
         if self.horari is None:
             return {}
-        return self.horari.get_activitat(self.dia, hora, professor) or {}
+        return self.horari.get_activitat(self.nom_del_dia, hora, professor) or {}
 
-    def motius_substitut(self, substitut: str, hora: str) -> list:
+    def professor_a_horari(self, professor: str) -> bool | None:
+        """Pertany a l'XML del dia, sense el límit dels candidats ni les baixes.
+
+        Sense horari no es pot saber: no s'ha de declarar ningú fora de l'XML.
+        Les absències cobertes tenen el seu motiu propi, «baixa».
+        """
+        horari = self.horari
+        return professor in horari.tots_professors if horari is not None else None
+
+    @cached_property
+    def _absencies_motor(self) -> tuple[dict, dict]:
+        """Absències del motor: hores per professor i primer tipus per
+        (professor, hora).
+
+        Es conserva el filtre històric de generació, diferent de les
+        absències reals que valida absents_per_hora.
+        """
+        absents: dict[str, list[str]] = {}
+        absents_tipus: dict[tuple[str, str], str] = {}
+        for sub in self.files:
+            professor = sub.professor_absent
+            hora = sub.hora
+            tipus = sub.tipus_absencia or "ABSENCIA"
+            if tipus in TIPUS_NO_ABSENCIA or not professor or not hora:
+                continue
+            absents_tipus.setdefault((professor, hora), tipus)
+            absents.setdefault(professor, [])
+            if hora not in absents[professor]:
+                absents[professor].append(hora)
+        return absents, absents_tipus
+
+    @property
+    def absents(self) -> dict:
+        return self._absencies_motor[0]
+
+    @property
+    def absents_tipus(self) -> dict:
+        return self._absencies_motor[1]
+
+    @cached_property
+    def grups(self) -> dict:
+        """Alliberats amb el format de conjunts que espera el motor."""
+        return {hora: set(valors) if isinstance(valors, list) else valors for hora, valors in self.alliberats.items()}
+
+    def motius_substitut(self, substitut: str, hora: str, *, nomes=None) -> list:
         """Per què `substitut` no pot fer una substitució a `hora` (llista buida
-        si pot). Cada motiu: {"motiu": "vigilancia" | "baixa" | "absent"} o
+        si pot). Cada motiu: {"motiu": "vigilancia" | "baixa" | "absent" | "fora_horari"} o
         {"motiu": "classe", "classe_assignatura", "classe_grup"}: té classe i el
         seu grup no està sense classe ni ell alliberat (un examen no l'allibera)."""
+        nomes = {"vigilancia", "baixa", "absent", "classe", "fora_horari"} if nomes is None else nomes
         motius = []
-        if substitut in self.vigilants_per_hora.get(hora, set()):
+        if "vigilancia" in nomes and substitut in self.vigilants_per_hora.get(hora, set()):
             motius.append({"motiu": "vigilancia"})
-        if substitut in self.baixes:
+        if "baixa" in nomes and substitut in self.baixes:
             motius.append({"motiu": "baixa"})
-        if substitut in self.absents_per_hora.get(hora, set()):
+        if "absent" in nomes and substitut in self.absents_per_hora.get(hora, set()):
             motius.append({"motiu": "absent"})
+        if "fora_horari" in nomes and self.professor_a_horari(substitut) is False:
+            motius.append({"motiu": "fora_horari"})
+        if "classe" not in nomes:
+            return motius
         activitat = self.activitat(substitut, hora)
         grup, assignatura = activitat.get("grup", ""), activitat.get("assignatura", "")
         if grup and assignatura and not sense_classe(substitut, grup, self.alliberats.get(hora, [])):
@@ -96,44 +160,29 @@ class DiaEscolar:
         return motius
 
 
-def substituts_no_valids(db, data: str, dia: DiaEscolar = None) -> list:
+def substituts_no_valids(dia: DiaEscolar) -> list:
     """Les files d'un dia amb un substitut que ja no pot fer la substitució
-    (DiaEscolar.motius_substitut: vigila un examen, té una absència coberta, és absent o
-    hi té classe). Són canvis posteriors a l'assignació: des de la pantalla no
+    (DiaEscolar.motius_substitut: té una vigilància, té una absència coberta, és absent o
+    hi té classe o ja no és a l'XML vigent). Són canvis posteriors a l'assignació: des de la pantalla no
     es pot desar un substitut que no sigui vàlid. Cada element: {id, hora,
     professor_absent, assignatura, grup, substitut} més el primer motiu."""
-    dia = dia or DiaEscolar(db, data)
     resultat = []
     for sub in dia.files:
-        hora = (sub.get("hora") or "").strip()
-        substitut = (sub.get("substitut") or "").strip()
-        if not sub.get("id") or not substitut or not hora:
+        hora = (sub.hora or "").strip()
+        substitut = (sub.substitut or "").strip()
+        if not sub.id or not substitut or not hora:
             continue
         motius = dia.motius_substitut(substitut, hora)
         if motius:
             resultat.append(
                 {
-                    "id": sub["id"],
+                    "id": sub.id,
                     "hora": hora,
-                    "professor_absent": sub.get("professor_absent", ""),
-                    "assignatura": sub.get("assignatura", ""),
-                    "grup": sub.get("grup", ""),
+                    "professor_absent": sub.professor_absent,
+                    "assignatura": sub.assignatura,
+                    "grup": sub.grup,
                     "substitut": substitut,
                     **motius[0],
                 }
             )
     return resultat
-
-
-def treu_substituts_no_valids(db, data: str, dia: DiaEscolar = None) -> list:
-    """Buida el substitut de les files de substituts_no_valids() i les retorna.
-    No n'hi posa cap altre: les files queden pendents. Les encadenades, d'acord
-    amb els substituts que queden (substitucions/encadenades.py): hi passen tots els
-    canvis d'absències i d'alliberaments."""
-    from substitucions.encadenades import reconcilia_encadenades
-
-    trets = substituts_no_valids(db, data, dia)
-    for fila in trets:
-        SubstitucioRepository.update(db, int(fila["id"]), {"substitut": "", "tipus_substitut": ""})
-    reconcilia_encadenades(db, data)
-    return trets

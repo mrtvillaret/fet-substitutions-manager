@@ -33,19 +33,26 @@ També hi ha les afinitats de nivells (quins nivells són propers).
 import json
 import random
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional
+from typing import Any, TypedDict
 
 from sqlalchemy.orm import Session
 
-from repositories import ConfiguracioRepository
+from configuracio.repositories import ConfiguracioRepository
 
 VIGILANCIES_AFINITATS_KEY = "vigilancies_afinitats"
 AULA_ENLLAC = "ENLLAÇ"
 
 
-def normalize_vigilancies_afinitats(rows: List[Dict[str, Any]]) -> List[Dict[str, List[str]]]:
+class FilaAfinitat(TypedDict):
+    """Una fila d'afinitats: el nivell `base` i els nivells en ordre de proximitat (el primer, ell mateix)."""
+
+    base: str
+    ordre: list[str]
+
+
+def normalize_vigilancies_afinitats(rows: list[dict[str, Any]]) -> list[FilaAfinitat]:
     """Normalitza i valida files d'afinitats."""
-    normalized: List[Dict[str, List[str]]] = []
+    normalized: list[FilaAfinitat] = []
     seen_bases = set()
     rows = rows or []
 
@@ -67,10 +74,8 @@ def normalize_vigilancies_afinitats(rows: List[Dict[str, Any]]) -> List[Dict[str
             if item and item not in ordre:
                 ordre.append(item)
 
-        if base not in ordre:
-            ordre.insert(0, base)
-        if not ordre:
-            ordre = [base]
+        # La base sempre la primera (el motor en salta la primera posició)
+        ordre = [base] + [nivell for nivell in ordre if nivell != base]
 
         normalized.append({"base": base, "ordre": ordre})
         seen_bases.add(base)
@@ -78,7 +83,7 @@ def normalize_vigilancies_afinitats(rows: List[Dict[str, Any]]) -> List[Dict[str
     return normalized
 
 
-def get_vigilancies_afinitats(db: Session) -> List[Dict[str, List[str]]]:
+def get_vigilancies_afinitats(db: Session) -> list[FilaAfinitat]:
     """
     Carrega afinitats de BD (sense fallback hardcoded).
     """
@@ -87,13 +92,12 @@ def get_vigilancies_afinitats(db: Session) -> List[Dict[str, List[str]]]:
         return []
     try:
         parsed = json.loads(raw)
-        normalized = normalize_vigilancies_afinitats(parsed if isinstance(parsed, list) else [])
-        return normalized
+        return normalize_vigilancies_afinitats(parsed if isinstance(parsed, list) else [])
     except (ValueError, TypeError):
         return []
 
 
-def save_vigilancies_afinitats(db: Session, rows: List[Dict[str, Any]]) -> List[Dict[str, List[str]]]:
+def save_vigilancies_afinitats(db: Session, rows: list[dict[str, Any]]) -> list[FilaAfinitat]:
     normalized = normalize_vigilancies_afinitats(rows)
     ConfiguracioRepository.set(
         db,
@@ -143,12 +147,6 @@ def titulars_de(files_config: list, tipus: str, grups: str, aula: str, abreviatu
     return frozenset(de_laula or titulars), "diversos_titulars"
 
 
-def titular_de(files_config: list, tipus: str, grups: str, aula: str, abreviatures=None, nivells=None) -> Optional[str]:
-    """El titular, si n'hi ha un de sol (veure titulars_de)."""
-    titulars, _ = titulars_de(files_config, tipus, grups, aula, abreviatures, nivells)
-    return next(iter(titulars)) if len(titulars) == 1 else None
-
-
 def es_enllac(aula: str) -> bool:
     return (aula or "").strip().upper() == AULA_ENLLAC
 
@@ -156,13 +154,13 @@ def es_enllac(aula: str) -> bool:
 # ------------------------------------------------------------ grups i nivells
 
 
-def grups_de(text: str, abreviatures: dict, nivells: dict = None) -> set:
+def grups_de(text: str, abreviatures: dict, nivells: dict | None = None) -> set:
     """Els grups que vol dir un text de grup: una llista separada per comes
     (com a l'XML) i, cadascun, l'abreviatura desfeta (`abreviatures`:
     {abreviatura: [grups]}) i el nivell desfet en els seus grups (`nivells`:
     {nivell: [grups]})."""
     nivells = nivells or {}
-    resultat = set()
+    resultat: set[str] = set()
     for part in (text or "").split(","):
         part = part.strip()
         if part:
@@ -272,28 +270,30 @@ def assignacio_optima(pesos: list) -> dict:
     for i in range(1, n + 1):
         p[0] = i
         j0 = 0
-        minv = [None] * (cols + 1)
+        minv: list[int | None] = [None] * (cols + 1)  # None: encara no calculat
         used = [False] * (cols + 1)
         while True:
             used[j0] = True
             i0 = p[j0]
-            delta = None
+            delta: int | None = None
             j1 = 0
             for j in range(1, cols + 1):
                 if not used[j]:
                     cur = cost[i0 - 1][j - 1] - u[i0] - v[j]
-                    if minv[j] is None or cur < minv[j]:
-                        minv[j] = cur
+                    minim = minv[j]
+                    if minim is None or cur < minim:
+                        minv[j] = minim = cur
                         way[j] = j0
-                    if delta is None or minv[j] < delta:
-                        delta = minv[j]
+                    if delta is None or minim < delta:
+                        delta = minim
                         j1 = j
+            assert delta is not None  # sempre queda una columna lliure (cols = m + n)
             for j in range(cols + 1):
                 if used[j]:
                     u[p[j]] += delta
                     v[j] -= delta
-                elif minv[j] is not None:
-                    minv[j] -= delta
+                elif (minim := minv[j]) is not None:
+                    minv[j] = minim - delta
             j0 = j1
             if p[j0] == 0:
                 break

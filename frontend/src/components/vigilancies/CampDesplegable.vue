@@ -2,10 +2,11 @@
   <!-- Un camp que es mostra com a text i només crea el desplegable quan s'hi
        fa clic (o s'hi prem Retorn). Una taula amb molts camps així és lleugera:
        crear-hi tots els desplegables de cop era el que la feia lenta. -->
-  <div class="camp-desplegable" :class="`camp-desplegable--${aspecte}`">
-    <Dropdown
+  <div ref="arrel" class="camp-desplegable" :class="`camp-desplegable--${aspecte}`" @wheel.capture="rodeta">
+    <Select
       v-if="actiu"
       ref="desplegable"
+      :pt="{ overlay: { onWheelCapture: rodeta }, pcFilter: { root: { 'aria-label': $t('common.filterOptions') } } }"
       :modelValue="modelValue"
       :options="options"
       :optionLabel="optionLabel"
@@ -15,14 +16,15 @@
       :aria-label="etiqueta"
       class="camp-desplegable__dropdown"
       @update:modelValue="tria"
-      @hide="actiu = false"
+      @hide="tanca"
     >
-      <template v-if="$slots.option" #option="props">
-        <slot name="option" v-bind="props" />
+      <template v-if="$slots.option" #option="opcio">
+        <slot name="option" v-bind="opcio" />
       </template>
-    </Dropdown>
+    </Select>
     <button
       v-else
+      ref="boto"
       type="button"
       class="camp-desplegable__text"
       :class="{ 'camp-desplegable__text--buit': buit }"
@@ -38,7 +40,8 @@
 
 <script setup>
 import { computed, nextTick, ref } from 'vue'
-import Dropdown from 'primevue/dropdown'
+import Select from 'primevue/select'
+import { rodaSenseCanviarValor } from './rodetaDesplegable.js'
 
 const props = defineProps({
   modelValue: { type: [String, Number, null], default: null },
@@ -57,6 +60,9 @@ const emit = defineEmits(['update:modelValue', 'change'])
 
 const actiu = ref(false)
 const desplegable = ref(null)
+// La captura s'executa abans dels gestors del widget, també al panell que
+// PrimeVue teletransporta al body. No interfereix amb teclat ni tacte.
+const rodeta = (event) => rodaSenseCanviarValor(event, desplegable.value)
 // El text sencer en passar-hi per damunt (a la cel·la es pot tallar amb «…»)
 const titol = computed(() => (props.text || (buit.value ? '' : String(props.modelValue))) || props.etiqueta)
 const buit = computed(() => props.modelValue === null || props.modelValue === undefined || props.modelValue === '')
@@ -67,11 +73,22 @@ const obre = async () => {
   desplegable.value?.show(true)
 }
 
-// Les opcions «-- Nivell --», «-- Tipus --»... volen dir «cap»: el valor és buit
+// En tancar amb Esc o triant una opció, el focus era al desplegable, que desapareix: torna al
+// botó que el substitueix. Si s'ha tancat fent clic en un altre lloc, el focus ja hi és.
+const arrel = ref(null)
+const boto = ref(null)
+const tanca = async () => {
+  const teniaElFocus = arrel.value?.contains(document.activeElement)
+  actiu.value = false
+  if (!teniaElFocus) return
+  await nextTick()
+  boto.value?.focus()
+}
+
+// «Cap» és l'opció de valor '' (opcionsAmbBuit): no cal convertir res
 const tria = (valor) => {
-  const net = typeof valor === 'string' && valor.startsWith('--') ? '' : valor
-  emit('update:modelValue', net)
-  emit('change', net)
+  emit('update:modelValue', valor)
+  emit('change', valor)
 }
 </script>
 
@@ -92,7 +109,7 @@ const tria = (valor) => {
   min-height: 2rem;
   padding: 0.3rem 0.4rem;
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: var(--radi-control);
   background: transparent;
   color: inherit;
   font: inherit;
@@ -110,24 +127,24 @@ const tria = (valor) => {
 
 .camp-desplegable--camp .camp-desplegable__text {
   min-height: 2.5rem;
-  border-color: var(--surface-border, #d1d5db);
-  background: var(--surface-card, #fff);
+  border-color: var(--vora-clara);
+  background: var(--blanc);
 }
 
 .camp-desplegable__text:hover,
 .camp-desplegable__text:focus-visible {
-  border-color: var(--primary-color, #6366f1);
-  background: var(--surface-card, #fff);
+  border-color: var(--principal-500);
+  background: var(--blanc);
   outline: none;
 }
 
 .camp-desplegable__text--buit {
-  color: var(--text-color-secondary, #9ca3af);
+  color: var(--text-color-secondary);
 }
 
 .camp-desplegable__fletxa {
   margin-left: auto;
-  font-size: 0.7rem;
+  font-size: var(--lletra-mini);
   opacity: 0.6;
   flex: 0 0 auto;
 }

@@ -8,27 +8,29 @@ una institució temporal amb l'horari d'exemple. Dilluns 20/04/2026:
 """
 
 import json
-import uuid
 from datetime import date, timedelta
 
 import pytest
 from suport_api import client_per, crea_app, crea_usuari, entra, nova_institucio
+from suport_noms import unic
+from suport_rellotge import AVUI
 
 from absencia_coberta.repositories import AbsenciaCobertaRepository
 from absencia_coberta.router import router as absencia_coberta_router
+from configuracio.repositories import ConfiguracioRepository
 from database import get_data_db_session
 from models import ConfiguracioExamen, Grup, GrupAlliberat, Nivell
-from rate_limit import limiter
-from repositories import ConfiguracioRepository
-from routes import scheduler
-from routes.scheduler_service import (
+from planificador import router as scheduler
+from planificador.repositories import (
     SCHEDULER_ALLIBERAMENTS_KEY,
     SCHEDULER_DURADA_EXAMEN_KEY,
     SCHEDULER_DURADA_KEY,
     SCHEDULER_DURADES_GRUPS_KEY,
     SCHEDULER_NIVELLS_KEY,
 )
+from rate_limit import limiter
 from substitucions import router as substitucions
+from substitucions.repositories import SubstitucioRepository
 from vigilancies.router import router as vigilancies_router
 
 APP = crea_app(scheduler.router, vigilancies_router, substitucions.router, absencia_coberta_router)
@@ -44,14 +46,26 @@ def _limiter_net():
 
 
 def _usuari_de(institucio, role="admin"):
-    nom = f"{role}_{uuid.uuid4().hex[:8]}"
+    nom = f"{role}_{unic()}"
     crea_usuari(nom, institucio, role)
     return entra(client_per(APP), nom)
 
 
 @pytest.fixture
 def centre():
-    return nova_institucio(amb_xml=True)
+    """Amb els nivells i grups de la configuració d'exàmens (d'on surt el
+    nivell de cada grup que es publica sense classe)."""
+    institucio = nova_institucio(amb_xml=True)
+    with get_data_db_session(institucio) as db:
+        for ordre, codi in enumerate(("1-BAT", "2-BAT")):
+            nivell = Nivell(codi=codi, nom=codi, ordre=ordre)
+            db.add(nivell)
+            db.flush()
+            db.add_all(
+                [Grup(codi=f"{codi}-{g}", nom=f"{codi}-{g}", nivell_id=nivell.id, ordre=i) for i, g in enumerate("AB")]
+            )
+        db.commit()
+    return institucio
 
 
 @pytest.fixture
@@ -134,10 +148,11 @@ def _assigna_vigilant(client, grups, vigilant, comentaris=""):
 def _alliberaments(centre, nivell, hores, seleccionats=None):
     """Hores en què el nivell queda sense classe el dia de l'examen; els
     nivells seleccionats al planificador (per defecte, aquest)."""
-    config = {nivell: {"durada": 1, "dates": [DATA], "config": {DATA: {h: {"a": True, "i": True} for h in hores}}}}
+    config = {nivell: {"dates": [DATA], "config": {DATA: {h: {"a": True, "i": True} for h in hores}}}}
     with get_data_db_session(centre) as db:
         ConfiguracioRepository.set(db, SCHEDULER_ALLIBERAMENTS_KEY, json.dumps(config), tipus="json")
         ConfiguracioRepository.set(db, SCHEDULER_NIVELLS_KEY, json.dumps(seleccionats or [nivell]), tipus="json")
+        db.commit()
 
 
 def _durades(centre, titular=1, examen=1, grups=None):
@@ -147,6 +162,7 @@ def _durades(centre, titular=1, examen=1, grups=None):
         ConfiguracioRepository.set(db, SCHEDULER_DURADA_EXAMEN_KEY, str(examen), tipus="integer")
         if grups is not None:
             ConfiguracioRepository.set(db, SCHEDULER_DURADES_GRUPS_KEY, json.dumps(grups), tipus="json")
+        db.commit()
 
 
 # ------------------------------------------------------------------ accés
@@ -180,6 +196,7 @@ def test_crea_una_vigilancia_per_examen(client):
         ("10:00", "1-BAT", "1-BAT-A", "Filosofia", ""),
         ("10:00", "2-BAT", "2-BAT-A", "Anglès", ""),
     ]
+    assert all(v["nivell"].strip() for v in _vigilancies(client))
 
 
 def test_un_examen_de_dues_hores_te_vigilancia_a_cada_hora(client, centre):
@@ -199,10 +216,71 @@ def test_les_hores_d_un_examen_llarg_son_les_seguents_de_l_horari_del_centre(cli
 def test_la_simulacio_no_desa_res(client, centre):
     _alliberaments(centre, "1-BAT", ["10:00"])
     resultat = _publica(client, _horari(FILOSOFIA_1BAT), dry_run=True, grups_sense_classe=["1-BAT-A"])
-    assert resultat["dry_run"] is True
-    assert resultat["vigilancies_creades"] == 1
+    assert resultat == {
+        "success": True,
+        "dry_run": True,
+        "dates_processades": ["2026-04-20"],
+        "vigilancies_creades": 1,
+        "vigilancies_actualitzades": 0,
+        "vigilancies_sense_canvis": 0,
+        "vigilancies_eliminades": 0,
+        "grups_alliberats_creats": 1,
+        "titulars_assignats": 0,
+        "errors": None,
+        "avisos": None,
+    }
     assert _vigilancies(client) == []
     assert _grups_alliberats(centre) == []
+
+
+@pytest.mark.parametrize("dry_run", [False, True], ids=["publicacio", "prova_en_sec"])
+def test_publicar_un_alliberament_buida_el_substitut(client, centre, dry_run):
+    _alliberaments(centre, "1-BAT", ["10:00"])
+    assignacio = ("Prof 21", "disponible (Guàrdia)")
+    data_quota = date(2026, 4, 27)
+    with get_data_db_session(centre) as db:
+        id_fila = str(
+            SubstitucioRepository.create(
+                db,
+                {
+                    "data": date.fromisoformat(DATA),
+                    "hora": "10:00",
+                    "professor_absent": "Prof 48",
+                    "assignatura": "Filosofia",
+                    "grup": "1-BAT-A",
+                    "tipus_absencia": "SERVEI",
+                    "substitut": assignacio[0],
+                    "tipus_substitut": assignacio[1],
+                    "comentaris": "Material a l'aula",
+                },
+            ).id
+        )
+        db.commit()
+        abans = SubstitucioRepository.get_by_date(db, date.fromisoformat(DATA))
+        assert SubstitucioRepository.fetes_del_curs(db, data_quota) == [
+            (date.fromisoformat(DATA), "10:00", assignacio[0])
+        ]
+
+    resultat = _publica(client, _horari(FILOSOFIA_1BAT), dry_run=dry_run, grups_sense_classe=["1-BAT-A"])
+
+    assert resultat["grups_alliberats_creats"] == 1
+    if dry_run:
+        assert _grups_alliberats(centre) == []
+        assert _vigilancies(client) == []
+    visibles = client.get(f"/api/substitucions/{DATA}").json()
+    assert [str(f["id"]) for f in visibles] == ([id_fila] if dry_run else [])
+    with get_data_db_session(centre) as db:
+        files = SubstitucioRepository.get_by_date(db, date.fromisoformat(DATA))
+        if dry_run:
+            assert files == abans
+            assert SubstitucioRepository.fetes_del_curs(db, data_quota) == [
+                (date.fromisoformat(DATA), "10:00", assignacio[0])
+            ]
+        else:
+            [fila] = files
+            assert (fila.professor_absent, fila.hora, fila.tipus_absencia) == ("Prof 48", "10:00", "SERVEI")
+            assert (fila.substitut, fila.tipus_substitut) == ("", "")
+            assert SubstitucioRepository.fetes_del_curs(db, data_quota) == []
 
 
 # ------------------------------------------------------ tornar a publicar
@@ -297,15 +375,7 @@ def test_marca_sense_classe_els_grups_indicats_a_les_hores_alliberades(client, c
 def test_sense_llista_de_grups_marca_els_grups_actius_del_nivell(client, centre):
     _alliberaments(centre, "1-BAT", ["10:00"])
     with get_data_db_session(centre) as db:
-        nivell = Nivell(codi="1-BAT", nom="1-BAT", ordre=0)
-        db.add(nivell)
-        db.flush()
-        db.add_all(
-            [
-                Grup(codi="1-BAT-A", nom="1-BAT-A", nivell_id=nivell.id, ordre=0, actiu=True),
-                Grup(codi="1-BAT-B", nom="1-BAT-B", nivell_id=nivell.id, ordre=1, actiu=False),
-            ]
-        )
+        db.query(Grup).filter(Grup.codi == "1-BAT-B").one().actiu = False
         db.commit()
     _publica(client, _horari(FILOSOFIA_1BAT))
     assert _grups_alliberats(centre) == [("10:00", "1-BAT-A")]
@@ -364,7 +434,7 @@ def test_sense_l_opcio_no_s_assignen_titulars(client, titular_alliberat):
 
 def test_un_titular_amb_absencia_coberta_no_s_assigna_i_hi_ha_un_avis(client, centre, titular_alliberat):
     with get_data_db_session(centre) as db:
-        AbsenciaCobertaRepository.create(db, "Prof 48", DATA, DATA, "Llarga")
+        AbsenciaCobertaRepository.create(db, "Prof 48", date.fromisoformat(DATA), date.fromisoformat(DATA))
         db.commit()
     resultat = _publica(client, _horari(FILOSOFIA_1BAT), auto_assign=True, grups_sense_classe=["1-BAT-A"])
     assert resultat["titulars_assignats"] == 0
@@ -394,9 +464,9 @@ def test_sense_absencia_coberta_no_hi_ha_cap_avis(client, titular_alliberat):
 def test_una_absencia_coberta_desada_despres_de_publicar_treu_les_vigilancies_futures(client, centre):
     """Publicat amb el titular com a vigilant; si després se li desa una
     absència coberta, se li treu la vigilància (d'avui endavant)."""
-    avui = date.today()
+    avui = AVUI
     futur = (avui + timedelta(days=7 - avui.weekday())).isoformat()  # dilluns vinent
-    config = {"1-BAT": {"durada": 1, "dates": [futur], "config": {futur: {"10:00": {"a": True, "i": True}}}}}
+    config = {"1-BAT": {"dates": [futur], "config": {futur: {"10:00": {"a": True, "i": True}}}}}
     with get_data_db_session(centre) as db:
         ConfiguracioRepository.set(db, SCHEDULER_ALLIBERAMENTS_KEY, json.dumps(config), tipus="json")
         ConfiguracioRepository.set(db, SCHEDULER_NIVELLS_KEY, json.dumps(["1-BAT"]), tipus="json")
@@ -432,14 +502,15 @@ def test_una_absencia_coberta_desada_despres_de_publicar_treu_les_vigilancies_fu
 
 @pytest.fixture
 def amb_cursos(centre):
-    from datetime import date, timedelta
+    from datetime import timedelta
 
-    from repositories import CursRepository
+    from cursos.repositories import CursRepository
 
-    avui = date.today()
+    avui = AVUI
     with get_data_db_session(centre) as db:
         CursRepository.create(db, "Curs anterior", avui - timedelta(days=400))
         CursRepository.create(db, "Curs actual", avui - timedelta(days=30))
+        db.commit()
     return avui
 
 
@@ -447,6 +518,15 @@ def test_no_es_pot_publicar_en_dates_d_un_curs_anterior(client, amb_cursos):
     resp = client.post(URL, json={"horari": _horari(FILOSOFIA_1BAT), "setmanes": SETMANES})
     assert resp.status_code == 400
     assert "Curs anterior" in resp.json()["detail"] and "Curs actual" in resp.json()["detail"]
+    assert _vigilancies(client) == []
+
+
+def test_una_data_antiga_nomes_a_setmanes_tambe_bloqueja_la_publicacio(client, amb_cursos):
+    horari = _horari(FILOSOFIA_1BAT)
+    horari["dies"][0]["data"] = amb_cursos.isoformat()
+    resposta = client.post(URL, json={"horari": horari, "setmanes": SETMANES})
+    assert resposta.status_code == 400
+    assert "Curs anterior" in resposta.json()["detail"]
     assert _vigilancies(client) == []
 
 
@@ -530,13 +610,11 @@ def test_s_alliberen_les_hores_marcades_encara_que_no_hi_hagi_examen_a_aquella_h
 
 
 def test_s_allibera_un_nivell_seleccionat_amb_marques_encara_que_no_tingui_examen_aquell_dia(client, centre):
-    config = {
-        niv: {"durada": 1, "dates": [DATA], "config": {DATA: {"10:00": {"a": True, "i": True}}}}
-        for niv in ("1-BAT", "2-BAT")
-    }
+    config = {niv: {"dates": [DATA], "config": {DATA: {"10:00": {"a": True, "i": True}}}} for niv in ("1-BAT", "2-BAT")}
     with get_data_db_session(centre) as db:
         ConfiguracioRepository.set(db, SCHEDULER_ALLIBERAMENTS_KEY, json.dumps(config), tipus="json")
         ConfiguracioRepository.set(db, SCHEDULER_NIVELLS_KEY, json.dumps(["1-BAT", "2-BAT"]), tipus="json")
+        db.commit()
     _publica(client, _horari(FILOSOFIA_1BAT), grups_sense_classe=["1-BAT-A", "2-BAT-A"])  # només examen de 1-BAT
     assert _grups_alliberats(centre) == [("10:00", "1-BAT-A"), ("10:00", "2-BAT-A")]
 

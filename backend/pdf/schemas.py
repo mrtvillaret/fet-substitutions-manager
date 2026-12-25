@@ -4,6 +4,8 @@ from typing import Any
 
 from pydantic import BaseModel
 
+from vigilancies.schemas import ProblemaVigilancia
+
 
 class PDFPreferencesRequest(BaseModel):
     substitucions: dict[str, Any] | None = None
@@ -17,12 +19,19 @@ class PDFPreferencesResponse(BaseModel):
     vigilancies_interval: dict[str, Any] | None = None
 
 
+class DesatResponse(BaseModel):
+    success: bool
+
+
 class ValidacionsPdfResponse(BaseModel):
+    avisos_encadenades: list[str]
+    problemes_vigilancies: list[ProblemaVigilancia]
     conflicts: list[str]
-    warnings: list[str]
+    warnings: list[str]  # sense els informatius
+    informatius: list[str]  # gravetat «informacio»: només a la revisió, no s'imprimeixen
     total: int
     has_critical: bool
 
 
-class DisponiblesTotsDiesRequest(BaseModel):
-    data_inici: str | None = None
+class VigilanciesSenseNivellResponse(BaseModel):
+    sense_nivell: int

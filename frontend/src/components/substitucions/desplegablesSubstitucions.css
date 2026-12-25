@@ -1,0 +1,17 @@
+/* Els desplegables de Substitucions i del diàleg d'absències */
+
+/* Els desplegables de la vista (la taula, a TaulaSubstitucions i taules.css) */
+:deep(.p-select) {
+  width: 100%;
+  font-size: var(--lletra-cos);
+}
+
+:deep(.p-select .p-select-label) {
+  padding: 0.65rem var(--espai-3);
+  font-weight: 500;
+}
+
+:deep(.p-select-overlay .p-select-list .p-select-option) {
+  padding: 0.65rem var(--espai-4);
+  font-size: var(--lletra-cos);
+}

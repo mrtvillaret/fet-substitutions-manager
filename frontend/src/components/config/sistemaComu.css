@@ -1,0 +1,36 @@
+/* Estils de Sistema compartits per SystemTab, PujadaXml i VersionsXml (scoped a cadascun) */
+.date-inline-label {
+  font-size: var(--lletra-xs);
+  color: var(--text-color-secondary);
+  white-space: nowrap;
+  line-height: 1;
+}
+
+.xml-date {
+  max-width: 150px;
+}
+
+:deep(.uniform-inputgroup .p-inputtext),
+:deep(.uniform-inputgroup .p-button) {
+  height: 2.4rem;
+}
+
+:deep(.uniform-inputgroup .p-button) {
+  padding: 0;
+  width: 2.4rem;
+}
+
+@media (max-width: 720px) {
+  .date-inline-label {
+    line-height: 1.2;
+  }
+  .xml-date {
+    max-width: 100%;
+    width: 100%;
+  }
+}
+
+/* Els selectors de fitxer (logo i XML), amagats: s'obren amb el botó */
+.selector-amagat {
+  display: none;
+}

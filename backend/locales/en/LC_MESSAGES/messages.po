@@ -21,23 +21,13 @@ msgstr ""
 
 #: pdf/engine.py:783 pdf/validacions.py:31
 #, python-brace-format
-msgid "❌ {hora}: {tipus} sense vigilant assignat"
-msgstr "❌ {hora}: {tipus} without invigilator assigned"
-
-#: pdf/engine.py:787
-#, python-brace-format
-msgid "❌ {hora}: Assignatura {tipus} sense vigilant assignat"
-msgstr "❌ {hora}: Subject {tipus} without invigilator assigned"
+msgid "{hora}: {tipus} sense vigilant assignat"
+msgstr "{hora}: {tipus} without invigilator assigned"
 
 #: pdf/engine.py:795 pdf/validacions.py:33
 #, python-brace-format
 msgid "🏫 {hora}: {tipus} sense aula assignada"
 msgstr "🏫 {hora}: {tipus} without aula assignada"
-
-#: pdf/engine.py:799
-#, python-brace-format
-msgid "🏫 {hora}: Assignatura {tipus} sense aula assignada"
-msgstr "🏫 {hora}: Subject {tipus} without aula assignada"
 
 #: pdf/engine.py:772 pdf/validacions.py:52
 #, python-brace-format
@@ -56,10 +46,6 @@ msgstr "Hour"
 #: pdf/informe_professors.py:413 pdf/informe_professors.py:492
 msgid "Tipus"
 msgstr "Type"
-
-#: pdf/informe_direccio.py:675
-msgid "Grups"
-msgstr "Groups"
 
 #: pdf/taula.py:129
 msgid "Aula"
@@ -106,10 +92,6 @@ msgstr "Absent"
 msgid "📋 Llistat de Professors Substituts"
 msgstr "📋 List of Substitute Teachers"
 
-# PDF conflict/priority messages (active)
-msgid "⚠️ AVÍS: Hi ha professors de major prioritat disponibles:\n\n"
-msgstr "⚠️ WARNING: Higher-priority teachers are available:\n\n"
-
 #: pdf/engine.py:516
 #, python-brace-format
 msgid "🕐 HORA {hora}:"
@@ -129,16 +111,6 @@ msgstr "Generated on {data} at {hora}"
 msgid "🔄 {hora}: {vigilant} assignat {count} vegades com a vigilant"
 msgstr "🔄 {hora}: {vigilant} assigned {count} times as invigilator"
 
-#: pdf/router.py
-#, python-brace-format
-msgid "⚠️ {hora}: Vigilant {vigilant} està absent"
-msgstr "⚠️ {hora}: Invigilator {vigilant} is absent"
-
-#: pdf/validacions.py:145
-#, python-brace-format
-msgid "⚠️ {hora}: Vigilant {vigilant} té classe ({assignatura}, {grup})"
-msgstr "⚠️ {hora}: Invigilator {vigilant} has a class ({assignatura}, {grup})"
-
 #: pdf/validacions.py:161
 #, python-brace-format
 msgid "🔄 {hora}: {substitut} assignat {count} vegades com a substitut"
@@ -146,13 +118,13 @@ msgstr "🔄 {hora}: {substitut} assigned {count} times as substitute"
 
 #: pdf/validacions.py:175
 #, python-brace-format
-msgid "⚠️ {hora}: {professor} és vigilant i substitut alhora"
-msgstr "⚠️ {hora}: {professor} is invigilator and substitute at the same time"
+msgid "{hora}: {professor} és vigilant i substitut alhora"
+msgstr "{hora}: {professor} is invigilator and substitute at the same time"
 
 #: pdf/validacions.py:188
 #, python-brace-format
-msgid "❌ {hora}: {prof_absent} ({assignatura}, {grup}) sense substitut"
-msgstr "❌ {hora}: {prof_absent} ({assignatura}, {grup}) with no substitute"
+msgid "{hora}: {prof_absent} ({assignatura}, {grup}) sense substitut"
+msgstr "{hora}: {prof_absent} ({assignatura}, {grup}) with no substitute"
 
 #: pdf/validacions.py:202
 #, python-brace-format
@@ -166,13 +138,13 @@ msgstr "🔄 {hora}: {substitut} has a covered absence but is assigned as substi
 
 #: pdf/validacions.py:225
 #, python-brace-format
-msgid "❌ {hora}: Substitut {substitut} està absent!"
-msgstr "❌ {hora}: Substitute {substitut} is absent!"
+msgid "{hora}: Substitut {substitut} està absent!"
+msgstr "{hora}: Substitute {substitut} is absent!"
 
 #: pdf/validacions.py:231
 #, python-brace-format
-msgid "⚠️ {hora}: Substitut {substitut} té classe ({assignatura_sub}, {grup_sub})"
-msgstr "⚠️ {hora}: Substitute {substitut} has a class ({assignatura_sub}, {grup_sub})"
+msgid "{hora}: Substitut {substitut} té classe ({assignatura_sub}, {grup_sub})"
+msgstr "{hora}: Substitute {substitut} has a class ({assignatura_sub}, {grup_sub})"
 
 #: pdf/engine.py:239 pdf/engine.py:251
 msgid "SUBSTITUCIONS"
@@ -185,10 +157,6 @@ msgstr "INVIGILATIONS"
 #: pdf/engine.py:245 pdf/engine.py:249
 msgid "SUBSTITUCIONS I VIGILÀNCIES"
 msgstr "SUBSTITUTIONS AND INVIGILATIONS"
-
-#: pdf/engine.py:255
-msgid "DOCUMENT BUIT"
-msgstr "EMPTY DOCUMENT"
 
 #: pdf/taula.py:363
 #, python-brace-format
@@ -217,44 +185,11 @@ msgstr "❌ Error generating the PDF: {error}"
 
 #: pdf/taula.py:120 pdf/taula.py:132
 msgid "Observacions"
-msgstr "Observations"
+msgstr "Comments"
 
 #: pdf/taula.py:128
 msgid "Curs"
 msgstr "Course"
-
-#: pdf/engine.py:722
-#, python-brace-format
-msgid "⚠️ {hora}: Substitut {substitut} {absence_text}"
-msgstr "⚠️ {hora}: Substitute {substitut} {absence_text}"
-
-#: pdf/engine.py:730
-#, python-brace-format
-msgid "🕐 {hora}: Substitut {substitut} duplicat"
-msgstr "🕐 {hora}: Substitute {substitut} duplicated"
-
-#: pdf/engine.py:742
-#, python-brace-format
-msgid "❌ {hora}: {professor} - {assignatura} sense substitut assignat"
-msgstr "❌ {hora}: {professor} - {assignatura} with no substitute assigned"
-
-#: pdf/engine.py:756
-#, python-brace-format
-msgid "⚠️ {hora}: Vigilant {vigilant} {absence_text}"
-msgstr "⚠️ {hora}: Invigilator {vigilant} {absence_text}"
-
-#: pdf/engine.py:764
-#, python-brace-format
-msgid "🕐 {hora}: Vigilant {vigilant} duplicat"
-msgstr "🕐 {hora}: Invigilator {vigilant} duplicated"
-
-#: core/absencies.py:44 core/substitucions.py:99
-msgid "   🔄 Convertit dia ISO a nom XML: '{}'"
-msgstr "   🔄 Convertit dia ISO a nom XML: '{}'"
-
-#: core/substitucions.py:112
-msgid "   📌 hores carregades de l'XML: {}"
-msgstr "   📌 hores carregades de l'XML: {}"
 
 #: core/substitucions.py:124
 msgid "   📋 get_substitucions_necessaries retorna {} substitucions"
@@ -271,16 +206,6 @@ msgstr "   🟡 _assignar_substitucions_per_hora(): dia='{}', hora='{}', {} subs
 #: core/substitucions.py:340
 msgid "      📊 {} candidats trobats per hora {}"
 msgstr "      📊 {} candidats trobats per hora {}"
-
-#: horari_web.py:141
-#, python-brace-format
-msgid "Aplicat límit de professor: fins '{professor}' ({count} professors)"
-msgstr "Aplicat límit de teacher: fins '{professor}' ({count} teachers)"
-
-#: horari_web.py:151
-#, python-brace-format
-msgid "Sense límit de professor o '{professor}' no trobat"
-msgstr "Sense límit de teacher o '{professor}' no found"
 
 #: horari_web.py:221
 #, python-brace-format, fuzzy
@@ -324,118 +249,18 @@ msgstr "Dimanche"
 msgid "Índex de dia invàlid: {index} (rang vàlid: 0-6)"
 msgstr "Índex de dia invàlid: {index} (rang vàlid: 0-6)"
 
-#: core/alliberats.py:111 core/alliberats.py:126
-#, python-brace-format, fuzzy
-msgid "{detall} - VIGILÀNCIA"
-msgstr "INVIGILATION"
-
 #: core/alliberats.py:160
 #, python-brace-format
 msgid "Grup {grup}"
 msgstr "Group {grup}"
 
-#: utils/exception_chain.py:68
-msgid "Error inesperat"
-msgstr "Error inesperat"
-
-#: utils/exception_chain.py:69
-msgid "Excepció no gestionada"
-msgstr "Excepció no gestionada"
-
-#: utils/exception_chain.py:90
-#, fuzzy
-msgid "Error en {}"
-msgstr "Error"
-
-#: utils/exception_chain.py:148 utils/exception_chain.py:154
-msgid "accés a fitxer"
-msgstr "accés a file"
-
-#: utils/exception_chain.py:149
-msgid "Fitxer no trobat. Comprova que el fitxer existeix."
-msgstr "File no found. Check que el file existeix."
-
-#: utils/exception_chain.py:154
-msgid "Permisos insuficients per accedir al fitxer."
-msgstr "Insufficient permissions per accedir al file."
-
-#: utils/exception_chain.py:159
-#, fuzzy
-msgid "processament de dades"
-msgstr "Data management"
-
-#: utils/exception_chain.py:159
-msgid "Error en format de dades. Comprova l'entrada."
-msgstr "Error en format de dades. Check l'entrada."
-
-#: utils/exception_chain.py:164
-msgid "connexió externa"
-msgstr "connection externa"
-
-#: utils/exception_chain.py:164
-msgid "Error de connexió. Comprova la connectivitat."
-msgstr "Error de connection. Check la connectivitat."
-
-#: utils/exception_chain.py:179
-msgid "descodificació JSON"
-msgstr "descodificació JSON"
-
-#: utils/exception_chain.py:180
-msgid "Format de fitxer corrupte. Regenera el fitxer."
-msgstr "Format de file corrupte. Regenera el file."
-
-#: utils/exception_chain.py:186
-msgid "accés a dades"
-msgstr "accés a dades"
-
-#: utils/exception_chain.py:186
-msgid "Dada no trobada. Comprova la configuració."
-msgstr "Dada no found. Check la configuració."
-
-#: utils/exception_chain.py:191
-#, fuzzy
-msgid "tipus de dades"
-msgstr "Data management"
-
-#: utils/exception_chain.py:191
-msgid "Error en tipus de dada. Comprova l'entrada."
-msgstr "Error en tipus de dada. Check l'entrada."
-
-#: utils/exception_chain.py:203
-msgid "accés a llista"
-msgstr "accés a llista"
-
-#: utils/exception_chain.py:203
-msgid "Índex fora de rang. Comprova les dades."
-msgstr "Índex fora de rang. Check les dades."
-
-#: utils/exception_chain.py:208
-msgid "accés a propietat"
-msgstr "accés a propietat"
-
-#: utils/exception_chain.py:208
-msgid "Propietat no trobada. Comprova l'objecte."
-msgstr "Propietat no found. Check l'objecte."
-
-#: utils/exception_chain.py:213
-msgid "càlcul matemàtic"
-msgstr "càlcul matemàtic"
-
-#: utils/exception_chain.py:213
-msgid "Divisió per zero. Comprova els valors."
-msgstr "Divisió per zero. Check els valors."
-
 #: pdf/engine.py:694
 msgid "absent"
 msgstr "absent"
 
-#: pdf/engine.py:693
-msgid "absent (servei)"
-msgstr "absent (on duty)"
-
 #: pdf/taula.py:138
-msgid "Les files en cursiva amb fons de color són vigilàncies d'examen."
-msgstr "Rows in italics with a coloured background are exam invigilations."
+msgid "En cursiva i amb fons de color: exàmens, activitats especials…"
+msgstr "In italics with a coloured background: exams, special activities…"
 
 #: pdf/informe_direccio.py:380
 msgid "Abs"
@@ -460,14 +285,6 @@ msgstr "Covered absences"
 #: pdf/informe_professors.py:396 pdf/informe_professors.py:408
 msgid "Absències pròpies"
 msgstr "Own absences"
-
-#: pdf/informe_direccio.py:509
-msgid "Absències reals"
-msgstr "Actual absences"
-
-#: pdf/engine.py:101
-msgid "Avís: No s'ha pogut carregar la partició de paraules: {error}"
-msgstr "Warning: word hyphenation could not be loaded: {error}"
 
 #: pdf/informe_direccio.py:982
 msgid "Cada cel·la mostra: <b>absències totals</b> (fons: intensitat = més absències) i <font color='#16a085'>▶ amb substitut (%)</font>"
@@ -550,8 +367,8 @@ msgid "Generat"
 msgstr "Generated"
 
 #: pdf/informe_direccio.py:661
-msgid "Impacte per grup i nivell"
-msgstr "Impact by group and level"
+msgid "Impacte per grup"
+msgstr "Impact by group"
 
 #: pdf/informe_direccio.py:1023 pdf/informe_direccio.py:130
 msgid "Informe de Substitucions"
@@ -569,6 +386,10 @@ msgstr "Individual substitutions report"
 msgid "Intensitat de color: proporció d'absències respecte al màxim del curs"
 msgstr "Colour intensity: proportion of absences relative to the school-year maximum"
 
+#: pdf/informe_direccio.py
+msgid "Cada cel·la: absències/serveis"
+msgstr "Each cell: absences/services"
+
 #: pdf/informe_direccio.py:511 pdf/informe_direccio.py:632
 msgid "Intensitat de color: proporció respecte al màxim del curs"
 msgstr "Colour intensity: proportion relative to the school-year maximum"
@@ -580,14 +401,6 @@ msgstr "Intensity: proportion relative to the school-year maximum"
 #: pdf/informe_direccio.py:255
 msgid "Mes"
 msgstr "Month"
-
-#: pdf/informe_direccio.py:751
-msgid "Niv."
-msgstr "Lvl."
-
-#: pdf/informe_direccio.py:675
-msgid "Nivell"
-msgstr "Level"
 
 #: pdf/informe_professors.py:427
 msgid "Pendent"
@@ -609,10 +422,6 @@ msgstr "Absent teacher"
 msgid "Professor/a"
 msgstr "Teacher"
 
-#: pdf/informe_direccio.py:669
-msgid "Resum per nivell"
-msgstr "Summary by level"
-
 #: pdf/informe_direccio.py:384
 msgid "Serv"
 msgstr "Serv"
@@ -621,17 +430,9 @@ msgstr "Serv"
 msgid "Serveis"
 msgstr "Services"
 
-#: pdf/informe_direccio.py:510
-msgid "Serveis / comissions"
-msgstr "Services / committees"
-
 #: pdf/informe_professors.py:249
 msgid "Subs. fetes"
 msgstr "Subs. done"
-
-#: pdf/informe_direccio.py:225 pdf/informe_direccio.py:255
-msgid "Substitucions"
-msgstr "Substitutions"
 
 #: pdf/informe_professors.py:475 pdf/informe_professors.py:487
 msgid "Substitucions fetes"
@@ -644,6 +445,10 @@ msgstr "Substitutions done (lower triangle)"
 #: pdf/informe_direccio.py:277 pdf/informe_direccio.py:696 pdf/informe_direccio.py:920
 msgid "TOTAL"
 msgstr "TOTAL"
+
+#: pdf/informe_direccio.py
+msgid "Total amb grup"
+msgstr "Total with group"
 
 #: pdf/informe_direccio.py:763
 msgid "Tot."
@@ -665,29 +470,17 @@ msgstr "Absent invig."
 msgid "ℹ️ {hora}: Vigilant {vigilant} absent (cobert per {substitut})"
 msgstr "ℹ️ {hora}: Invigilator {vigilant} absent (covered by {substitut})"
 
-#: pdf/engine.py:429
-msgid "⚠️ AVÍS: Hi ha professors de major prioritat disponibles:"
-msgstr "⚠️ WARNING: Higher-priority teachers are available:"
-
 #: pdf/validacions.py:110 pdf/validacions.py:132
-msgid "⚠️ {hora}: Vigilant {vigilant} absent sense cobertura"
-msgstr "⚠️ {hora}: Invigilator {vigilant} absent with no cover"
-
-#: pdf/validacions.py:85
-msgid "❌ {hora}: {prof} - VIGILÀNCIA sense substitut assignat"
-msgstr "❌ {hora}: {prof} - INVIGILATION with no substitute assigned"
-
-#: pdf/engine.py:829
-msgid "🔄 {hora}: {professor} té {num} substitucions (Substituts: {substituts} | Assignatures: {assignatures})"
-msgstr "🔄 {hora}: {professor} has {num} substitutions (Substitutes: {substituts} | Subjects: {assignatures})"
+msgid "{hora}: Vigilant {vigilant} absent sense cobertura"
+msgstr "{hora}: Invigilator {vigilant} absent with no cover"
 
 #: pdf/engine.py:651
-msgid "🕐 {professor} → arriba abans a {hora} (primera hora: {primera})"
-msgstr "🕐 {professor} → arrives earlier at {hora} (first hour: {primera})"
+msgid "🕐 {hora}: {professor} arriba abans (primera hora: {primera})"
+msgstr "🕐 {hora}: {professor} arrives earlier (first hour: {primera})"
 
 #: pdf/engine.py:657
-msgid "🕐 {professor} → queda més estona a {hora} (última hora: {ultima})"
-msgstr "🕐 {professor} → stays longer until {hora} (last hour: {ultima})"
+msgid "🕐 {hora}: {professor} es queda més estona (última hora: {ultima})"
+msgstr "🕐 {hora}: {professor} stays longer (last hour: {ultima})"
 
 #: pdf/informe_direccio.py pdf/informe_professors.py
 msgid "Totes les hores amb substitut de la pantalla Substitucions, de qualsevol tipus. No és la cobertura de les absències."
@@ -704,3 +497,182 @@ msgstr "Invigilation"
 #: pdf/informe_direccio.py pdf/informe_professors.py
 msgid "Hores"
 msgstr "Hours"
+
+msgid "No s’ha pogut completar la comprovació de l’horari"
+msgstr "The timetable check could not be completed"
+
+
+msgid "Vigilància sense hora ({tipus}, {grup})"
+msgstr "Invigilation without a time ({tipus}, {grup})"
+
+
+msgid "ℹ️ {hora}: {vigilant} vigila; {assignatura} de {grup} coberta per {substitut}"
+msgstr "ℹ️ {hora}: {vigilant} invigilates; {assignatura} for {grup} covered by {substitut}"
+
+
+msgid "{hora}: {vigilant} vigila; {assignatura} de {grup} queda sense substitut"
+msgstr "{hora}: {vigilant} invigilates; {assignatura} for {grup} has no substitute"
+
+
+msgid "ℹ️ {hora}: Vigilant {vigilant} té una activitat sense grup ({assignatura})"
+msgstr "ℹ️ {hora}: Invigilator {vigilant} has an activity without a group ({assignatura})"
+
+#: substitucions/encadenades.py
+msgid "L'encadenada de les {hora} la cobreix {substitut}, que deixa sense cobrir {activitat}"
+msgstr "The chained substitution at {hora} is covered by {substitut}, leaving {activitat} uncovered"
+
+#: horari/services.py
+msgid "L'XML d'horari ha de contenir almenys un professor, un dia i una hora"
+msgstr "The timetable XML must contain at least one teacher, one day and one hour"
+
+#: substitucions/services.py
+msgid "{substitut} no és un professor de l’horari d’aquell dia"
+msgstr "{substitut} is not a teacher in that day's timetable"
+
+# Vigilant fora de l’XML vigent del dia.
+msgid "{hora}: {vigilant} no és a l’horari d’aquell dia"
+msgstr "{hora}: {vigilant} is not in that day's timetable"
+
+#: pdf/disponibles.py
+msgid "substitueix"
+msgstr "substituting"
+
+#: pdf/disponibles.py
+msgid "vigila"
+msgstr "invigilating"
+
+#: horari/services.py
+msgid "Aquest horari té més d'un dia per a: {dies}. No està admès: a FET, posa el mateix nom als dos dies o ajunta'ls."
+msgstr "This timetable has more than one day for: {dies}. This is not supported: in FET, give both days the same name or merge them."
+
+#: horari/services.py
+msgid "Aquest horari té més de set dies i no se'n reconeixen els noms (per exemple, matí i tarda separats). No està admès."
+msgstr "This timetable has more than seven days and their names are not recognised (for example, separate morning and afternoon). This is not supported."
+
+#: horari/services.py
+msgid "No es reconeixen els noms dels dies d'aquest horari: es llegiran per ordre"
+msgstr "The day names in this timetable are not recognised: they will be read in order"
+
+#: horari/services.py
+msgid "No es reconeixen aquests noms de dia de l'horari: {noms}. Les classes d'aquells dies no es tindran en compte."
+msgstr "These day names in the timetable are not recognised: {noms}. Classes on those days will be ignored."
+
+msgid "Aquest horari no té aquests dies: {dies}. Aquells dies no hi haurà classes ni substitucions."
+msgstr "This timetable does not have these days: {dies}. On those days there will be no classes or substitutions."
+
+#: horari/diferencies.py
+msgid "Professor nou"
+msgstr "New teacher"
+
+#: horari/diferencies.py
+msgid "Professor retirat"
+msgstr "Removed teacher"
+
+#: horari/diferencies.py
+msgid "Dia nou"
+msgstr "New day"
+
+#: horari/diferencies.py
+msgid "Dia tret"
+msgstr "Removed day"
+
+#: horari/diferencies.py
+msgid "Hora nova"
+msgstr "New time slot"
+
+#: horari/diferencies.py
+msgid "Hora treta"
+msgstr "Removed time slot"
+
+#: horari/diferencies.py
+msgid "Activitat nova"
+msgstr "New activity"
+
+#: horari/diferencies.py
+msgid "Activitat treta"
+msgstr "Removed activity"
+
+#: horari/diferencies.py
+msgid "Activitat canviada"
+msgstr "Changed activity"
+
+#: horari/diferencies.py
+msgid "Professor"
+msgstr "Teacher"
+
+#: horari/diferencies.py
+msgid "Canvi"
+msgstr "Change"
+
+#: horari/diferencies.py
+msgid "Abans"
+msgstr "Before"
+
+#: horari/diferencies.py
+msgid "Després"
+msgstr "After"
+
+#: substitucions/services.py
+msgid "{substitut} ja està assignat com a VIGILANT a les {hora}"
+msgstr "{substitut} is already assigned as INVIGILATOR at {hora}"
+
+#: substitucions/services.py
+msgid "{substitut} està ABSENT a les {hora}!"
+msgstr "{substitut} is ABSENT at {hora}!"
+
+#: substitucions/services.py
+msgid "{substitut} té una ABSÈNCIA COBERTA aquell dia!"
+msgstr "{substitut} has a COVERED ABSENCE that day!"
+
+#: substitucions/services.py
+msgid "{substitut} té CLASSE a les {hora} ({assignatura}, {grup})"
+msgstr "{substitut} has a CLASS at {hora} ({assignatura}, {grup})"
+
+#: substitucions/services.py
+msgid "No es pot assignar substitut: '{assignatura}' està a la llista d'activitats que NO es substitueixen"
+msgstr "Cannot assign a substitute: '{assignatura}' is in the list of activities that are NOT covered"
+
+#: substitucions/services.py
+msgid "{substitut} ja està assignat com a SUBSTITUT per {absent} ({assignatura}, {grup}) a les {hora}"
+msgstr "{substitut} is already assigned as SUBSTITUTE for {absent} ({assignatura}, {grup}) at {hora}"
+
+#: pdf/informe_professors.py
+msgid "{n} de les hores dels totals no surten a la graella (cap de setmana o franja que no és a l'horari)."
+msgstr "{n} of the hours in the totals are not shown in the grid (weekend or a time slot that is not in the timetable)."
+
+#: ordre_guardies/services.py
+msgid "Guàrdies i disponibilitats de la setmana"
+msgstr "Weekly duty and availability"
+
+#: ordre_guardies/services.py
+msgid "{centre} · horari vigent el {data} · a cada franja, per ordre de prioritat"
+msgstr "{centre} · timetable in force on {data} · in each slot, by priority order"
+
+#: ordre_guardies/services.py
+msgid "En cursiva: no s'assignen automàticament (categoria desactivada), però es poden triar a mà."
+msgstr "In italics: not assigned automatically (category disabled), but they can be chosen by hand."
+
+msgid "Sense hora"
+msgstr "No time"
+
+msgid "No hi ha professors disponibles"
+msgstr "No teachers available"
+
+msgid "alliberat"
+msgstr "freed"
+
+#: ordre_guardies/services.py
+msgid "(n/total): substitucions fetes aquest curs en aquesta franja amb aquesta activitat / en total"
+msgstr "(n/total): cover lessons done this school year in this slot with this activity / in total"
+
+#: ordre_guardies/services.py
+msgid "f / p (dif.): substitucions fetes aquest curs en aquesta franja amb aquesta activitat, quan hi podia optar / les que li tocaven segons les vegades que hi podia optar i el pes (fetes − tocaven)"
+msgstr "d / s (diff.): cover lessons done this school year in this slot with this activity, when eligible / their share given the times they were eligible and the weight (done − share)"
+
+#: ordre_guardies/services.py
+msgid "«Ja no hi són», al final de cada franja: professors amb l'activitat que hi tenien quan hi podien substituir aquest curs, i que ara no hi tenen («–»: triats a mà, sense cap activitat de guàrdia)."
+msgstr "“No longer there”, at the end of each slot: teachers with the activity they had there when they could cover this school year, and no longer have (“–”: chosen by hand, with no duty activity)."
+
+#: ordre_guardies/services.py
+msgid "Ja no hi són:"
+msgstr "No longer there:"

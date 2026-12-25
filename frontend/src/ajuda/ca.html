@@ -1,0 +1,606 @@
+<!-- L'ajuda en català (vegeu contingut.js). -->
+<article data-titol="El dia a dia">
+  <section id="falta-algu" data-titol="Falta algú avui">
+    <ol>
+      <li>
+        <p>A <b>{{app.tabs.substitucions}}</b>, comprova que la data de dalt és la del dia que vols.</p>
+      </li>
+      <li>
+        <p>Prem <b>{{common.new}}</b> i tria el professor que falta.</p>
+      </li>
+      <li>
+        <p>Marca les hores en què no hi serà. Si falta tot el dia, prem <b>{{substitutions.dialogs.absences.selectAll}}</b>: no cal que miris quines hores té classe.</p>
+        <ul>
+          <li><b>{{substitutions.dialogs.absences.normalHoursLabel}}</b>: el professor falta.</li>
+          <li><b>{{substitutions.dialogs.absences.serviceHoursLabel}}</b>: no pot fer la classe per feina del centre (una reunió, una sortida, una formació…). També s'ha de cobrir, però es compta a part.</li>
+        </ul>
+        <figure>
+          <img data-captura="absencies" alt="El full «{{substitutions.dialogs.absences.title}}» amb un professor triat i totes les hores del dia marcades">
+        </figure>
+      </li>
+      <li>
+        <p>Prem <b>{{substitutions.dialogs.absences.addAbsence}}</b>. El full queda obert per si falta algú més. Quan acabis, tanca'l.</p>
+      </li>
+      <li>
+        <p>A la taula només surten les hores que cal cobrir. De moment, com a <b>{{substitutions.status.pending}}</b>: marcar l'absència no assigna ningú. Prem <b>{{substitutions.actions.generatePending}}</b> i el programa hi posa substituts. Els que ja hi havia no canvien.</p>
+        <figure>
+          <img data-captura="taula" alt="La taula de substitucions del dia, amb les quatre classes cobertes; les altres hores marcades no hi surten">
+        </figure>
+      </li>
+      <li>
+        <p>Repassa la taula; al mòbil, llisca-la de costat per veure'n els substituts. Si una hora continua com a <b>{{substitutions.status.pending}}</b>, no hi havia ningú disponible: l'has de resoldre a mà.</p>
+      </li>
+    </ol>
+
+    <h4>Si faltarà més d'un dia</h4>
+    <p>Amb el professor triat, prem <b>{{substitutions.range.until}}</b> i posa-hi l'últim dia. Es marquen les mateixes hores per a tots els dies. Després, prem <b>{{substitutions.actions.generatePending}}</b> a cada un dels dies.</p>
+
+    <h4>Per corregir-ho</h4>
+    <ul>
+      <li>En passar el ratolí per una fila hi surten un llapis i una paperera. Al mòbil, surten en tocar-la.</li>
+      <li>El llapis obre les hores d'aquell professor. Canvia-les i prem <b>{{substitutions.dialogs.absences.saveChanges}}</b>.</li>
+      <li>La paperera treu totes les seves absències del dia.</li>
+    </ul>
+
+    <h4>Si una classe no surt a la taula</h4>
+    <ul>
+      <li>El grup o el professor consten com a alliberats a aquella hora, a <b>{{app.tabs.grups}}</b>.</li>
+      <li>L'activitat és de les que el centre no cobreix. <span data-nomes="admin">La llista és a <b>{{app.nav.settings}}</b> > <b>{{config.tabs.prioritiesLine1}}</b>.</span></li>
+    </ul>
+
+    <h4>Si qui falta ja feia una substitució</h4>
+    <p>En marcar-ne l'absència, aquella substitució torna a quedar com a <b>{{substitutions.status.pending}}</b> i un avís t'ho diu. Prem <b>{{substitutions.actions.generatePending}}</b> una altra vegada.</p>
+  </section>
+  <section id="canviar-substitut" data-titol="Repassar i canviar un substitut">
+    <ol>
+      <li>
+        <p>A la fila, prem el nom de la columna <b>{{substitutions.columns.substitute}}</b>. S'obre la llista de professors d'aquella hora.</p>
+      </li>
+      <li>
+        <p>Tria'n un altre. Es desa sol.</p>
+      </li>
+    </ol>
+    <figure>
+      <img data-captura="selector" alt="La llista de substituts oberta en una fila de la taula">
+    </figure>
+    <p>Els dos números són les substitucions que ha fet aquest curs: les d'aquell dia de la setmana i hora, i el total. «(1/4)» vol dir una en aquesta franja i quatre en tot el curs.</p>
+
+    <h4>Què vol dir cada color</h4>
+    <ul class="colors">
+      <li><span class="color color--alliberat">Blau</span> Alliberat: tenia classe, però el grup no en té: és fora, té un examen o fa una altra activitat.</li>
+      <li><span class="color color--disponible">Verd</span> Disponible, per exemple de guàrdia.</li>
+      <li><span class="color color--ja-assignat">Vermell</span> Ja substitueix a aquesta hora.</li>
+      <li><span class="color color--vigilancia">Lila</span> Té una vigilància a aquesta hora.</li>
+      <li><span class="color color--absent">Groc</span> És absent a aquesta hora.</li>
+      <li><span class="color color--baixa">Salmó</span> Té una absència coberta.</li>
+    </ul>
+    <p>Si tries algú en vermell, el programa et pregunta si el vols moure. Si dius que sí, l'altra substitució queda com a <b>{{substitutions.status.pending}}</b>.</p>
+
+    <h4>Altres canvis</h4>
+    <ul>
+      <li>Per treure el substitut, tria <b>{{common.selectOption}}</b>.</li>
+      <li>A <b>{{common.comments}}</b> pots escriure, per exemple, la feina que han de fer. També surt al PDF.</li>
+      <li>Les icones de la capçalera, a <b>{{substitutions.columns.absentTeacher}}</b> i a <b>{{common.group}}</b>, ordenen cada hora per professor o per curs. El PDF surt en el mateix ordre.</li>
+    </ul>
+
+    <h4>Tornar a començar</h4>
+    <p><b>{{substitutions.actions.regenerateAll}}</b> torna a triar tots els substituts del dia i esborra els que havies posat a mà. Abans et demana confirmació. Si només en falten alguns, fes servir <b>{{substitutions.actions.generatePending}}</b>.</p>
+  </section>
+  <section id="grup-fora" data-titol="Un grup surt d'excursió">
+    <p>Quan un grup no hi és, les seves classes no s'han de cobrir. Els professors que les feien queden alliberats i són els primers que el programa tria per substituir.</p>
+    <ol>
+      <li>
+        <p>Obre <b>{{app.tabs.grups}}</b> i comprova la data.</p>
+      </li>
+      <li>
+        <p>Marca les hores en què el grup serà fora. Si prems el nom del grup, es marquen totes. Si prems una hora de la capçalera, es marquen tots els grups a aquella hora.</p>
+        <figure>
+          <img data-captura="grups" alt="La taula de grups i hores, amb un grup marcat tot el dia">
+        </figure>
+      </li>
+      <li>
+        <p>Prem <b>{{common.save}}</b>.</p>
+      </li>
+      <li>
+        <p>Els professors que acompanyen el grup tampoc no hi són. A <b>{{app.tabs.substitucions}}</b>, prem <b>{{common.new}}</b> i marca'ls les hores a <b>{{substitutions.dialogs.absences.serviceHoursLabel}}</b>.</p>
+      </li>
+      <li>
+        <p>Prem <b>{{substitutions.actions.generatePending}}</b> per cobrir les classes que els acompanyants tenien amb altres grups.</p>
+      </li>
+    </ol>
+    <p>Si la sortida dura uns quants dies, marca el grup a cada un dels dies.</p>
+
+    <h4>Si només en surt una part</h4>
+    <p>En una optativa amb diversos professors, pot ser que només un es quedi sense classe. Prem la icona de persona, al costat de la casella, i tria qui queda alliberat.</p>
+
+    <h4>Si el grup té examen</h4>
+    <p>Un examen no allibera ningú tot sol. Si el grup no farà classe, marca'l també aquí.</p>
+  </section>
+  <section id="pdf-del-dia" data-titol="El PDF del dia">
+    <ol>
+      <li>
+        <p>A <b>{{app.tabs.substitucions}}</b>, prem <b>{{substitutions.actions.savePdf}}</b>.</p>
+      </li>
+      <li>
+        <p>Tria què hi ha de sortir i com. El programa recorda les opcions per a la pròxima vegada.</p>
+        <ul>
+          <li><b>{{substitutions.dialogs.pdf.includeContent}}</b>: les substitucions, les vigilàncies o totes dues.</li>
+          <li><b>{{pdfOptions.format}}</b>: una taula per a cada hora o una de sola per a tot el dia.</li>
+          <li><b>{{substitutions.dialogs.pdf.blankRows}}</b>: per apuntar-hi els canvis d'última hora.</li>
+        </ul>
+        <figure>
+          <img data-captura="pdf-opcions" alt="Les opcions del PDF del dia">
+        </figure>
+      </li>
+      <li>
+        <p>Prem <b>{{substitutions.dialogs.pdf.generate}}</b>. El fitxer es baixa a l'ordinador o al mòbil.</p>
+        <figure>
+          <figcaption>{{pdfOptions.formatHours}}</figcaption>
+          <img data-captura="pdf-hores" alt="El full amb una taula per a cada hora">
+        </figure>
+        <figure>
+          <figcaption>{{pdfOptions.formatDay}}</figcaption>
+          <img data-captura="pdf-taula" alt="El mateix full amb una sola taula">
+        </figure>
+      </li>
+    </ol>
+
+    <h4>Si surt una llista de problemes</h4>
+    <p>Abans de fer el PDF, el programa repassa el dia: classes sense substitut, algú en dos llocs alhora, un substitut que ara és absent...</p>
+    <ul>
+      <li><b>{{substitutions.dialogs.pdfValidation.reassign}}</b> busca una altra persona per a aquella hora.</li>
+      <li>Per corregir-ho tu, prem <b>{{common.cancel}}</b> i canvia-ho a la taula.</li>
+      <li>Per fer el PDF igualment, prem <b>{{common.continue}}</b>. Si el problema és important, abans has de marcar la casella que ho confirma.</li>
+    </ul>
+    <p>Si després canvies res, torna a fer el PDF: el que ja tens no s'actualitza.</p>
+  </section>
+  <section id="ordre-guardies" data-titol="Ordre de guàrdies">
+    <p>És el quadre de la setmana amb qui pot substituir a cada hora. El pots imprimir per a la sala de professors.</p>
+    <ol>
+      <li>
+        <p>A <b>{{app.tabs.substitucions}}</b>, prem <b>{{substitutions.actions.guardOrder}}</b>.</p>
+      </li>
+      <li>
+        <p>Marca les activitats i els professors que hi han de sortir. Pots canviar l'abreviatura de cada activitat i, amb les fletxes, l'ordre dins de la seva categoria.</p>
+        <figure>
+          <img data-captura="ordre-guardies" alt="La finestra «{{substitutions.guardOrder.title}}», amb les activitats, les abreviatures i els professors">
+        </figure>
+      </li>
+      <li>
+        <p>Tria el format. ODT i DOCX es poden retocar amb un processador de textos; HTML s'obre amb el navegador.</p>
+      </li>
+      <li>
+        <p>Prem <b>{{substitutions.guardOrder.export}}</b>.</p>
+        <figure>
+          <img data-captura="ordre-guardies-full" alt="El quadre de la setmana, amb els professors de cada dia i hora">
+        </figure>
+      </li>
+    </ol>
+    <p><b>{{substitutions.guardOrder.showDone}}</b> afegeix al costat de cada nom les substitucions fetes en aquella franja i en tot el curs.</p>
+    <p data-nomes="admin"><b>{{substitutions.guardOrder.saveDefaults}}</b> desa la tria per a tothom del centre.</p>
+  </section>
+</article>
+<article data-titol="Exàmens">
+  <section id="vigilancies" data-titol="Vigilàncies d'exàmens">
+    <ol>
+      <li>
+        <p>Si els grups que s'examinen no fan classe, marca'ls primer a <b>{{app.tabs.grups}}</b>. Així els seus professors queden alliberats i poden vigilar.</p>
+      </li>
+      <li>
+        <p>A <b>{{app.tabs.vigilancies}}</b>, prem <b>{{vigilancies.actions.new}}</b>. Només calen l'hora i el nivell, però amb l'assignatura i el grup el programa pot trobar-ne el titular.</p>
+        <figure>
+          <img data-captura="vigilancia-nova" alt="El formulari per afegir una vigilància">
+        </figure>
+      </li>
+      <li>
+        <p>Fes-ne una per a cada aula. Per anar de pressa, duplica una fila amb la icona de la dreta i canvia'n l'aula.</p>
+      </li>
+      <li>
+        <p>Prem <b>{{vigilancies.actions.assignOwners}}</b>: posa a cada examen el professor de l'assignatura, si a aquella hora és alliberat o disponible.</p>
+      </li>
+      <li>
+        <p>Prem <b>{{vigilancies.actions.assignPending}}</b>: omple la resta amb professors alliberats. Si no n'hi ha prou, et pregunta si vols posar-hi també els disponibles, com ara els de guàrdia.</p>
+        <figure>
+          <img data-captura="vigilancies" alt="Les vigilàncies del dia, totes assignades">
+        </figure>
+      </li>
+      <li>
+        <p>Repassa els avisos de sobre la taula i canvia el que calgui a les files. Es desa sol.</p>
+      </li>
+    </ol>
+
+    <h4>Què passa amb les classes</h4>
+    <ul>
+      <li>Si poses a vigilar algú que té classe, aquella classe surt a <b>{{app.tabs.substitucions}}</b> per cobrir-la.</li>
+      <li>Si un vigilant falta, la vigilància també surt a <b>{{app.tabs.substitucions}}</b>.</li>
+      <li>Si poses a vigilar algú que ja substituïa, la substitució torna a quedar com a <b>{{substitutions.status.pending}}</b>.</li>
+    </ul>
+
+    <h4>Ordenar i buidar</h4>
+    <ul>
+      <li>Canvia l'ordre dins d'una hora arrossegant les files o amb les fletxes. Amb un filtre posat no es pot.</li>
+      <li><b>{{vigilancies.actions.clear}}</b> treu tots els vigilants del dia, però no les vigilàncies.</li>
+    </ul>
+    <p data-nomes="admin">Els nivells, els grups, les aules i els titulars es posen a <b>{{app.nav.examSettings}}</b>. A <b>{{examConfig.tabs.import}}</b>, el botó <b>{{examConfig.import.button}}</b> els treu de l'horari.</p>
+  </section>
+  <section id="pdf-vigilancies" data-titol="El PDF de vigilàncies">
+    <ol>
+      <li>
+        <p>A <b>{{app.tabs.vigilancies}}</b>, prem <b>{{vigilancies.actions.exportPdf}}</b>.</p>
+      </li>
+      <li>
+        <p>Tria els nivells i les opcions. Amb <b>{{vigilancies.dialogs.includeSubstitucions}}</b>, hi surten també les substitucions de les classes que deixen els vigilants.</p>
+        <figure>
+          <img data-captura="pdf-vigilancies" alt="Les opcions del PDF de vigilàncies">
+        </figure>
+      </li>
+      <li>
+        <p>Prem <b>{{vigilancies.dialogs.generatePdf}}</b>.</p>
+      </li>
+    </ol>
+    <p>Per tenir totes les substitucions i les vigilàncies en un sol full, fes servir <b>{{substitutions.actions.savePdf}}</b>, a <b>{{app.tabs.substitucions}}</b>.</p>
+
+    <h4>Uns quants dies en un sol PDF</h4>
+    <p>Prem <b>{{vigilancies.actions.exportInterval}}</b> i posa-hi la primera data i l'última. Pots fer que cada dia comenci en una pàgina nova. Aquest PDF no repassa els problemes: mira abans els avisos de cada dia.</p>
+  </section>
+</article>
+<article data-titol="Bo de saber">
+  <section id="com-es-tria" data-titol="Com es tria el substitut">
+    <p>El programa reparteix les substitucions perquè, amb el temps, cadascú faci les que li corresponen. Per a cada hora:</p>
+    <ol>
+      <li>
+        <p>Mira qui la pot fer. En queden fora els absents, els que vigilen i els que ja substitueixen.</p>
+      </li>
+      <li>
+        <p>Comença per la categoria amb més prioritat: per exemple, primer els alliberats i després els de guàrdia. L'ordre el decideix cada centre. Només passa a la següent quan ja no hi queda ningú.</p>
+      </li>
+      <li>
+        <p>Dins de la categoria, tria qui n'ha fet menys de les que li tocaven en aquella franja, és a dir, aquell dia de la setmana i a aquella hora.</p>
+      </li>
+    </ol>
+
+    <h4>Quantes en toquen a cadascú</h4>
+    <p>Cada substitució es reparteix entre tots els que la podien fer. Si hi ha quatre persones de guàrdia i cal cobrir una classe, a cada una li toca un quart de substitució. Al cap de quatre vegades, cadascú n'hauria d'haver fet una.</p>
+    <ul>
+      <li>Quan algú és absent, no li'n toca cap: en tornar d'una baixa, no té substitucions endarrerides.</li>
+      <li>Les que poses a mà també compten.</li>
+      <li>Si hi ha empat, passa davant qui fa més temps que no en fa cap en aquella franja. Després es miren totes les franges i, si encara empaten, es fa a sorts.</li>
+      <li>Cada curs es torna a començar.</li>
+    </ul>
+
+    <h4>Per què algú en fa més que un altre</h4>
+    <p>Perquè a les seves hores falta més gent, o perquè hi ha menys persones per repartir-les. Per això no té sentit comparar els totals de dues persones que tenen la guàrdia en hores diferents.</p>
+    <p data-nomes="admin">Les categories, l'ordre i els pesos es canvien a <b>{{app.nav.settings}}</b> > <b>{{config.tabs.prioritiesLine1}}</b>.</p>
+  </section>
+  <section id="mobil" data-titol="Des del mòbil">
+    <p>Entra a la mateixa adreça amb el navegador del mòbil. Hi ha les mateixes pantalles que a l'ordinador.</p>
+    <figure>
+      <img data-captura="mobil" alt="Les substitucions del dia al mòbil, amb la barra de baix">
+    </figure>
+    <ul>
+      <li>La barra de baix porta a les pantalles principals i al PDF del dia. La resta és al menú de dalt.</li>
+      <li>Llisca les taules de costat per veure'n totes les columnes.</li>
+      <li>Toca una fila per veure'n el llapis i la paperera.</li>
+      <li>Toca el nom del substitut per canviar-lo.</li>
+    </ul>
+    <figure>
+      <img data-captura="mobil-accions" alt="Una fila tocada, amb el llapis i la paperera">
+    </figure>
+    <p>Al menú hi ha també el teu perfil, aquesta ajuda i el botó per tancar la sessió.</p>
+    <figure>
+      <figcaption>{{common.roles.user}}</figcaption>
+      <img data-captura="mobil-menu" alt="El menú del mòbil d'un usuari">
+    </figure>
+    <figure data-nomes="admin">
+      <figcaption>{{common.roles.admin}}</figcaption>
+      <img data-captura="mobil-menu-admin" alt="El menú del mòbil d'un administrador">
+    </figure>
+  </section>
+  <section id="compte" data-titol="El teu compte">
+    <h4>Canviar la contrasenya</h4>
+    <ol>
+      <li>
+        <p>Obre <b>{{app.nav.profile}}</b>, a la barra de dalt. Al mòbil és al menú de dalt.</p>
+      </li>
+      <li>
+        <p>Escriu la contrasenya actual i, dues vegades, la nova. Ha de tenir 12 caràcters o més, i no pot ser de les més conegudes.</p>
+      </li>
+      <li>
+        <p>Prem <b>{{common.save}}</b>. Si tenies la sessió oberta en altres dispositius, s'hi tanca.</p>
+      </li>
+    </ol>
+    <figure>
+      <img data-captura="perfil" alt="La finestra del perfil">
+    </figure>
+
+    <h4>Si l'ordinador és compartit</h4>
+    <ul>
+      <li>Quan acabis, prem <b>{{app.nav.logout}}</b>.</li>
+      <li>Si te n'has oblidat, entra des d'un altre dispositiu i, al perfil, prem <b>{{profile.closeOtherSessions}}</b>.</li>
+    </ul>
+
+    <h4>Si no recordes la contrasenya</h4>
+    <p>Demana a un administrador del centre que te'n posi una de nova. Després, canvia-la.</p>
+  </section>
+</article>
+<article data-titol="Administració" data-nomes="admin">
+  <section id="centre-nou" data-titol="Començar amb un centre nou">
+    <p>Quan un administrador entra en un centre que encara no té horari, s'obre sola la pantalla <b>{{assistent.title}}</b>. Són tres passos.</p>
+    <ol>
+      <li>
+        <p>Tria l'idioma, prem <b>{{common.noTimetable.button}}</b> i tria el fitxer de FET: l'XML dels docents (acaba en <b>_teachers.xml</b>) o un <b>.fet</b> amb totes les activitats fixades.</p>
+      </li>
+      <li>
+        <p><b>{{config.system.docents.titol}}</b>: desmarca els noms que no has de fer servir.</p>
+      </li>
+      <li>
+        <p><b>{{assistent.activities}}</b>: són les hores que no són classe, com les guàrdies, les reunions o els reforços. De cada una, has de dir dues coses:</p>
+        <ul>
+          <li><b>{{assistent.covers}}</b> Si la resposta és sí, tria'n l'ordre. Quan calgui un substitut, el programa proposarà primer qui quedi lliure perquè el seu grup és fora. Si no n'hi ha prou, passarà als professors que tinguin una activitat de la primera opció, després als de la segona i, al final, als de la tercera. Pots posar la mateixa opció a més d'una activitat. Amb <b>{{assistent.option0}}</b>, no els proposarà, però els podràs triar a mà.</li>
+          <li><b>{{assistent.needsCover}}</b>: marca-ho si aquesta activitat no pot quedar sense ningú, tant si el docent falta com si se'n va a cobrir una classe. Per exemple, si sempre hi ha d'haver algú a l'aula de guàrdia. En una reunió, normalment no cal.</li>
+        </ul>
+        <p>Cada opció es desa com una categoria a <b>{{config.tabs.prioritiesLine1}}</b>. Si en necessites més de tres, les hi pots afegir després.</p>
+        <figure>
+          <img data-captura="assistent" alt="El tercer pas, amb les activitats que cobreixen classes i les que cal cobrir">
+        </figure>
+      </li>
+      <li>
+        <p>Prem <b>{{assistent.finish}}</b>, i ja pots apuntar la primera absència.</p>
+      </li>
+    </ol>
+
+    <h4>Si ho deixes a mitges</h4>
+    <p>Cada pas es desa en prémer <b>{{assistent.next}}</b>. Si encara no has pujat l'horari, torna-hi amb el botó <b>{{common.noTimetable.button}}</b>, que surt a totes les pantalles. Si ja l'has pujat, acaba-ho a <b>{{app.nav.settings}}</b>: els docents, a <b>{{config.tabs.systemLine1}} {{config.tabs.systemLine2}}</b>, i les activitats, a <b>{{config.tabs.prioritiesLine1}}</b>.</p>
+
+    <h4>Afegir un altre centre</h4>
+    <p>Només ho pot fer l'<b>{{common.roles.super_admin}}</b>.</p>
+    <ol>
+      <li>
+        <p>A <b>{{app.nav.settings}}</b> > <b>{{config.tabs.institutionsLine1}}</b>, prem <b>{{config.institutions.add}}</b> i posa-hi el codi i el nom.</p>
+      </li>
+      <li>
+        <p>A <b>{{config.tabs.usersLine1}}</b>, prem <b>{{config.users.add}}</b>, amb el rol <b>{{common.roles.admin}}</b> i el centre nou.</p>
+      </li>
+    </ol>
+  </section>
+  <section id="horari" data-titol="Pujar l'horari">
+    <p>De l'horari surten les classes que cal cobrir i qui està disponible.</p>
+    <ol>
+      <li>
+        <p>Obre <b>{{app.nav.settings}}</b> > <b>{{config.tabs.systemLine1}} {{config.tabs.systemLine2}}</b>.</p>
+      </li>
+      <li>
+        <p>A <b>{{config.system.xmlEffectiveFrom}}</b>, posa-hi el dia en què comença a valer. Si ho deixes en blanc, val des d'avui. Amb una data futura, el pots deixar preparat.</p>
+      </li>
+      <li>
+        <p>A <b>{{config.system.xmlLabel}}</b>, prem el botó de la dreta i tria l'XML dels docents que exporta FET (acaba en <b>_teachers.xml</b>) o un <b>.fet</b> amb totes les activitats fixades.</p>
+        <p>El <b>.fet</b> pot ser el que desa FET en generar l'horari, que acaba en <b>_data_and_timetable.fet</b>, o el teu, si ja ho té tot fixat. Si falta fixar alguna activitat, no es puja res i surt la llista.</p>
+        <p>Els dies es reconeixen pel nom sencer, en gairebé qualsevol idioma. Si el programa no en reconeix cap, els llegeix per ordre: el primer és dilluns.</p>
+        <figure>
+          <img data-captura="horari" alt="L'apartat de l'horari, amb la data i les versions pujades">
+        </figure>
+      </li>
+      <li>
+        <p>El programa t'ensenya què canvia respecte de l'horari anterior. Comprova-ho.</p>
+      </li>
+    </ol>
+    <p>Els horaris es conserven a <b>{{config.system.xmlVersions}}</b>, i cada dia fa servir el que valia aquell dia. No n'esborris cap d'antic: el necessiten els dies passats i les estadístiques.</p>
+
+    <h4>Si has pujat un horari per error</h4>
+    <p>Esborra'l de <b>{{config.system.xmlVersions}}</b>. Els noms que només eren en aquell horari i no tenen cap dada marxen sols. Si algun ja en té, el programa t'ho pregunta.</p>
+
+    <h4>Noms que no compten</h4>
+    <p>Si a l'horari hi ha noms que no has de fer servir, obre <b>{{config.system.docents.titol}}</b> i desmarca'ls. Quan pugis un horari amb docents nous, el programa te'ls ensenya perquè diguis si hi han de sortir.</p>
+
+    <h4>Cada començament de curs</h4>
+    <p>Crea el curs nou a <b>{{config.tabs.coursesLine1}}</b>, amb la data d'inici. L'anterior es tanca sol, i els recomptes de substitucions tornen a començar.</p>
+  </section>
+  <section id="prioritats" data-titol="Qui pot substituir: prioritats">
+    <p>Aquí dius quines activitats de l'horari deixen el professor disponible per substituir, com ara la guàrdia o el reforç, i en quin ordre. És a <b>{{app.nav.settings}}</b> > <b>{{config.tabs.prioritiesLine1}}</b>.</p>
+    <figure>
+      <img data-captura="prioritats" alt="Les categories per ordre, amb l'última desactivada">
+    </figure>
+    <ol>
+      <li>
+        <p>Prem <b>{{config.priorities.addCategory}}</b> i tria una activitat, o més d'una si han de tenir la mateixa prioritat.</p>
+      </li>
+      <li>
+        <p>Marca una categoria i mou-la amb <b>{{config.priorities.moveUp}}</b> i <b>{{config.priorities.moveDown}}</b>. El programa comença per la primera.</p>
+      </li>
+      <li>
+        <p>Prem <b>{{config.priorities.saveAll}}</b>.</p>
+      </li>
+    </ol>
+    <ul>
+      <li>«alliberat» són els professors que tenien classe amb un grup que no hi és. El programa els troba sol: només has de decidir en quin lloc de la llista van.</li>
+      <li>Si desmarques <b>{{config.priorities.active}}</b>, el programa no tria ningú d'aquella categoria, però tu l'hi pots posar a mà.</li>
+      <li>Aquestes activitats també han de ser a la llista del tema «Què no cal cobrir». Si no, quan falti algú de guàrdia, la guàrdia sortirà per cobrir.</li>
+    </ul>
+
+    <h4>Pesos</h4>
+    <p>Serveixen quan una categoria té més d'una activitat i vols que qui en fa una substitueixi més. Amb pes 2 en toquen el doble que amb pes 1. Si no ho necessites, deixa'ls tots iguals.</p>
+
+    <h4>{{config.priorities.freeableTitle}}</h4>
+    <p>Són activitats sense grup a l'horari, com un reforç, que alguns dies no es fan. Les que marquis surten a <b>{{app.tabs.grups}}</b>, i allà pots alliberar qui les fa.</p>
+  </section>
+  <section id="no-substituir" data-titol="Què no cal cobrir: «No substituir»">
+    <p>Quan algú falta, hi ha hores que no cal cobrir: una guàrdia, una reunió, una hora de departament. Si són en aquesta llista, no surten a <b>{{app.tabs.substitucions}}</b>.</p>
+    <figure>
+      <img data-captura="no-substituir" alt="La llista d'activitats que no se substitueixen">
+    </figure>
+    <ol>
+      <li>
+        <p>Obre <b>{{app.nav.settings}}</b> > <b>{{config.tabs.prioritiesLine1}}</b> i baixa fins a <b>{{config.priorities.noSubstTitle}}</b>.</p>
+      </li>
+      <li>
+        <p>Prem <b>{{common.add}}</b> i tria l'activitat.</p>
+      </li>
+      <li>
+        <p>A <b>{{config.priorities.noSubstChangeDate}}</b>, deixa-hi avui o tria el dia en què comença el canvi.</p>
+      </li>
+    </ol>
+    <p>Per treure'n una, prem la creu del costat del nom.</p>
+    <ul>
+      <li>Els dies d'abans de la data no canvien. Si poses una data passada, canvien també les estadístiques des d'aquell dia.</li>
+      <li>Si l'activitat té grup, el programa t'avisa: quan falti qui la fa, el grup es quedarà sense professor i no sortirà a la taula.</li>
+    </ul>
+
+    <h4>«{{common.empty}}»</h4>
+    <p>Són les hores en blanc de l'horari, quan el professor no hi té res. El programa les posa a la llista tot sol, amb el primer horari del centre. Per això pots marcar tot el dia d'un absent sense que surtin hores de més.</p>
+    <p>Les pots treure com qualsevol activitat. Llavors, les hores en blanc d'un absent també sortiran per cobrir. Per tornar-les a posar, prem <b>{{common.add}}</b> i tria-les a la llista.</p>
+  </section>
+  <section id="absencia-coberta" data-titol="Una absència llarga amb substitut">
+    <p>És per a una baixa o un permís llarg, quan les classes ja les fa algú altre i és a l'horari. Si encara no hi ha substitut, no la facis servir: marca l'absència a <b>{{app.tabs.substitucions}}</b>, com qualsevol altra.</p>
+    <ol>
+      <li>
+        <p>Afegeix el substitut a l'horari, amb les classes de qui falta, i puja'l. No cal que n'esborris l'absent.</p>
+      </li>
+      <li>
+        <p>Obre <b>{{app.nav.settings}}</b> > <b>{{config.tabs.leaveLine1}} {{config.tabs.leaveLine2}}</b> i prem <b>{{common.add}}</b>.</p>
+      </li>
+      <li>
+        <p>Tria el professor i les dates, i prem <b>{{common.save}}</b>.</p>
+        <figure>
+          <img data-captura="absencia-coberta" alt="El formulari per afegir una absència coberta">
+        </figure>
+      </li>
+    </ol>
+
+    <h4>Què fa</h4>
+    <ul>
+      <li>Durant aquests dies, l'absent no substitueix ni vigila, i les seves classes no surten per cobrir.</li>
+      <li>En desar-la, d'avui endavant se li treuen les absències, les vigilàncies i les substitucions que tingués. El programa t'ensenya què ha canviat.</li>
+      <li>Si una classe seva no té cap altre professor a l'horari, surt un avís: segurament hi falta el substitut.</li>
+      <li>Si torna abans del previst, canvia'n la data final.</li>
+    </ul>
+  </section>
+  <section id="usuaris" data-titol="Usuaris">
+    <ol>
+      <li>
+        <p>Obre <b>{{app.nav.settings}}</b> > <b>{{config.tabs.usersLine1}}</b> i prem <b>{{config.users.add}}</b>.</p>
+      </li>
+      <li>
+        <p>Posa-hi el nom, una contrasenya de 12 caràcters o més i el rol.</p>
+        <ul>
+          <li><b>{{common.roles.user}}</b>: fa el dia a dia, és a dir, substitucions, grups i vigilàncies.</li>
+          <li><b>{{common.roles.admin}}</b>: a més, canvia la configuració i els usuaris, veu les estadístiques i fa servir el planificador.</li>
+        </ul>
+      </li>
+      <li>
+        <p>Prem <b>{{common.save}}</b>. Demana a la persona que es canviï la contrasenya des del perfil.</p>
+      </li>
+    </ol>
+    <figure>
+      <img data-captura="usuaris" alt="La llista d'usuaris del centre">
+    </figure>
+    <ul>
+      <li>Amb el llapis canvies el rol o poses una contrasenya nova a qui no la recorda.</li>
+      <li>Quan algú ja no ha d'entrar, desactiva'l. Si torna, el pots reactivar amb el llapis.</li>
+      <li>No et pots desactivar a tu mateix, i sempre ha de quedar un administrador actiu.</li>
+    </ul>
+  </section>
+  <section id="esborrar-dades" data-titol="Esborrar dades i noms">
+    <p>Per treure dades de cursos passats o noms que ja no hi han de ser. És a <b>{{app.nav.settings}}</b> > <b>{{config.tabs.dataLine1}} {{config.tabs.dataLine2}}</b>. Res no surt marcat: només s'esborra el que tries, i no es pot desfer.</p>
+
+    <h4>{{config.dataManagement.byTeacherTitle}}</h4>
+    <ol>
+      <li>
+        <p>Marca els docents. Per defecte surten els que ja no són a l'horari; si en busques un altre, canvia el filtre de dalt.</p>
+      </li>
+      <li>
+        <p>Tria què en vols fer:</p>
+        <ul>
+          <li><b>{{config.dataManagement.anonButton}}</b>: el nom canvia a tots els registres i les estadístiques es conserven. És el millor per a qui ha treballat al centre: posa-hi un nom que no l'identifiqui.</li>
+          <li><b>Esborrar</b>: se'n van les seves absències i preferències. Les substitucions i vigilàncies que feia es queden sense nom, i les estadístiques canvien. És per a noms que han entrat per error.</li>
+        </ul>
+      </li>
+    </ol>
+    <p>Els docents que són a l'horari d'avui o a un de futur porten un cadenat i no es poden triar, perquè hi tornarien a sortir. Canvia'ls a FET i puja l'horari nou.</p>
+
+    <h4>{{config.dataManagement.title}}</h4>
+    <ol>
+      <li>
+        <p>Tria un curs o posa-hi les dates, i prem <b>{{config.dataManagement.analyze}}</b>.</p>
+      </li>
+      <li>
+        <p>Marca què vols esborrar: substitucions, vigilàncies, horaris… L'horari que es fa servir avui no es pot esborrar.</p>
+      </li>
+    </ol>
+    <p>Els horaris antics i les observacions escrites a mà conserven els noms. Per treure un nom del tot, cal esborrar també els horaris antics on surt.</p>
+
+    <h4>{{config.dataManagement.leftoversTitle}}</h4>
+    <p>Aquí surten els noms sense cap dada i els fitxers d'horaris ja esborrats. Els noms marxen sols, un cop al dia; els fitxers, els has d'esborrar tu.</p>
+  </section>
+  <section id="estadistiques" data-titol="Estadístiques i informes">
+    <ol>
+      <li>
+        <p>Obre <b>{{app.nav.stats}}</b>, a la barra de dalt.</p>
+      </li>
+      <li>
+        <p>Tria el curs o unes dates i, si vols, unes hores. Prem <b>{{stats.period.refresh}}</b>.</p>
+        <figure>
+          <img data-captura="estadistiques" alt="Les hores a cobrir i les que han tingut substitut, per dia i per hora">
+        </figure>
+      </li>
+    </ol>
+
+    <h4>Què hi trobaràs</h4>
+    <ul>
+      <li><b>{{stats.tabs.summary}}</b>: els totals i el detall per professor.</li>
+      <li><b>{{stats.tabs.temporal}}</b>: quins dies i hores tenen més classes per cobrir. És útil per decidir on calen més guàrdies.</li>
+      <li><b>{{stats.tabs.classes}}</b>: les hores afectades de cada grup.</li>
+      <li><b>{{stats.tabs.informes}}</b>: un informe de tot el centre i un altre per professor.</li>
+    </ul>
+
+    <h4>Com es compta</h4>
+    <ul>
+      <li>La cobertura és la part de les hores a cobrir, d'absència i de servei, que han tingut substitut.</li>
+      <li>El balanç són les substitucions fetes menys les absències. Les hores de servei no resten.</li>
+      <li>Les hores marcades que no calia cobrir no compten.</li>
+    </ul>
+    <p>Aquestes xifres depenen molt de l'horari de cadascú. Serveixen per organitzar el centre, no per comparar persones.</p>
+  </section>
+  <section id="planificador" data-titol="Planificador d'exàmens">
+    <p>Reparteix els exàmens d'uns quants dies mirant que calguin poques substitucions. Després, en crea les vigilàncies.</p>
+    <p>Abans, a <b>{{app.nav.examSettings}}</b>, hi ha d'haver els nivells, els grups, les assignatures i els titulars. Els pots treure de l'horari amb <b>{{examConfig.import.button}}</b>.</p>
+    <p>Tot es desa sol mentre hi treballes. Si alguna cosa no es pot desar, surt un avís a dalt amb un botó per tornar-ho a provar.</p>
+    <ol>
+      <li>
+        <p><b>{{scheduler.view.steps.dates}}</b>: tria els nivells i, per a cada un, els dies. Marca les hores en què no faran classe (<b>{{scheduler.steps.config.legend.free}}</b>) i aquelles en què pot començar un examen (<b>{{scheduler.steps.config.legend.start}}</b>).</p>
+        <figure>
+          <img data-captura="planificador-dates" alt="El primer pas, amb els dies d'examen i les hores">
+        </figure>
+      </li>
+      <li>
+        <p><b>{{scheduler.view.steps.groups}}</b>: ajunta les assignatures que s'han d'examinar alhora, com les optatives.</p>
+      </li>
+      <li>
+        <p><b>{{scheduler.view.steps.restrictions}}</b>: posa-hi la durada dels exàmens i, si cal, altres condicions. Comença amb poques: com més n'hi ha, més costa trobar un horari.</p>
+      </li>
+      <li>
+        <p><b>{{scheduler.view.steps.analysis}}</b>: ensenya quines hores van millor per a cada examen. Te la pots saltar.</p>
+      </li>
+      <li>
+        <p><b>{{scheduler.view.steps.generation}}</b>: prem <b>{{scheduler.steps.results.actions.generateSchedule}}</b>. Com més baix és el cost, millor. Amb <b>{{scheduler.steps.results.actions.editMode}}</b> pots moure els exàmens arrossegant-los.</p>
+        <figure>
+          <img data-captura="planificador-horari" alt="L'horari d'exàmens generat">
+        </figure>
+      </li>
+    </ol>
+
+    <h4>Publicar</h4>
+    <p>Fins que no publiques, res no canvia a la resta del programa.</p>
+    <ol>
+      <li>
+        <p>Prem <b>{{scheduler.publish.publishButton}}</b>. Si vols, marca que s'assignin els titulars.</p>
+      </li>
+      <li>
+        <p>Prem <b>{{scheduler.publish.previewButton}}</b> i comprova què passarà.</p>
+      </li>
+      <li>
+        <p>Prem <b>{{scheduler.publish.confirmPublish}}</b>. Es creen les vigilàncies, i els grups queden alliberats a les hores marcades.</p>
+      </li>
+    </ol>
+    <p>Acaba-ho a <b>{{app.tabs.vigilancies}}</b>: repassa les aules i, cada dia, prem <b>{{vigilancies.actions.assignPending}}</b>.</p>
+  </section>
+</article>

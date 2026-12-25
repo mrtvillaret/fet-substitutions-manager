@@ -1,0 +1,7 @@
+# Vulnerabilitats conegudes que la CI (job «auditoria») no deixa fallar.
+# Un identificador per línia; després de «#», el paquet, la versió, la versió
+# corregida, la gravetat (GitHub Advisory) i l'àlies GHSA.
+#
+# Una sola excepció activa. Treu-la quan Pillow publiqui una versió posterior a la 13.0.0.
+# El codi afectat és ImageMath (divisió i mòdul), que ni l'aplicació ni ReportLab fan servir.
+CVE-2026-137940  # pillow 13.0.0; sense versió corregida; GHSA-rr9w-vmjp-9cg9

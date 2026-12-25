@@ -1,0 +1,78 @@
+/* El text d'un tema de l'ajuda: el mateix al diàleg i al PDF */
+.ajuda-text {
+  color: var(--text-ajuda);
+  line-height: 1.6;
+}
+
+.ajuda-text b {
+  color: var(--pissarra);
+}
+
+.ajuda-text h4 {
+  margin: var(--espai-6) 0 var(--espai-2);
+  font-size: var(--lletra-subtitol);
+  color: var(--pissarra);
+}
+
+.ajuda-text p {
+  margin: 0 0 var(--espai-2);
+}
+
+.ajuda-text ol,
+.ajuda-text ul {
+  margin: 0;
+  padding-left: var(--espai-6);
+}
+
+.ajuda-text li {
+  margin-bottom: var(--espai-2);
+}
+
+.ajuda-text figure {
+  margin: var(--espai-3) 0 var(--espai-5);
+  break-inside: avoid;
+}
+
+.ajuda-text figcaption {
+  margin-bottom: var(--espai-2);
+  font-weight: 600;
+}
+
+.ajuda-text img {
+  display: block;
+  max-width: 100%;
+  max-height: 32rem;
+  border: 1px solid var(--vora-forta);
+  border-radius: var(--radi-control);
+}
+
+/* Les del mòbil, totes a la mateixa escala */
+.ajuda-text img[data-captura^='mobil'] {
+  max-width: min(100%, 20rem);
+}
+
+/* La llegenda dels substituts, amb els mateixos colors que el desplegable */
+.ajuda-text .colors {
+  padding: 0;
+  list-style: none;
+}
+
+.ajuda-text .colors li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--espai-2);
+}
+
+.ajuda-text .color {
+  flex: 0 0 5rem;
+  padding: 0 var(--espai-2);
+  border-radius: var(--radi-petit);
+  color: var(--pissarra);
+}
+
+.color--disponible { background: var(--substitut-disponible); }
+.color--alliberat { background: var(--substitut-alliberat); }
+.color--ja-assignat { background: var(--substitut-ja-assignat); }
+.color--vigilancia { background: var(--substitut-vigilancia); }
+.color--absent { background: var(--substitut-absent); }
+.color--baixa { background: var(--substitut-baixa); }

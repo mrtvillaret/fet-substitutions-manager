@@ -1,0 +1,33 @@
+/* Comú a Substitucions, Vigilàncies i Grups (va abans dels estils de cada
+   vista, que el poden completar): la barra d'eines i els estats de càrrega i
+   d'error */
+.toolbar {
+  background: white;
+  border-radius: var(--radi-targeta);
+  padding: var(--espai-4);
+  margin-bottom: var(--espai-6);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--espai-4);
+}
+
+.loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4rem var(--espai-7);
+  background: white;
+  border-radius: var(--radi-panell);
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  text-align: center;
+  gap: var(--espai-4);
+  color: var(--principal-500);
+}
+
+.error-message {
+  margin: var(--espai-7) 0;
+}

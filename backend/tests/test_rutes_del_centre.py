@@ -1,25 +1,23 @@
 """
-Les rutes de fitxers (XML de l'horari, PDF exportats) són sempre dins la
+Les rutes de fitxers (XML de l'horari) són sempre dins la
 carpeta del centre. Abans un admin podia escriure des de la configuració la
 ruta d'un altre centre i llegir-ne l'horari o llistar-ne i esborrar-ne PDF.
 """
 
-import uuid
-
 import pytest
 from suport_api import client_per, crea_app, crea_usuari, entra, nova_institucio
+from suport_noms import unic
 
+from configuracio import router as configuracio
+from configuracio.repositories import ConfiguracioRepository
 from database import (
     get_data_db_session,
     get_data_dir_for_institucio,
-    get_export_dir_for_institucio,
 )
-from helpers import avui, get_xml_path_for_date
+from horari.domain import Dia
 from rate_limit import limiter
-from repositories import ConfiguracioRepository
-from routes import settings
 
-APP = crea_app(settings.router)
+APP = crea_app(configuracio.router)
 
 
 @pytest.fixture(autouse=True)
@@ -35,7 +33,7 @@ def _config(centre, clau):
 
 def test_la_configuracio_no_deixa_canviar_les_rutes():
     centre, altre = nova_institucio(amb_xml=True), nova_institucio(amb_xml=True)
-    nom = f"admin_{uuid.uuid4().hex[:8]}"
+    nom = f"admin_{unic()}"
     crea_usuari(nom, centre, "admin")
     client = entra(client_per(APP), nom)
 
@@ -52,34 +50,27 @@ def test_la_configuracio_no_deixa_canviar_les_rutes():
     assert _config(centre, "export_dir") is None
 
 
-def test_un_xml_desat_fora_de_la_carpeta_del_centre_no_es_llegeix():
+@pytest.mark.parametrize(
+    "cami",
+    [lambda altre: str(get_data_dir_for_institucio(altre) / "teachers.xml"), lambda altre: f"../{altre}/teachers.xml"],
+    ids=["absolut", "amb punts"],
+)
+def test_un_xml_desat_fora_de_la_carpeta_del_centre_no_es_llegeix(cami):
     centre, altre = nova_institucio(amb_xml=True), nova_institucio(amb_xml=True)
     with get_data_db_session(centre) as db:
-        ConfiguracioRepository.set(db, "xml_horari_path", str(get_data_dir_for_institucio(altre) / "teachers.xml"))
-    assert get_xml_path_for_date(centre, avui()) is None
+        ConfiguracioRepository.set(db, "xml_horari_path", cami(altre))
+        db.commit()
+    assert Dia.avui(centre).xml_path is None
 
 
 def test_un_xml_dins_la_carpeta_es_llegeix_igual_amb_ruta_absoluta_o_relativa():
     centre = nova_institucio(amb_xml=True)
     esperat = str(get_data_dir_for_institucio(centre).resolve() / "teachers.xml")
-    assert get_xml_path_for_date(centre, avui()) == esperat
+    assert Dia.avui(centre).xml_path == esperat
     with get_data_db_session(centre) as db:
         ConfiguracioRepository.set(db, "xml_horari_path", esperat)
-    assert get_xml_path_for_date(centre, avui()) == esperat
-
-
-def test_un_xml_amb_punts_que_surt_de_la_carpeta_no_es_llegeix():
-    centre, altre = nova_institucio(amb_xml=True), nova_institucio(amb_xml=True)
-    with get_data_db_session(centre) as db:
-        ConfiguracioRepository.set(db, "xml_horari_path", f"../{altre}/teachers.xml")
-    assert get_xml_path_for_date(centre, avui()) is None
-
-
-def test_els_pdf_exportats_son_sempre_a_la_carpeta_del_centre():
-    centre, altre = nova_institucio(), nova_institucio()
-    with get_data_db_session(centre) as db:
-        ConfiguracioRepository.set(db, "export_dir", str(get_data_dir_for_institucio(altre)))
-    assert get_export_dir_for_institucio(centre) == get_data_dir_for_institucio(centre) / "exports"
+        db.commit()
+    assert Dia.avui(centre).xml_path == esperat
 
 
 @pytest.mark.parametrize("nom", [".", "..", "...", ".amagat", "a..b", "-x", "_x", "a/b", "A", ""])

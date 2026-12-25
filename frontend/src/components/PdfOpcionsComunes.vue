@@ -96,7 +96,7 @@ const opcions = computed(() => [
 
 .pdf-opcions__titol {
   font-weight: 600;
-  margin-bottom: 0.5rem;
+  margin-bottom: var(--espai-2);
 }
 
 .pdf-opcions__llista {
@@ -108,7 +108,7 @@ const opcions = computed(() => [
 .pdf-opcions__llista--fila {
   flex-direction: row;
   flex-wrap: wrap;
-  gap: 1rem;
+  gap: var(--espai-4);
 }
 
 /* Casella (o botó) i text en línia, amb el mateix espai a totes; el text
@@ -116,7 +116,7 @@ const opcions = computed(() => [
 .pdf-opcio {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--espai-2);
   min-width: 0;
 }
 

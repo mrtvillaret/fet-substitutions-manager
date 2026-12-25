@@ -1,0 +1,243 @@
+import { avisaFallada, detallDError } from '../api/errors.js'
+import { ref } from 'vue'
+import * as apiPdf from '../api/pdf.js'
+import * as apiSubstitucions from '../api/substitucions.js'
+import { aplicaPreferencies, midaPerDefecte, parametresComuns } from '../pdfOpcions.js'
+import { desaPdf } from '../desaPdf.js'
+import { comparaAlfabeticament } from '../ordreAlfabetic.js'
+
+// Flux del PDF de substitucions; la data i l'ordre continuen sent els de la vista.
+export function usePdfSubstitucions({ dataISO, ordreFiles, horesDisponibles, toast, t, mostrarAvisos, carregarSubstitucions }) {
+  // PDF export
+  const mostrarDialogPDF = ref(false)
+  const mostrarDialogValidacions = ref(false)
+  const confirmacioImportants = ref(false)
+
+  const generantPDF = ref(false)
+  const reassignantProblematics = ref(false)
+  const reassignChanges = ref([])
+  // Els avisos de la revisió, ja separats pel backend (els informatius, a part)
+  const validacions = ref({ conflicts: [], warnings: [], informatius: [], total: 0, has_critical: false })
+
+  // Mida de la lletra de la taula del dia (routes/pdf.py, MIDES_LLETRA)
+  const pdfConfig = ref({
+    includeSubstitutions: true,
+    includeVigilancies: true,
+    showComments: true,
+    showHours: false,
+    showConflicts: true,
+    compress: false,
+    blankRows: false,
+    format: 'hores',
+    midaLletra: midaPerDefecte('hores')
+  })
+
+  // La revisió porta els avisos que imprimirà el PDF amb les seccions triades,
+  // ja en l'ordre de l'horari (el backend els tria i els ordena).
+  const validaSeccions = () => apiPdf.validacions(dataISO.value, {
+    params: {
+      include_substitutions: pdfConfig.value.includeSubstitutions,
+      include_vigilancies: pdfConfig.value.includeVigilancies
+    }
+  })
+
+  // PDF Functions
+  // Les opcions del diàleg que es desen com a preferències (les mateixes en carregar-les)
+  const CLAUS_PREFERENCIES = ['includeSubstitutions', 'includeVigilancies', 'showComments', 'showHours', 'showConflicts', 'compress', 'blankRows', 'format', 'midaLletra']
+  const aplicarPreferenciesPdf = (prefs) => {
+    aplicaPreferencies(pdfConfig, prefs, CLAUS_PREFERENCIES)
+  }
+
+  const carregarPreferenciesPdf = async () => {
+    try {
+      const response = await apiPdf.preferencies()
+      aplicarPreferenciesPdf(response.data?.substitucions)
+    } catch (error) {
+      console.error('Error carregant preferències PDF:', error)
+    }
+  }
+
+  const desarPreferenciesPdf = async () => {
+    try {
+      await apiPdf.desaPreferencies({
+        substitucions: Object.fromEntries(CLAUS_PREFERENCIES.map(clau => [clau, pdfConfig.value[clau]]))
+      })
+    } catch (error) {
+      console.error('Error desant preferències PDF:', error)
+    }
+  }
+
+  const mostrarDialegPDF = async () => {
+    confirmacioImportants.value = false
+    await carregarPreferenciesPdf()
+    mostrarDialogPDF.value = true
+  }
+
+
+  const generarPDFComplet = async () => {
+    confirmacioImportants.value = false
+    // Validar que almenys un tipus de contingut està seleccionat
+    if (!pdfConfig.value.includeSubstitutions && !pdfConfig.value.includeVigilancies) {
+      toast.add({
+        severity: 'warn',
+        summary: t('common.warning'),
+        detail: t('substitutions.dialogs.pdf.selectAtLeastOneShort'),
+        life: 3000
+      })
+      return
+    }
+
+    generantPDF.value = true
+    try {
+      reassignChanges.value = []
+      // 1. Primer validar abans de generar PDF
+      const validacioResponse = await validaSeccions()
+      confirmacioImportants.value = false
+      validacions.value = validacioResponse.data
+
+      // 2. Mostrar diàleg de validacions si hi ha problemes
+      if (validacions.value.total > 0) {
+        // Tancar diàleg de configuració i mostrar diàleg de validacions
+        mostrarDialogPDF.value = false
+        mostrarDialogValidacions.value = true
+        generantPDF.value = false
+        return
+      }
+
+      // 3. Si no hi ha problemes, continuar directament
+      await generarPDFAmbOpcions()
+
+    } catch (error) {
+      console.error('Error validant PDF:', error)
+      // Els errors de l'API ja els avisa l'interceptor, amb el missatge del backend
+      avisaFallada(toast, t, error, detallDError(error) || t('substitutions.errors.validatePdf'))
+      generantPDF.value = false
+    }
+  }
+
+  const generarPDFAmbOpcions = async () => {
+    generantPDF.value = true
+    try {
+      const response = await apiPdf.complet(dataISO.value, {
+        ...parametresComuns(pdfConfig.value),
+        include_substitutions: pdfConfig.value.includeSubstitutions,
+        include_vigilancies: pdfConfig.value.includeVigilancies,
+        show_conflicts: pdfConfig.value.showConflicts,
+        blank_rows: pdfConfig.value.blankRows,
+        ordre: ordreFiles.value // el mateix ordre que la pantalla
+      })
+      desaPdf(response.data, `complet_${dataISO.value}.pdf`)
+
+      toast.add({
+        severity: 'success',
+        summary: t('substitutions.messages.pdfGeneratedTitle'),
+        detail: t('substitutions.messages.pdfGeneratedDetail', { date: dataISO.value }),
+        life: 3000
+      })
+
+      await desarPreferenciesPdf()
+
+      // Tancar tots els diàlegs
+      mostrarDialogPDF.value = false
+      mostrarDialogValidacions.value = false
+    } catch (error) {
+      console.error('Error generant PDF:', error)
+      // Els errors de l'API ja els avisa l'interceptor, amb el missatge del backend
+      avisaFallada(toast, t, error, detallDError(error) || t('substitutions.errors.generatePdf'))
+    } finally {
+      generantPDF.value = false
+    }
+  }
+
+  const continuarPDF = async () => {
+    if (validacions.value.conflicts?.length && !confirmacioImportants.value) return
+    await generarPDFAmbOpcions()
+  }
+
+  const cancelarPDF = () => {
+    confirmacioImportants.value = false
+    mostrarDialogValidacions.value = false
+    mostrarDialogPDF.value = true
+    generantPDF.value = false
+  }
+
+  const reassignarProblematics = async () => {
+    confirmacioImportants.value = false
+    reassignantProblematics.value = true
+    try {
+      const canvis = []
+      if (pdfConfig.value.includeSubstitutions) {
+        const respostaSubs = await apiSubstitucions.reassignaProblematiques(dataISO.value)
+        mostrarAvisos(respostaSubs?.avisos)
+        if (Array.isArray(respostaSubs?.changes)) {
+          respostaSubs.changes.forEach(change => {
+            const meta = [change.professor_absent, change.assignatura, change.grup]
+              .filter(Boolean)
+              .join(' · ')
+            canvis.push({
+              hora: change.hora || '',
+              label: `SUB ${change.hora} ${meta}: ${change.abans || '—'} → ${change.despres || '—'}`
+            })
+          })
+        }
+        if (respostaSubs?.cleared !== undefined) {
+          toast.add({
+            severity: 'success',
+            summary: t('substitutions.messages.reassignSubstitutionsTitle'),
+            detail: t('substitutions.messages.reassignSubstitutionsDetail', { count: respostaSubs.cleared }, respostaSubs.cleared),
+            life: 6000
+          })
+        }
+        await carregarSubstitucions()
+      }
+
+      if (canvis.length > 0) {
+        const validacioResponse = await validaSeccions()
+        confirmacioImportants.value = false
+        validacions.value = validacioResponse.data
+        reassignChanges.value = ordenarCanvisPerHora(canvis).map((item) => item.label)
+        mostrarDialogPDF.value = false
+        mostrarDialogValidacions.value = true
+        return
+      }
+
+      const validacioResponse = await validaSeccions()
+      confirmacioImportants.value = false
+      validacions.value = validacioResponse.data
+
+      if (validacions.value.total === 0) {
+        await generarPDFAmbOpcions()
+        return
+      }
+
+      toast.add({
+        severity: 'info',
+        summary: t('substitutions.messages.reassignDoneTitle'),
+        detail: t('substitutions.messages.reassignDoneDetail'),
+        life: 3500
+      })
+    } catch (error) {
+      console.error('Error reassignant problemàtics:', error)
+      avisaFallada(toast, t, error, detallDError(error) || t('substitutions.errors.reassignProblematics'))
+    } finally {
+      reassignantProblematics.value = false
+    }
+  }
+
+  const ordenarCanvisPerHora = (canvis) => {
+    const ordreHores = horesDisponibles.value || []
+    const horaIndex = (hora) => {
+      const idx = ordreHores.indexOf(hora)
+      return idx === -1 ? 999 : idx
+    }
+
+    return [...canvis].sort((a, b) => {
+      const diff = horaIndex(a.hora) - horaIndex(b.hora)
+      if (diff !== 0) return diff
+      return comparaAlfabeticament(a.label || '', b.label || '')
+    })
+  }
+
+
+  return { confirmacioImportants, mostrarDialogPDF, mostrarDialogValidacions, generantPDF, reassignantProblematics, reassignChanges, validacions, pdfConfig, mostrarDialegPDF, generarPDFComplet, continuarPDF, cancelarPDF, reassignarProblematics }
+}
